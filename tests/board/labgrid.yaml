@@ -1,0 +1,36 @@
+# labgrid environment for the camera places in the desk board farm (host = the mini PC / this ThinkPad).
+# Camera boards are PoE devices: the managed PoE switch port IS the power switch, same as the other boards.
+# Start the exporter with this file; CI locks a place with `labgrid-client -p nvt-nt98566 lock`.
+targets:
+  nvt-nt98566:
+    resources:
+      NetworkPowerPort:              # managed PoE switch, port 5 (driver per switch model; SNMP is the common one)
+        model: snmp
+        host: 192.168.10.2
+        index: 5
+      NetworkSerialPort:            # USB-UART on the host, exported by ser2net/labgrid-exporter
+        host: localhost
+        port: 4005
+      NetworkService:
+        address: 192.168.10.105      # camera's fixed IP from the lab DHCP reservation
+        username: root
+    drivers:
+      NetworkPowerDriver: {}
+      SerialDriver: {}
+      ShellDriver:
+        prompt: '# '
+        login_prompt: 'login: '
+        username: root
+      SSHDriver: {}
+    features: [novatek, npu, vendor_ai]
+  en683:
+    resources:
+      NetworkPowerPort: { model: snmp, host: 192.168.10.2, index: 6 }
+      NetworkSerialPort: { host: localhost, port: 4006 }
+      NetworkService: { address: 192.168.10.106, username: root }
+    drivers:
+      NetworkPowerDriver: {}
+      SerialDriver: {}
+      ShellDriver: { prompt: '# ', login_prompt: 'login: ', username: root }
+      SSHDriver: {}
+    features: [eyenix, npu]

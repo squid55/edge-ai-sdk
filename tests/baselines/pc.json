@@ -1,0 +1,9 @@
+{
+ "id": "003_ObjectDetectionQ_1_640x384",
+ "events": 51,
+ "fps": 8.5,
+ "infer_ms_p50": 57.4,
+ "infer_ms_p95": 59.1,
+ "objects_per_frame": 8.0,
+ "health": true
+}
