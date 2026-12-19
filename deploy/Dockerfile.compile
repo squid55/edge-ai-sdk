@@ -1,0 +1,10 @@
+FROM python:3.10-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY wsdk ./wsdk
+EXPOSE 8090
+# mount: /data/calib (calibration images), /data/eval (report images), /data/keys.txt (customers)
+# vendor toolchains: mount the vendor CLI and set WSDK_TC_<TARGET> (see wsdk/toolchains.py)
+CMD ["python", "-m", "wsdk.compile_server", "--port", "8090", "--calib", "/data/calib", "--eval", "/data/eval", "--keys", "/data/keys.txt"]

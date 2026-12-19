@@ -1,0 +1,2 @@
+# <api_key>            <customer_id>  <sign_key>
+k-demo-0001            demo           s-demo-secret-change-me

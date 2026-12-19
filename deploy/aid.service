@@ -1,0 +1,9 @@
+# camera-side unit (Novatek rootfs with systemd; for busybox init use an rcS line)
+[Unit]
+Description=Wisecon Edge AI daemon
+After=network.target
+[Service]
+ExecStart=/usr/bin/aid --backend vendor_ai --ctl /var/run/aid.ctl
+Restart=always
+[Install]
+WantedBy=multi-user.target

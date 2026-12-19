@@ -1,0 +1,42 @@
+#!/bin/bash
+# Whole customer flow on this PC: compile(with key, quantize, eval report) -> signed wpk -> daemon with license key -> events.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PY=${PY:-$HOME/novatek-npu/.venv/bin/python}
+ONNX=${ONNX:-$HOME/novatek-npu/models/yolov8n_384x640.onnx}
+CP=${CP:-8091}; DP=${DP:-8081}
+T=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -rf $T' EXIT
+
+"$PY" -m wsdk.compile_server --port $CP --calib data/calib --eval data/eval --keys data/keys.example.txt >$T/c.log 2>&1 &
+"$PY" -m wsdk.daemon --source data/eval --port $DP --install-dir $T/inst --license-key s-demo-secret-change-me >$T/d.log 2>&1 &
+for i in $(seq 1 40); do curl -sf localhost:$CP/ >/dev/null && curl -sf localhost:$DP/api/models >/dev/null && break; sleep 0.5; done
+
+echo "1. compile without key -> 401"
+code=$(curl -s -o /dev/null -w '%{http_code}' -F onnx=@$ONNX -F cfg=@examples/yolov8n_coco.cfg -F labels=@examples/coco_labels.txt localhost:$CP/compile); [ "$code" = 401 ] && echo "   ok" || { echo "   FAIL $code"; exit 1; }
+
+echo "2. compile with key, quantize=1 eval=1"
+curl -sf -H 'X-Api-Key: k-demo-0001' -F onnx=@$ONNX -F cfg=@examples/yolov8n_coco.cfg -F labels=@examples/coco_labels.txt \
+     -F name=SmokeQ -F index=9 -F quantize=1 -F eval=1 -D $T/h localhost:$CP/compile -o $T/pkg.wpk
+"$PY" - "$T/pkg.wpk" <<'PYEOF'
+import sys, json
+from wsdk import pkg
+m = pkg.verify(sys.argv[1], key='s-demo-secret-change-me')
+r = m['compile']['report']; print(f"   signed by {m['signature']['key_id']}, quantized={m['compile']['quantized']}, match_rate={r['match_rate']} mean_iou={r['mean_iou']} ref {r['ref_ms']}ms -> {r['test_ms']}ms")
+try:
+    pkg.verify(sys.argv[1], key='wrong'); print('   FAIL: wrong key accepted'); sys.exit(1)
+except ValueError as e: print('   wrong key rejected:', e)
+PYEOF
+
+echo "3. unsigned package is refused by a daemon with a license key"
+"$PY" -m wsdk.pack --model $ONNX --cfg examples/yolov8n_coco.cfg --labels examples/coco_labels.txt --name Unsigned --index 8 --out $T >/dev/null
+curl -s --data-binary @$T/008_Unsigned_1_640x384.wpk "localhost:$DP/api/upload?name=008_Unsigned_1_640x384.wpk" | grep -q 'not signed' && echo "   ok"
+
+echo "4. signed package installs, starts, emits events"
+curl -sf --data-binary @$T/pkg.wpk "localhost:$DP/api/upload?name=009_SmokeQ_1_640x384.wpk" >/dev/null
+curl -sf -X POST localhost:$DP/api/models/009_SmokeQ_1_640x384/start >/dev/null
+n=$(timeout 4 curl -sN localhost:$DP/events | grep -c '"objects"' || true); [ "$n" -ge 2 ] && echo "   $n events" || { echo "   FAIL"; cat $T/d.log; exit 1; }
+
+echo "5. C daemon (mock backend) runs the same package dir"
+make -s -C camera >/dev/null
+./camera/aid --backend mock --ctl $T/ctl --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep -q '"label":"person"' && echo "   ok"
+echo "SMOKE OK"

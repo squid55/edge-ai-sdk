@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+out/
+installed/
+camera/aid
+data/keys.txt
+.venv/

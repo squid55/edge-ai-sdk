@@ -1,0 +1,16 @@
+services:
+  compile:
+    build: { context: .., dockerfile: deploy/Dockerfile.compile }
+    ports: ["8090:8090"]
+    volumes:
+      - ../data:/data:ro
+    environment:
+      - WSDK_TC_NT98566=${WSDK_TC_NT98566:-}
+      - WSDK_TC_EN683=${WSDK_TC_EN683:-}
+    restart: unless-stopped
+  sim:   # PC simulator of the camera daemon, for customers without a board
+    build: { context: .., dockerfile: deploy/Dockerfile.compile }
+    command: ["python", "-m", "wsdk.daemon", "--source", "/data/eval", "--port", "8080", "--install-dir", "/installed"]
+    ports: ["8080:8080"]
+    volumes: ["../data:/data:ro", "sim-installed:/installed"]
+volumes: { sim-installed: {} }
