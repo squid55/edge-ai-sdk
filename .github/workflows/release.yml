@@ -21,7 +21,10 @@ jobs:
           cd /tmp && test "$($GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 --version)" = "wisecon $(cat $GITHUB_WORKSPACE/VERSION)"
           $GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 make --onnx none.onnx --labels none.txt --name A --index 1 | grep -q "file not found"
       - name: publish
-        run: gh release create "$GITHUB_REF_NAME" dist/wisecon-linux-x86_64 dist/wisecon-linux-x86_64.sha256 --title "Wisecon Edge AI SDK ${GITHUB_REF_NAME#v}" --notes "Install: \`curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh\`  ·  Guide: https://squid55.github.io/edge-ai-sdk/"
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/wisecon-linux-x86_64 dist/wisecon-linux-x86_64.sha256 \
+            --title "Wisecon Edge AI SDK ${GITHUB_REF_NAME#v}" \
+            --notes "Install with: curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh    Guide at https://squid55.github.io/edge-ai-sdk/"
       - name: install it the way a user does
         run: |
           WISECON_VERSION="$GITHUB_REF_NAME" WISECON_INSTALL_DIR=/tmp/wbin sh guide/install.sh
