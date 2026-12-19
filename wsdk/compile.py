@@ -377,14 +377,17 @@ def main():
     model_bytes = open(a.onnx, 'rb').read(); cfg_bytes = open(a.cfg, 'rb').read()
     st = Step(None, None, '.pt → ONNX') if is_pt(model_bytes) else None
     try:
-        model_bytes, labels_bytes, prep = prepare(model_bytes, open(a.labels, 'rb').read() if a.labels else None, cfg_bytes.decode())
+        model_bytes, labels_bytes, prep = prepare(model_bytes, open(a.labels, 'rb').read() if a.labels else None, cfg_bytes.decode(), cfg_auto=(a.cfg == DEFAULT_CFG))
     except _cs.CompileError as e:
         if st: st.done(BAD(e.body['what']), ok=False)
         box('실패: ' + e.body['what'], ['이유  ' + e.body['why'], '조치  ' + e.body['fix']], BAD); sys.exit(2)
     if st: st.done(f"Ultralytics {prep.get('ultralytics')}로 내보냄")
     nl = len(prep['names'])
-    if prep['labels_from'] == 'model': print(DIM('  클래스 이름    모델에서 읽음: ') + ', '.join(prep['names'][:6]) + (' …' if nl > 6 else ''))
+    if prep['labels_from'] == 'model': print(DIM('  클래스 이름      모델에서 읽음: ') + ', '.join(prep['names'][:6]) + (' …' if nl > 6 else ''))
     if prep['warning']: print(WARN('  주의  ') + prep['warning'])
+    cfg_bytes = prep['cfg']
+    if prep['cfg_fitted']: print(DIM('  설정             모델에 맞춤: ') + f"입력 {prep['cfg_fitted'][0]}×{prep['cfg_fitted'][1]}")
+    if prep['cfg_note']: print(WARN('  주의  ') + prep['cfg_note'])
     print(DIM('요약  ') + f"{os.path.basename(a.onnx)} ({nl} 클래스) → {a.name}, 슬롯 {a.index} · {a.target} · "
           + ('FP32' if a.no_quantize else 'INT8' + (f" (보정 {len(os.listdir(a.calib))}장" + (', 판정 20장' if getattr(a, '_eval_from_calib', False) else '') + ')' if a.calib else ''))
           + (' · 판정 ' + short(a.eval) if a.eval and not getattr(a, '_eval_from_calib', False) else '')

@@ -16,7 +16,7 @@ Build a package. With no arguments it asks; see [Terminal, wisecon make](make.md
 | `--name NAME` | Letters and digits, up to 32 | asked |
 | `--index N` | Slot on the camera, 0 to 999 | asked |
 | `--version N` | Version number in the file name | 1 |
-| `--cfg FILE` | Model settings (input size, decode) | built-in, 640 × 384 |
+| `--cfg FILE` | Your own model settings (thresholds, input size) | built-in, fitted to the model's input size |
 | `--target T` | `pc`, `nt98566`, `nt9869x`, `en683`, `en675` | `pc`, or the chosen camera's |
 | `--calib DIR` | Site photos for INT8 | none, which gives FP32 |
 | `--eval DIR` | Photos for the verdict | 20 of the `--calib` photos |

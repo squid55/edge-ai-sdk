@@ -81,19 +81,21 @@ def run_job(job, fields, files):
         elif stage == 'sign':
             step('sign').update(status='ok', seconds=0.0, detail='서명: ' + (LICENSE['customer'] if LICENSE else '없음 (시험용)'))
     try:
-        fn = pkg.package_name(int(fields['index']), fields['name'], int(fields.get('version', 1)), int(cs.pkg.parse_cfg(files['cfg'].decode())['WIDTH']),
-                              int(cs.pkg.parse_cfg(files['cfg'].decode())['HEIGHT']))
-        os.makedirs(OUT, exist_ok=True); out = os.path.join(OUT, fn)
         job['command'] = command_for(fields, job.get('names', {}))
         from .ptexport import prepare, is_pt
         if is_pt(files['onnx']): job['stage'] = '.pt를 ONNX로 내보내는 중 / exporting .pt'
-        files['onnx'], files['labels'], prep = prepare(files['onnx'], files.get('labels'), files['cfg'].decode())
+        files['onnx'], files['labels'], prep = prepare(files['onnx'], files.get('labels'), files['cfg'].decode(), cfg_auto=job.get('cfg_auto', False))
+        files['cfg'] = prep['cfg']
+        fn = pkg.package_name(int(fields['index']), fields['name'], int(fields.get('version', 1)), int(cs.pkg.parse_cfg(files['cfg'].decode())['WIDTH']),
+                              int(cs.pkg.parse_cfg(files['cfg'].decode())['HEIGHT']))
+        os.makedirs(OUT, exist_ok=True); out = os.path.join(OUT, fn)
         manifest = cs.compile_request(fields, files, out, LICENSE, job, progress)
         job.update(status='done', file=out, size=os.path.getsize(out), manifest=manifest,
                    verdict=manifest['compile'].get('verdict'), warnings=manifest['compile'].get('warnings', []),
                    report=manifest['compile'].get('report'), stage='완료 / done')
         notes = ([prep['warning']] if prep['warning'] else []) + (['클래스 이름은 모델에서 읽었습니다: ' + ', '.join(prep['names'][:6])] if prep['labels_from'] == 'model' else [])
-        job['warnings'] = notes[:1] + list(job['warnings']) if prep['warning'] else list(job['warnings'])
+        job['warnings'] = (notes[:1] if prep['warning'] else []) + ([prep['cfg_note']] if prep['cfg_note'] else []) + list(job['warnings'])
+        if prep['cfg_fitted']: job['cfg_fitted'] = list(prep['cfg_fitted'])
         job['labels_from'] = prep['labels_from']; job['class_names'] = prep['names'][:20]
     except cs.CompileError as e:
         job.update(status='failed', error=e.body, stage='실패 / failed')
@@ -171,6 +173,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'ok': True, 'customer': LICENSE['customer'], 'path': LICENSE['path']})
         if p == '/api/make':
             fields, files = cs.parse_multipart(self.headers, body)
+            cfg_auto = 'cfg' not in files
             if 'cfg' not in files:
                 files['cfg'] = open(os.path.join(HERE, 'defaults', 'yolov8n_coco.cfg'), 'rb').read()
             fields.setdefault('quantize', '1'); fields.setdefault('eval', '1'); fields.setdefault('target', 'pc')
@@ -180,7 +183,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(400, {'error': {'what': '모델 이름', 'why': '영문·숫자만', 'fix': '예: Helmet, Fire2'}})
             jid = cs.secrets.token_hex(6)
             job = {'id': jid, 'status': 'running', 'stage': '대기 / queued', 't0': time.time(), 'ts': time.strftime('%Y-%m-%dT%H:%M:%S'),
-                   'request': {k: fields[k] for k in ('name', 'index', 'target', 'quantize') if k in fields}, 'package': None, 'names': names}
+                   'request': {k: fields[k] for k in ('name', 'index', 'target', 'quantize') if k in fields}, 'package': None, 'names': names, 'cfg_auto': cfg_auto}
             JOBS[jid] = job
             threading.Thread(target=run_job, args=(job, fields, files), daemon=True).start()
             return self._send(200, {'job': jid})

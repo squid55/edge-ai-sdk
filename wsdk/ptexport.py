@@ -109,11 +109,37 @@ def onnx_names(onnx_bytes):
     return None
 
 
-def prepare(model_bytes, labels_bytes, cfg_text):
+def onnx_size(onnx_bytes):
+    """(width, height) of a static NCHW image input, or None."""
+    try:
+        import onnx
+        m = onnx.load_from_string(onnx_bytes)
+        init = {i.name for i in m.graph.initializer}
+        ins = [i for i in m.graph.input if i.name not in init]
+        d = [x.dim_value for x in ins[0].type.tensor_type.shape.dim]
+        if len(ins) == 1 and len(d) == 4 and d[2] > 0 and d[3] > 0: return d[3], d[2]
+    except Exception:  # noqa
+        pass
+    return None
+
+
+def cfg_for(cfg_text, width, height):
+    """The built-in settings with the model's own input size. Per-class overrides are dropped: they belong to one model."""
+    out = [f'# Settings written by wisecon for this model ({width}x{height}). Give your own file with --cfg to change them.']
+    for line in cfg_text.splitlines():
+        key = line.split('=', 1)[0].strip().upper()
+        if line.lstrip().startswith('#') or (key.startswith('C') and key.endswith('_TH') and key[1:-3].isdigit()): continue
+        out.append(f'WIDTH={width}' if key == 'WIDTH' else f'HEIGHT={height}' if key == 'HEIGHT' else line)
+    return '\n'.join(out) + '\n'
+
+
+def prepare(model_bytes, labels_bytes, cfg_text, cfg_auto=False):
     """What every local front end does first. -> (onnx_bytes, labels_bytes, info)
-    info: source ('pt'|'onnx'), labels_from ('file'|'model'), names, warning (labels.txt disagrees with the model)."""
+    info: source ('pt'|'onnx'), labels_from ('file'|'model'), names, warning (labels.txt disagrees with the model),
+    cfg (bytes to package), cfg_fitted ((w, h) when the settings were fitted to the model), cfg_note.
+    cfg_auto: the user gave no settings file, so the size follows the model instead of failing on a mismatch."""
     from . import pkg
-    info = {'source': 'onnx', 'labels_from': 'file', 'warning': None}
+    info = {'source': 'onnx', 'labels_from': 'file', 'warning': None, 'cfg': cfg_text.encode(), 'cfg_fitted': None, 'cfg_note': None}
     names = None
     if is_pt(model_bytes):
         cfg = pkg.parse_cfg(cfg_text)
@@ -121,6 +147,14 @@ def prepare(model_bytes, labels_bytes, cfg_text):
         info.update(source='pt', **ex)
     else:
         names = onnx_names(model_bytes)
+    size = onnx_size(model_bytes) if cfg_auto else None
+    if size:                                   # no settings file given: the built-in ones, at this model's size
+        w, h = size; cfg = pkg.parse_cfg(cfg_text)
+        info['cfg'] = cfg_for(cfg_text, w, h).encode()
+        if size != (int(cfg.get('WIDTH', 0)), int(cfg.get('HEIGHT', 0))):
+            info['cfg_fitted'] = size
+            if w * 9 < h * 16 * 0.9:      # clearly taller than camera video (16:9)
+                info['cfg_note'] = f'입력 {w}×{h}은 16:9 영상보다 세로가 길어 약 {round((1 - (w * 9 / 16) / h) * 100)}%가 여백입니다. imgsz={int(round(w * 9 / 16 / 32 + 0.49)) * 32},{w}로 내보내면 더 빠릅니다'
     given = [l.strip() for l in labels_bytes.decode(errors='replace').splitlines() if l.strip()] if labels_bytes else []
     if not given:
         if not names:

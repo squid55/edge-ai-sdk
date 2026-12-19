@@ -12,7 +12,7 @@ wisecon --version
 ```
 
 ```
-wisecon 0.5.7
+wisecon 0.5.8
 ```
 
 Other ways to install are on the [Download](download.md) page.

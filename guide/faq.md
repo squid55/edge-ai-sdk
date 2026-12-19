@@ -9,6 +9,9 @@ No. `wisecon make` and `wisecon imager` do all the work on your PC. Only if you 
 **Do I need annotated data?**
 Not for the SDK. Site photos and verification images are plain images. You need annotations only to train the model in the first place.
 
+**My model is 640 × 640, not 640 × 384. Does it work?**
+Yes. The settings follow the model's input size. A wide size is faster on camera video; the tool tells you how much.
+
 **Which models work?**
 Detection models with the YOLOv8 output layout: YOLOv8, YOLO11, YOLOv5u, as `.pt` or `.onnx`. Classification, segmentation and pose models are not supported in this version.
 

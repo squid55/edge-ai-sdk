@@ -112,5 +112,6 @@ Copy it into a script. Continue with [Reading the Result](result.md).
 | Step 2 takes 20 to 30 seconds | It runs every calibration image through the model. Normal. |
 | The questions come back with last time's answers | Answers are stored in `~/.wisecon/last.json`. Type a new value to change one. |
 | `wisecon make` in a script fails with `--onnx, --name, --index are required` | Without a terminal there is nobody to ask. Pass the three flags. |
+| A line `설정 … 모델에 맞춤: 입력 640×640` appears | Your model's input size differs from the usual 640 × 384. The settings were fitted to it. Nothing to do. |
 | A line `.pt → ONNX` appears before stage 1 | You gave a `.pt` file. It is exported first, which takes a few seconds. |
 | The speed shown barely changes between FP32 and INT8 | The time is measured on your PC, where INT8 is not faster. The gain is on the camera's AI processor. |

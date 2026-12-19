@@ -115,4 +115,12 @@ except CompileError as e: check('Ultralytics not found' in e.body['what'] and 'y
 ptexport.find_python = _fp
 try: preflight(b'PK\x03\x04x', cfg, 'pc'); check(False, 'service refuses .pt')
 except CompileError as e: check('.pt' in e.body['what'], 'service refuses .pt')
+
+# settings follow the model when no settings file is given
+_, _, info = ptexport.prepare(_tiny(['a']), None, 'OPERATION=YOLO\nWIDTH=640\nHEIGHT=384\nC000_TH=30\n', cfg_auto=True)
+c2 = pkg.parse_cfg(info['cfg'].decode())
+check(info['cfg_fitted'] == (64, 32) and c2['WIDTH'] == '64' and c2['HEIGHT'] == '32' and 'C000_TH' not in c2 and c2['OPERATION'] == 'YOLO', 'no --cfg: size taken from the model, per-class overrides dropped')
+_, _, info = ptexport.prepare(_tiny(['a']), None, 'OPERATION=YOLO\nWIDTH=640\nHEIGHT=384\nC000_TH=30\n', cfg_auto=False)
+check(info['cfg_fitted'] is None and b'C000_TH=30' in info['cfg'], 'a given --cfg is used as it is')
+check(pkg.parse_cfg(ptexport.cfg_for('WIDTH=640\nHEIGHT=384\n', 640, 640))['HEIGHT'] == '640', 'cfg_for')
 print(f'{n} checks passed')

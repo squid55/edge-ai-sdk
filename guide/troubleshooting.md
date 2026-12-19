@@ -78,13 +78,14 @@ The model was exported to accept any size. The camera needs one fixed size. Expo
 
 ```
 │ 이유  model 640x640, cfg 640x384
-│ 조치  cfg의 WIDTH=640 HEIGHT=640로 맞추거나 모델을 다시 내보내세요
+│ 조치  --cfg를 빼면 모델 크기에 맞춰집니다. 또는 cfg의 WIDTH=640 HEIGHT=640로 맞추거나 모델을 다시 내보내세요
 ```
 
-The model's size and the settings file disagree. The default settings are 640 wide by 384 high. Two fixes:
+You gave a settings file with `--cfg`, and its size disagrees with the model. Leave `--cfg` out and the settings follow the model, or correct `WIDTH` and `HEIGHT` in your file. See [Input size](prepare-model.md#input-size).
 
-- Export again at the default size: `imgsz=384,640`. Note the order, height first.
-- Or keep the model and give a settings file with its size: [Using another input size](prepare-model.md#using-another-input-size).
+### `주의 입력 640×640은 16:9 영상보다 세로가 길어 …`
+
+Not an error. The model is taller than camera video, so part of every frame is padding. It works; re-export at the size the message suggests to make it faster.
 
 ### `라벨 수와 모델 클래스 수가 다름 / labels != model classes`
 

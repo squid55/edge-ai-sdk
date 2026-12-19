@@ -94,7 +94,7 @@ def preflight(onnx_bytes, cfg, target, labels=None):
                            f'export 시 imgsz=({cfg["HEIGHT"]},{cfg["WIDTH"]})로 고정하세요 (dynamic=False)')
     if (h, w) != (int(cfg['HEIGHT']), int(cfg['WIDTH'])):
         raise CompileError('cfg와 입력 크기 불일치 / cfg size != model input', f'model {w}x{h}, cfg {cfg["WIDTH"]}x{cfg["HEIGHT"]}',
-                           f'cfg의 WIDTH={w} HEIGHT={h}로 맞추거나 모델을 다시 내보내세요')
+                           f'--cfg를 빼면 모델 크기에 맞춰집니다. 또는 cfg의 WIDTH={w} HEIGHT={h}로 맞추거나 모델을 다시 내보내세요')
     ops = collections.Counter(nd.op_type for nd in m.graph.node)
     # class count: YOLOv5u/v8/11 head is [1, 4+nc, N]; anything we can read is compared with labels.txt
     nc = None

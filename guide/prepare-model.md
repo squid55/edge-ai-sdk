@@ -9,7 +9,7 @@ The SDK takes the model you have: an Ultralytics `.pt` file as it came out of tr
 | ONNX, opset 11 or newer (13 recommended) | Older opsets lack operators the camera converter needs. Opset 13 gives better INT8 accuracy. |
 | One image input, shape `1 × 3 × height × width` | The camera feeds one frame at a time. |
 | Fixed input size | The camera allocates memory once. A model that accepts any size cannot be converted. |
-| Input size equal to the settings file | Default is 640 wide, 384 high. See [another size](#using-another-input-size). |
+| Any fixed input size | 640 wide by 384 high is recommended. See [input size](#input-size). |
 | Raw detection output, no built-in NMS | The camera does the last step itself. This is the Ultralytics default. |
 
 Tested: YOLOv8 detection models. YOLO11 and YOLOv5u have the same output layout and pass the checks.
@@ -49,7 +49,7 @@ yolo export model=best.pt format=onnx imgsz=384,640 opset=13
 ```
 
 !!! warning "`imgsz` is height first"
-    `imgsz=384,640` means 384 high, 640 wide. Writing `640,384` gives a tall model and the SDK stops with `cfg와 입력 크기 불일치 / cfg size != model input`.
+    `imgsz=384,640` means 384 high, 640 wide. Writing `640,384` gives a tall model. It still builds, but most of each frame is padding and the tool tells you so.
 
 !!! warning "Do not add `dynamic=True` or `nms=True`"
     `dynamic=True` makes the size variable, and the SDK stops with `입력 크기가 동적 / dynamic input size`. `nms=True` bakes the last step into the model and changes the output layout.
@@ -94,16 +94,32 @@ The SDK counts the lines and compares with the model. If the model carries names
 
 For a model without names it cannot check the order, so a swapped file builds fine and then shows "Hardhat" on bare heads. If the names on the live view look swapped, this file is the cause.
 
-## Using another input size
+## Input size
 
-The default settings file is for 640 × 384. For another size, copy it and change two lines:
+You do not write a settings file. The tool reads the input size from the model and sets everything to match:
+
+```
+  설정             모델에 맞춤: 입력 640×640
+```
+
+A `.pt` file is exported at 640 × 384, which suits camera video (16:9). An ONNX file keeps the size it was exported with. If that size is much taller than 16:9 the tool warns, because the extra height is padding the camera still has to compute:
+
+```
+  주의  입력 640×640은 16:9 영상보다 세로가 길어 약 44%가 여백입니다. imgsz=384,640로 내보내면 더 빠릅니다
+```
+
+The package works either way. Re-export at the suggested size when speed matters.
+
+### Changing thresholds
+
+The built-in settings use a confidence threshold of 0.25 and an overlap threshold of 0.45. To change them, give your own settings file:
 
 ```bash
-cp wsdk/defaults/yolov8n_coco.cfg my.cfg     # then edit WIDTH= and HEIGHT=
+cp wsdk/defaults/yolov8n_coco.cfg my.cfg     # edit CONF_TH=, IOU_TH=, WIDTH=, HEIGHT=
 wisecon make --cfg my.cfg ...
 ```
 
-Wide sizes such as 640 × 384 suit camera video, which is 16:9. A square 640 × 640 model wastes a third of its work on padding.
+With `--cfg`, nothing is adjusted for you: `WIDTH` and `HEIGHT` in the file must equal the model's input size, or the build stops.
 
 ## Checklist
 
