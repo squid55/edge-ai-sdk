@@ -1,0 +1,28 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - name: tag matches VERSION
+        run: test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+      - run: pip install . pyinstaller
+      - run: make exe PY=python
+      - name: check the program outside the checkout
+        run: |
+          cd dist && mv wisecon wisecon-linux-x86_64 && sha256sum wisecon-linux-x86_64 > wisecon-linux-x86_64.sha256
+          cd /tmp && test "$($GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 --version)" = "wisecon $(cat $GITHUB_WORKSPACE/VERSION)"
+          $GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 make --onnx none.onnx --labels none.txt --name A --index 1 | grep -q "file not found"
+      - name: publish
+        run: gh release create "$GITHUB_REF_NAME" dist/wisecon-linux-x86_64 dist/wisecon-linux-x86_64.sha256 --title "Wisecon Edge AI SDK ${GITHUB_REF_NAME#v}" --notes "Install: \`curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh\`  ·  Guide: https://squid55.github.io/edge-ai-sdk/"
+      - name: install it the way a user does
+        run: |
+          WISECON_VERSION="$GITHUB_REF_NAME" WISECON_INSTALL_DIR=/tmp/wbin sh guide/install.sh
+          test "$(/tmp/wbin/wisecon --version)" = "wisecon $(cat VERSION)"

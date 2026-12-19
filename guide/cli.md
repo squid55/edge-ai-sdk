@@ -1,7 +1,7 @@
 # Command Reference
 
 ```
-wisecon make | imager | cameras | daemon | serve | pack
+wisecon make | imager | cameras | daemon | serve | pack | docs
 wisecon --version
 ```
 
@@ -66,6 +66,10 @@ The camera software on a PC. See [Working Without a Camera](simulator.md).
 ## wisecon serve, wisecon pack
 
 `serve` runs a shared build service for a team; `pack` wraps files you already converted yourself. Both are for integrators. See the repository's `docs/API.md`.
+
+## wisecon docs
+
+Opens this guide in a browser and prints its address.
 
 ## Environment variables
 

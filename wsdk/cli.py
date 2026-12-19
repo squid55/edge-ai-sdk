@@ -6,6 +6,7 @@
     wisecon daemon [...]      camera side (PC simulator)
     wisecon serve [...]       compile service (for the hosted path)
     wisecon pack [...]        package files you already have
+    wisecon docs              open the Developer Guide
     wisecon --version
 """
 import sys
@@ -13,15 +14,24 @@ import sys
 SUBS = {'make': 'wsdk.compile', 'imager': 'wsdk.imager', 'cameras': 'wsdk.discover', 'daemon': 'wsdk.daemon', 'serve': 'wsdk.compile_server', 'pack': 'wsdk.pack'}
 
 
+GUIDE_URL = 'https://squid55.github.io/edge-ai-sdk/'
+
+
 def main(argv=None):
     import importlib
     from . import __version__
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ('-h', '--help'):
-        print(__doc__.strip()); return 0
+        print(__doc__.strip()); print('\nDeveloper Guide: ' + GUIDE_URL); return 0
     if argv[0] in ('-V', '--version'):
         print('wisecon ' + __version__); return 0
     sub = argv[0]
+    if sub == 'docs':
+        import webbrowser
+        print(GUIDE_URL)
+        try: webbrowser.open(GUIDE_URL)
+        except Exception: pass   # no desktop: the address is printed
+        return 0
     if sub not in SUBS:
         print(f"wisecon: '{sub}'는 없는 명령입니다 / unknown command. 가능한 것: {' '.join(SUBS)}", file=sys.stderr); return 2
     sys.argv = ['wisecon ' + sub] + argv[1:]

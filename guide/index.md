@@ -1,43 +1,93 @@
-# Welcome
+---
+hide: [navigation, toc]
+title: Wisecon Developer
+---
 
-This Developer Guide applies to the Wisecon Edge AI SDK version **0.5**, a working prototype that runs end to end on the PC simulator.
+# Wisecon Edge AI SDK
 
-The SDK takes a detection model you trained on your own data and turns it into one package file that a Wisecon camera installs and runs. You do this on your own PC with one command. The model is not uploaded anywhere.
+Put your own detection model on a Wisecon camera. One command, on your own PC. The model is not uploaded anywhere.
 
-```
-your model (ONNX) + class names + site photos
-        │  wisecon make
-        ▼
-010_Helmet_1_640x384.wpk  +  a verdict: PASS, WARN or FAIL
-        │  network, camera web page, or memory card
-        ▼
-the camera installs it into slot 10 and runs it
+```bash
+curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh
 ```
 
-## Who this guide is for
+[Download](download.md){ .md-button .md-button--primary }
+[Developer Guide](welcome.md){ .md-button }
+[Quick Start](quick-start.md){ .md-button }
 
-You have a trained object detection model, or a dataset and the means to train one, and you want it running on a Wisecon camera. You do not need to know how the camera's processor works.
+---
 
-## How to read it
+## Three steps
 
-| If you want to | Read |
-|---|---|
-| See it work in five minutes | [Quick Start](quick-start.md) |
-| Understand the words used here | [Terms](terms.md) |
-| Export your model the right way | [Preparing Your Model](prepare-model.md) |
-| Know what each question in the tool means | [Terminal, wisecon make](make.md) |
-| Understand PASS, WARN and FAIL | [Reading the Result](result.md) |
-| Fix an error message | [Troubleshooting](troubleshooting.md) |
+<div class="grid cards" markdown>
 
-## Devices supported by this version
+-   **1. Install**
 
-| Target | Device | Status |
-|---|---|---|
-| `pc` | Simulator on your PC, same API as a camera | Complete |
-| `nt98566`, `nt9869x` | Wisecon cameras with a Novatek processor | Waiting for the vendor converter |
-| `en683`, `en675` | Cameras with an Eyenix processor | Waiting for the vendor converter |
+    ---
 
-Everything in this guide can be tried today with the `pc` target. See [Working Without a Camera](simulator.md).
+    One line in a terminal. No Python setup, no account.
 
-!!! note "Language of the tool"
-    The tool currently prints its messages in Korean, with a short English phrase in error titles. This guide quotes the messages exactly as printed and explains them in English.
+    [Download](download.md)
+
+-   **2. Build**
+
+    ---
+
+    `wisecon make` asks a few questions, converts your model and tells you whether it still detects the same objects.
+
+    [Terminal](make.md) · [Browser](imager.md)
+
+-   **3. Deploy**
+
+    ---
+
+    Send the package to a camera over the network, through its web page, or on a memory card.
+
+    [Putting It on a Camera](deploy.md)
+
+</div>
+
+```
+$ wisecon make
+[1/4] 검사             ✓  1.1s  opset 13, 입력 640×384, 2 클래스, 연산 263개
+[2/4] 변환 INT8        ✓ 23.4s  Conv/MatMul 64개를 INT8로, 199개는 FP32
+[3/4] 정확도 판정      ✓  5.5s  PASS  박스 일치율 98%, IoU 0.93
+[4/4] 패키지           ✓  0.0s  서명 demo
+┌ 파일이 만들어졌습니다 ─────────────────────────
+│ ~/hardhat/out/020_HardHat_1_640x384.wpk  2.5 MB
+└────────────────────────────────────────────────
+[1/2] 카메라 설치      ✓  0.4s  020_HardHat_1_640x384 실행 중
+[2/2] 첫 프레임 확인   ✓  1.0s  카메라가 처리 중: 5 프레임, 추론 53.6 ms
+```
+
+## Documentation
+
+<div class="grid cards" markdown>
+
+-   **Getting started**
+
+    ---
+
+    [Welcome](welcome.md) · [Quick Start](quick-start.md) · [Terms](terms.md)
+
+-   **Your model**
+
+    ---
+
+    [Preparing Your Model](prepare-model.md) · [Site Photos and Accuracy](calibration.md)
+
+-   **Results and errors**
+
+    ---
+
+    [Reading the Result](result.md) · [Troubleshooting](troubleshooting.md) · [FAQ](faq.md)
+
+-   **Reference**
+
+    ---
+
+    [Command Reference](cli.md) · [Scripts and CI](automation.md) · [Architecture](architecture.md)
+
+</div>
+
+![Wisecon Edge AI SDK stack](img/sdk-stack.svg)

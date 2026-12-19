@@ -4,21 +4,21 @@ Five steps from nothing to a model running on the simulator. Each step shows wha
 
 ## 1. Install
 
-You need Linux and Python 3.9 or newer.
+You need 64-bit Linux (Ubuntu 22.04 or newer).
 
 ```bash
-git clone https://github.com/squid55/edge-ai-sdk.git
-cd edge-ai-sdk
-pip install .
+curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh
 wisecon --version
 ```
 
 ```
-wisecon 0.5.5
+wisecon 0.5.6
 ```
 
+Other ways to install are on the [Download](download.md) page.
+
 ??? failure "`wisecon: command not found`"
-    `pip` put the command in `~/.local/bin`, which is not on your `PATH`. Run `export PATH="$HOME/.local/bin:$PATH"` and add that line to `~/.bashrc`. Inside a virtual environment this does not happen.
+    The command was put in `~/.local/bin`, which is not on your `PATH`. Run `export PATH="$HOME/.local/bin:$PATH"` and add that line to `~/.bashrc`.
 
 ## 2. Start a camera
 

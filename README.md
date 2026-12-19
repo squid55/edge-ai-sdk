@@ -18,8 +18,10 @@ Turn a trained detection model into a package that runs on a Wisecon camera. One
 ## Install
 
 ```bash
-pip install .
+curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh
 ```
+
+Or from source: `pip install .`  ·  [Download page](https://squid55.github.io/edge-ai-sdk/download/)
 
 ## Use
 
