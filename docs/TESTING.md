@@ -15,19 +15,16 @@ python tests/ui/cdp.py http://localhost:8080 out/003_ObjectDetectionQ_2_640x384.
 ```
 헤드리스 Chrome을 DevTools 프로토콜로 띄워 페이지 안에서 `checks.js`를 실행한다. 파일 업로드는 진짜 `<input type=file>`에 File 객체를 넣어 change 이벤트를 쏘고, 영역은 캔버스에 pointerdown을 보낸다. 모든 확인은 화면 문구가 아니라 `/api/*` 응답으로 한다.
 
-## 점검 항목 (2026-12-19, 57/57)
+## 점검 항목 (핵심 화면, 2026-12-19)
+핵심 화면은 **라이브·모델 두 페이지 + 문제 신고 버튼**뿐이다. 상태·이벤트·유지보수 탭, 영역·종류·시험 모드·마법사는 `web/index.full.html`에 보관하고, 현장에서 필요가 확인되면 하나씩 되살린다. API는 전부 남아 있다.
+
 | 화면 | 컨트롤 | 확인 방법 |
 |---|---|---|
-| 공통 | 탭 5개, aria-current, 상태 칩(단어), 갱신 시각, EN/한 전환 | DOM + `lang` 속성 |
-| 상태 | 카드 3개, 조치 필요 목록, 마법사 버튼 | `/api/health` 값과 일치 |
-| 라이브 | 스트림 시작/해제, 영역·점수 토글, 스냅샷 | 스트림 URL 파라미터, `/snapshot.jpg` content-type |
-| 모델 | 잘못된 파일명 거부, 실제 .wpk 업로드, 이전 버전 보관 | `/api/models` `has_prev` |
-| 모델 | 종류 칩 끄기 / 모두 / 모두 해제 | `settings.classes` |
-| 모델 | 영역 대화상자 → 3점 → 저장 → 이벤트에 영역 이름 → 삭제 | `settings.zones`, `/api/events` `zones` |
-| 모델 | 시험 모드 → 이벤트 `test`, 시험 알람 → `alarm` 이벤트 + 결과 문구, 최소 점수 | `settings.test`, `/api/events` |
-| 모델 | 정지 / 시작 / 롤백(확인창 문구 포함) / 삭제 확인창·취소 | `state`, `has_prev` |
-| 이벤트 | 썸네일 그리드, 썸네일 로드, 모델·종류·시험 필터, 확대 | DOM + `/api/events?test=0` |
-| 유지보수 | 버전 표, 리포트 .zip, 빈 신고 거부, 신고 저장·전달, SEQ, 오류 패널, 원시 로그 | `/api/report.zip`, `/api/feedback` |
+| 공통 | 탭 2개, aria-current, 상태 칩(단어), EN/한 전환, 조치 배너(있을 때만) | DOM + `lang` |
+| 라이브 | 스트림 시작/해제, 스냅샷, 실행 모델 범례 | 스트림 URL, `/snapshot.jpg` |
+| 모델 | 잘못된 파일명 거부, 실제 .wpk 업로드, 재설치 시 이전 버전 보관·실행 유지, 통계 타일, 상태 단어, 프레임 처리 | `/api/models` |
+| 모델 | 정지 / 시작 / 삭제 확인창·취소 | `state` |
+| 신고 | 헤더 버튼 → 대화상자, 빈 내용 거부, 저장·전달, 리포트 .zip 링크 | `/api/feedback`, `/api/report.zip` |
 
 ## 아직 사람이 해야 하는 것
 - 설치자 3명: 상자 열고 첫 검출까지 시간(마법사가 재 줌), SEQ.
