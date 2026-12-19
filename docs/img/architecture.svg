@@ -1,106 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="580" viewBox="0 0 1280 580" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker>
-    <style>
-      .t{fill:#111827}.m{fill:#6b7280;font-size:12px}.h{fill:#111827;font-weight:700;font-size:17px}.k{fill:#1d4ed8;font-weight:600}.b{fill:#111827;font-weight:600}
-      .box{fill:#ffffff;stroke:#d1d5db;stroke-width:1.2}.zone{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.2;stroke-dasharray:6 4}
-      .stage{fill:#eff6ff;stroke:#93c5fd;stroke-width:1.2}.out{fill:#ecfdf5;stroke:#6ee7b7;stroke-width:1.2}
-      .line{stroke:#4b5563;stroke-width:1.6;fill:none;marker-end:url(#arr)}
-    </style>
-  </defs>
-  <rect width="1280" height="580" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="700" viewBox="0 0 1280 700" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs>
+<rect width="1280" height="700" fill="#ffffff"/>
+<rect x="20" y="120" width="230" height="196" fill="#f1f1f1"/>
+<text x="135" y="146" font-size="14" fill="#111" font-weight="700" text-anchor="middle">Your model</text>
+<rect x="34" y="162" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="179.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">Trained model (ONNX)</text>
+<rect x="34" y="198" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="215.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">labels.txt</text>
+<rect x="34" y="234" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="251.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">Site photos (INT8 calibration)</text>
+<rect x="34" y="270" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="287.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">Licence file</text>
+<rect x="20" y="420" width="230" height="160" fill="#f1f1f1"/>
+<text x="135" y="446" font-size="14" fill="#111" font-weight="700" text-anchor="middle">Delivery</text>
+<rect x="34" y="462" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="479.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">Network (auto-discovery)</text>
+<rect x="34" y="498" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="515.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">Camera web page</text>
+<rect x="34" y="534" width="202" height="26" fill="#e3e3e3"/>
+<text x="135.0" y="551.0" font-size="12" fill="#111" font-weight="400" text-anchor="middle">Memory card</text>
+<rect x="310" y="20" width="950" height="630" fill="#f1f1f1"/>
+<text x="785.0" y="46" font-size="16" fill="#111" font-weight="700" text-anchor="middle">Wisecon Edge AI SDK</text>
+<rect x="322" y="58" width="926" height="30" fill="#7f7f7f"/>
+<text x="785.0" y="77.0" font-size="13" fill="#fff" font-weight="400" text-anchor="middle">Your applications: VMS · NVR · alarms · analytics</text>
+<rect x="322" y="100" width="926" height="64" fill="#ffffff" stroke="#c8c8c8"/>
+<text x="785.0" y="119" font-size="13" fill="#111" font-weight="600" text-anchor="middle">Front ends</text>
+<rect x="336.0" y="130" width="292.7" height="24" fill="#004097"/>
+<text x="482.35" y="146.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">wisecon make (terminal)</text>
+<rect x="638.7" y="130" width="292.7" height="24" fill="#004097"/>
+<text x="785.0500000000001" y="146.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">wisecon imager (browser)</text>
+<rect x="941.3" y="130" width="292.7" height="24" fill="#004097"/>
+<text x="1087.6499999999999" y="146.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">wisecon serve (hosted, opt-in)</text>
+<rect x="322" y="176" width="926" height="64" fill="#ffffff" stroke="#c8c8c8"/>
+<text x="785.0" y="195" font-size="13" fill="#111" font-weight="600" text-anchor="middle">Compile pipeline</text>
+<rect x="336.0" y="206" width="217.0" height="24" fill="#004097"/>
+<text x="444.5" y="222.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">1 Check</text>
+<rect x="563.0" y="206" width="217.0" height="24" fill="#004097"/>
+<text x="671.5" y="222.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">2 Convert (INT8)</text>
+<rect x="790.0" y="206" width="217.0" height="24" fill="#004097"/>
+<text x="898.5" y="222.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">3 Verify (accuracy verdict)</text>
+<rect x="1017.0" y="206" width="217.0" height="24" fill="#004097"/>
+<text x="1125.5" y="222.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">4 Package</text>
+<rect x="322" y="252" width="926" height="64" fill="#ffffff" stroke="#c8c8c8"/>
+<text x="785.0" y="271" font-size="13" fill="#111" font-weight="600" text-anchor="middle">Package (.wpk)</text>
+<rect x="336.0" y="282" width="171.6" height="24" fill="#004097"/>
+<text x="421.8" y="298.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Manifest</text>
+<rect x="517.6" y="282" width="171.6" height="24" fill="#004097"/>
+<text x="603.4" y="298.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">SHA-256 hashes</text>
+<rect x="699.2" y="282" width="171.6" height="24" fill="#004097"/>
+<text x="785.0" y="298.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">HMAC signature</text>
+<rect x="880.8" y="282" width="171.6" height="24" fill="#004097"/>
+<text x="966.5999999999999" y="298.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Verdict PASS · WARN · FAIL</text>
+<rect x="1062.4" y="282" width="171.6" height="24" fill="#004097"/>
+<text x="1148.2" y="298.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Job record</text>
+<rect x="322" y="330" width="926" height="262" fill="#e6e6e6"/>
+<text x="785.0" y="352" font-size="14" fill="#111" font-weight="700" text-anchor="middle">Wisecon camera</text>
+<rect x="332" y="362" width="906" height="64" fill="#ffffff" stroke="#c8c8c8"/>
+<text x="785.0" y="381" font-size="13" fill="#111" font-weight="600" text-anchor="middle">Camera daemon</text>
+<rect x="346.0" y="392" width="138.0" height="24" fill="#004097"/>
+<text x="415.0" y="408.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Discovery</text>
+<rect x="494.0" y="392" width="138.0" height="24" fill="#004097"/>
+<text x="563.0" y="408.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Signature check</text>
+<rect x="642.0" y="392" width="138.0" height="24" fill="#004097"/>
+<text x="711.0" y="408.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Slots</text>
+<rect x="790.0" y="392" width="138.0" height="24" fill="#004097"/>
+<text x="859.0" y="408.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Rollback</text>
+<rect x="938.0" y="392" width="138.0" height="24" fill="#004097"/>
+<text x="1007.0" y="408.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Load check</text>
+<rect x="1086.0" y="392" width="138.0" height="24" fill="#004097"/>
+<text x="1155.0" y="408.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Run control</text>
+<rect x="332" y="436" width="906" height="64" fill="#ffffff" stroke="#c8c8c8"/>
+<text x="785.0" y="455" font-size="13" fill="#111" font-weight="600" text-anchor="middle">Runtime</text>
+<rect x="346.0" y="466" width="138.0" height="24" fill="#004097"/>
+<text x="415.0" y="482.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Preprocess</text>
+<rect x="494.0" y="466" width="138.0" height="24" fill="#004097"/>
+<text x="563.0" y="482.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Decode + NMS</text>
+<rect x="642.0" y="466" width="138.0" height="24" fill="#004097"/>
+<text x="711.0" y="482.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Zones and events</text>
+<rect x="790.0" y="466" width="138.0" height="24" fill="#004097"/>
+<text x="859.0" y="482.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">REST API</text>
+<rect x="938.0" y="466" width="138.0" height="24" fill="#004097"/>
+<text x="1007.0" y="482.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">SSE metadata</text>
+<rect x="1086.0" y="466" width="138.0" height="24" fill="#004097"/>
+<text x="1155.0" y="482.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">MJPEG overlay</text>
+<rect x="332" y="510" width="906" height="64" fill="#ffffff" stroke="#c8c8c8"/>
+<text x="785.0" y="529" font-size="13" fill="#111" font-weight="600" text-anchor="middle">Inference backends</text>
+<rect x="346.0" y="540" width="286.0" height="24" fill="#004097"/>
+<text x="489.0" y="556.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">onnxruntime (PC simulator)</text>
+<rect x="642.0" y="540" width="286.0" height="24" fill="#7f7f7f"/>
+<text x="785.0" y="556.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Novatek vendor_ai</text>
+<rect x="938.0" y="540" width="286.0" height="24" fill="#7f7f7f"/>
+<text x="1081.0" y="556.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Eyenix NPU</text>
+<rect x="322" y="604" width="926" height="26" fill="#004097"/>
+<text x="785.0" y="621.0" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">Camera hardware: Novatek NT98566 · NT9869x  |  Eyenix EN683 · EN675  |  PC</text>
+<path d="M250,218 L308,218" stroke="#111" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+<path d="M308,500 L252,500" stroke="#111" stroke-width="1.3" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
 
-  <!-- Zone: your PC -->
-  <rect class="zone" x="20" y="20" width="790" height="540" rx="12"/>
-  <text class="h" x="40" y="50">Your PC</text>
-  <text class="m" x="122" y="50">the model never leaves this machine</text>
-
-  <rect class="box" x="40" y="80" width="200" height="130" rx="8"/>
-  <text class="k" x="56" y="106">Inputs</text>
-  <text class="t" x="56" y="132">model.onnx</text>
-  <text class="t" x="56" y="154">labels.txt</text>
-  <text class="t" x="56" y="176">site photos (optional)</text>
-  <text class="m" x="56" y="196">model.cfg, licence (optional)</text>
-
-  <rect class="box" x="40" y="240" width="200" height="140" rx="8"/>
-  <text class="k" x="56" y="266">Front ends</text>
-  <text class="t" x="56" y="292">wisecon make</text>
-  <text class="m" x="56" y="308">terminal: prompts or flags</text>
-  <text class="t" x="56" y="332">wisecon imager</text>
-  <text class="m" x="56" y="348">one-page browser tool</text>
-  <text class="m" x="56" y="368">wisecon serve (hosted, opt-in)</text>
-
-  <rect class="box" x="270" y="80" width="520" height="300" rx="8"/>
-  <text class="k" x="286" y="106">Compile pipeline</text>
-  <text class="m" x="408" y="106">compile_request(), shared by every front end</text>
-
-  <rect class="stage" x="286" y="124" width="236" height="52" rx="8"/>
-  <text class="b" x="300" y="146">1  Check</text>
-  <text class="m" x="300" y="164">opset, NCHW, input size, class count</text>
-
-  <rect class="stage" x="538" y="124" width="236" height="52" rx="8"/>
-  <text class="b" x="552" y="146">2  Convert</text>
-  <text class="m" x="552" y="164">INT8 (onnxruntime) or vendor tool</text>
-
-  <rect class="stage" x="286" y="196" width="236" height="52" rx="8"/>
-  <text class="b" x="300" y="218">3  Verify</text>
-  <text class="m" x="300" y="236">FP32 vs converted, same images</text>
-
-  <rect class="stage" x="538" y="196" width="236" height="52" rx="8"/>
-  <text class="b" x="552" y="218">4  Package</text>
-  <text class="m" x="552" y="236">manifest, SHA-256, HMAC signature</text>
-
-  <rect class="out" x="286" y="272" width="488" height="44" rx="8"/>
-  <text class="b" x="300" y="299">010_Helmet_1_640x384.wpk</text>
-  <text class="m" x="492" y="299">verdict PASS · WARN · FAIL  +  job record</text>
-  <text class="m" x="286" y="340">Also: repeatable command line, response file (.ini), support bundle</text>
-  <text class="m" x="286" y="360">Targets: pc (simulator) · nt98566 · nt9869x (Novatek) · en683 · en675 (Eyenix)</text>
-
-  <path class="line" d="M240,145 L270,145"/>
-  <path class="line" d="M240,310 L270,310"/>
-  <path class="line" d="M522,150 L538,150"/>
-  <path class="line" d="M656,176 L656,196"/>
-  <path class="line" d="M538,222 L522,222"/>
-  <path class="line" d="M404,248 L404,272"/>
-
-  <rect class="box" x="40" y="410" width="750" height="130" rx="8"/>
-  <text class="k" x="56" y="436">Delivery: the product is the file</text>
-  <text class="b" x="56" y="466">LAN</text>
-  <text class="m" x="170" y="466">cameras found by UDP broadcast (18080), uploaded over HTTP, started, first frames confirmed</text>
-  <text class="b" x="56" y="492">Web page</text>
-  <text class="m" x="170" y="492">upload the .wpk in the camera's own management page</text>
-  <text class="b" x="56" y="518">Memory card</text>
-  <text class="m" x="170" y="518">copy to the card; the camera installs it and writes &lt;name&gt;.result.txt</text>
-
-  <path class="line" d="M810,294 L860,294"/>
-  <text class="m" x="822" y="284">.wpk</text>
-
-  <!-- Zone: camera -->
-  <rect class="zone" x="860" y="20" width="400" height="540" rx="12"/>
-  <text class="h" x="880" y="50">Wisecon camera</text>
-  <text class="m" x="1024" y="50">wisecon daemon (PC simulator) / aid</text>
-
-  <rect class="box" x="880" y="80" width="360" height="190" rx="8"/>
-  <text class="k" x="896" y="106">Install</text>
-  <text class="t" x="896" y="132">verify signature and file hashes</text>
-  <text class="t" x="896" y="156">slot = index, previous version kept (rollback)</text>
-  <text class="t" x="896" y="180">load check: a model that cannot open is refused</text>
-  <text class="t" x="896" y="204">start; run state survives reboot</text>
-  <text class="m" x="896" y="232">several models at once, swapped without reboot</text>
-  <text class="m" x="896" y="250">signed packages only when a licence key is set</text>
-
-  <rect class="box" x="880" y="296" width="360" height="110" rx="8"/>
-  <text class="k" x="896" y="322">Run</text>
-  <text class="t" x="896" y="348">video → preprocess (cfg) → NPU / onnxruntime</text>
-  <text class="t" x="896" y="372">→ decode + NMS → boxes, zones, events</text>
-  <text class="m" x="896" y="394">backend: onnx today, vendor_ai on the board</text>
-
-  <rect class="box" x="880" y="432" width="360" height="108" rx="8"/>
-  <text class="k" x="896" y="458">Outputs</text>
-  <text class="t" x="896" y="484">REST /api/models · SSE /events</text>
-  <text class="t" x="896" y="508">MJPEG /stream.mjpg · /snapshot.jpg</text>
-  <text class="m" x="896" y="528">discovery reply on UDP 18080</text>
-
-  <path class="line" d="M1060,270 L1060,296"/>
-  <path class="line" d="M1060,406 L1060,432"/>
+<text x="280" y="490" font-size="12" fill="#111" font-weight="600" text-anchor="middle">.wpk</text>
+<rect x="1090" y="664" width="80" height="22" fill="#004097"/>
+<text x="1130.0" y="679.0" font-size="11" fill="#fff" font-weight="400" text-anchor="middle">Wisecon</text>
+<rect x="1180" y="664" width="80" height="22" fill="#7f7f7f"/>
+<text x="1220.0" y="679.0" font-size="11" fill="#fff" font-weight="400" text-anchor="middle">3rd party</text>
 </svg>

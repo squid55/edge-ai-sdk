@@ -6,7 +6,7 @@ Turn a trained detection model into a package that runs on a Wisecon camera. One
 ![version](https://img.shields.io/badge/version-0.5.5-blue)
 ![status](https://img.shields.io/badge/status-prototype-orange)
 
-<p align="center"><img src="docs/img/architecture.svg" alt="Inputs on your PC pass through check, convert, verify and package into a .wpk file, which the camera verifies, installs into a slot and runs" width="100%"></p>
+<p align="center"><img src="docs/img/architecture.svg" alt="Wisecon Edge AI SDK stack: front ends, compile pipeline and package on your PC; camera daemon, runtime and inference backends on the camera" width="100%"></p>
 
 ## What you need
 
