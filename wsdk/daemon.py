@@ -127,7 +127,9 @@ class Model:
         return {'id': self.id, 'name': self.name, 'state': self.state, 'fps': self.fps,
                 'input': self.pkg.manifest['input'], 'backend': self.pkg.manifest.get('backend'),
                 'operation': self.pkg.cfg['OPERATION'], 'classes': self.pkg.labels, 'stats': self.stats,
-                'error': self.error}
+                'error': self.error, 'target': self.pkg.manifest.get('target'),
+                'compile': self.pkg.manifest.get('compile'), 'signature': self.pkg.manifest.get('signature'),
+                'customer': self.pkg.manifest.get('customer'), 'created': self.pkg.manifest.get('created')}
 
 
 class Engine(threading.Thread):

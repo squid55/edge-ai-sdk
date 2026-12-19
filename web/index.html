@@ -9,6 +9,10 @@ header h1{font-size:16px;margin:0}
 aside{border-left:1px solid #333;padding:12px;overflow:auto;font-size:13px}
 .m{border:1px solid #333;border-radius:6px;padding:8px;margin-bottom:8px;background:#1b1b1b}
 .m b{font-size:14px}.m .s{color:#9f9}.m .e{color:#f88}
+.rep{margin-top:6px;padding:6px;background:#111;border-radius:4px;font-size:12px}
+.rep table{border-collapse:collapse;width:100%;margin-top:4px}.rep td{padding:1px 4px;border-top:1px solid #222}
+.bar{display:inline-block;height:8px;background:#2b5;vertical-align:middle;border-radius:2px}
+.bad{color:#f88}.ok{color:#9f9}.warn{color:#fc6}
 button{background:#2b5;border:0;color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;margin-right:4px}
 button.stop{background:#c63}button.rm{background:#555}
 #log{font-family:ui-monospace,monospace;font-size:11px;white-space:pre;max-height:40vh;overflow:auto;background:#000;padding:6px;border-radius:4px}
@@ -33,9 +37,30 @@ async function refresh(){
    · ${m.input.width}×${m.input.height} · ${m.operation} · ${m.backend} · ${m.fps} fps 제한<br>
    추론 ${m.stats.infer_ms} ms · 후처리 ${m.stats.post_ms} ms · ${m.stats.frames} 프레임
    ${m.error?`<div class="e">${m.error}</div>`:''}
+   ${report(m)}
    <div style="margin-top:6px">
    ${m.state==='running'?`<button class="stop" onclick="act('${m.id}','stop')">정지</button>`:`<button onclick="act('${m.id}','start')">시작</button>`}
    <button class="rm" onclick="act('${m.id}','remove')">삭제</button></div></div>`).join('')||'<small>설치된 모델 없음</small>';
+}
+function pct(v){return v==null?'-':(v*100).toFixed(1)+'%'}
+function grade(v){return v==null?'':v>=0.9?'ok':v>=0.75?'warn':'bad'}
+function report(m){
+  const c=m.compile; if(!c) return '<div class="rep"><small>컴파일 정보 없음 (오프라인 패키징)</small></div>';
+  const sig=m.signature?`서명 ${m.signature.key_id}`:'<span class="warn">서명 없음</span>';
+  let h=`<div class="rep"><b>컴파일</b> ${c.toolchain||''} · ${c.quantized?`INT8 (보정 ${c.calibration_images||0}장)`:'FP32'} · 대상 ${m.target||'-'} · ${sig}`;
+  const r=c.report;
+  if(r){
+    h+=`<div style="margin-top:4px">양자화 보고서 (평가 ${r.images}장, 기준 박스 ${r.ref_boxes}개)</div>
+    <table>
+    <tr><td>박스 일치율</td><td class="${grade(r.match_rate)}"><span class="bar" style="width:${(r.match_rate||0)*80}px"></span> ${pct(r.match_rate)}</td></tr>
+    <tr><td>평균 IoU</td><td class="${grade(r.mean_iou)}">${r.mean_iou??'-'}</td></tr>
+    <tr><td>점수 변화(평균)</td><td>${r.mean_score_delta==null?'-':(r.mean_score_delta>0?'+':'')+r.mean_score_delta}</td></tr>
+    <tr><td>놓침 / 추가</td><td>${r.missed} / ${r.extra}</td></tr>
+    <tr><td>PC 속도</td><td>FP32 ${r.ref_ms} ms → ${r.test_ms} ms</td></tr></table>`;
+    const pc=Object.entries(r.per_class||{}).sort((a,b)=>b[1].ref-a[1].ref).slice(0,8);
+    if(pc.length) h+=`<table>${pc.map(([k,v])=>`<tr><td>${k}</td><td>${v.matched}/${v.ref}</td><td class="${grade(v.rate)}">${pct(v.rate)}</td></tr>`).join('')}</table>`;
+  } else h+=`<div><small>보고서 없음 (컴파일 시 eval=1 필요)</small></div>`;
+  return h+'</div>';
 }
 async function act(id,a){const r=await fetch(`/api/models/${id}/${a}`,{method:'POST'});const j=await r.json();$('#msg').textContent=j.error||'';refresh();}
 $('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#msg').textContent='업로드 중…';
