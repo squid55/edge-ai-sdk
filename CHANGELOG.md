@@ -6,6 +6,7 @@
 - `make exe`: PyInstaller 단일 실행 파일(`dist/wisecon`), make·설치·첫 프레임 확인·imager 모두 확인
 - 출력되는 명령줄·응답 파일 머리글이 설치 상태에 맞춰 `wisecon make` 또는 `python -m wsdk.compile`
 - CI: `pip install .` 뒤 `wisecon` 명령으로 패키지 생성, 휠 아티팩트
+- 잡 기록 위치: 체크아웃이면 `jobs/`, 설치본·실행 파일이면 `~/.wisecon/jobs` (PyInstaller 임시 폴더에 쓰던 버그 수정)
 
 ## 0.5.3 — 2026-12-19 (SDK Manager식 완성도 3/4: 라이선스 단계)
 - 기본 라이선스 파일 `~/.wisecon/license.txt`(`<고객ID> <서명키>`, 0600). 터미널·Imager 모두 같은 로더(`wsdk.support.load_license`)

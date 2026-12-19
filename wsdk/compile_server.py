@@ -11,7 +11,7 @@ returns model.bin with backend='vendor_ai'.
     curl -F onnx=@yolov8n.onnx -F cfg=@model.cfg -F labels=@labels.txt \
          -F name=ObjectDetection -F index=2 http://localhost:8090/compile -o out.wpk
 """
-import re, argparse
+import re, sys, argparse
 import collections
 import secrets
 import glob
@@ -226,7 +226,10 @@ def parse_multipart(headers, body):
     return fields, files
 
 
-JOBS_DIR = os.environ.get('WSDK_JOBS_DIR', os.path.join(os.path.dirname(HERE), 'jobs'))
+# Job records: next to the checkout when developing, otherwise ~/.wisecon/jobs (an installed package or the single
+# executable must not write into site-packages or PyInstaller's temporary folder, which vanishes at exit).
+_CHECKOUT = os.path.isdir(os.path.join(os.path.dirname(HERE), 'tests')) and not getattr(sys, 'frozen', False)
+JOBS_DIR = os.environ.get('WSDK_JOBS_DIR', os.path.join(os.path.dirname(HERE), 'jobs') if _CHECKOUT else os.path.expanduser('~/.wisecon/jobs'))
 
 
 def job_save(job):
