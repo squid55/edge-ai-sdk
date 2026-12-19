@@ -21,7 +21,9 @@ curl -sf -H 'X-Api-Key: k-demo-0001' -F onnx=@$ONNX -F cfg=@examples/yolov8n_coc
 import sys, json
 from wsdk import pkg
 m = pkg.verify(sys.argv[1], key='s-demo-secret-change-me')
-r = m['compile']['report']; print(f"   signed by {m['signature']['key_id']}, quantized={m['compile']['quantized']}, match_rate={r['match_rate']} mean_iou={r['mean_iou']} ref {r['ref_ms']}ms -> {r['test_ms']}ms")
+r = m['compile']['report']
+if r['match_rate'] is None or r['match_rate'] < 0.9: print('   FAIL: quantisation match_rate', r['match_rate'], '< 0.9'); sys.exit(1)
+print(f"   signed by {m['signature']['key_id']}, quantized={m['compile']['quantized']}, match_rate={r['match_rate']} mean_iou={r['mean_iou']} ref {r['ref_ms']}ms -> {r['test_ms']}ms")
 try:
     pkg.verify(sys.argv[1], key='wrong'); print('   FAIL: wrong key accepted'); sys.exit(1)
 except ValueError as e: print('   wrong key rejected:', e)

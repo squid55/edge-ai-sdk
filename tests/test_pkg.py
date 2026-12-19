@@ -1,0 +1,73 @@
+"""Unit checks for the package format, signature, compatibility and YOLO decode. No model, no network.
+    python tests/test_pkg.py
+"""
+import json
+import os
+import sys
+import tempfile
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from wsdk import pkg                                    # noqa: E402
+from wsdk.postproc import decode_yolo, Pre, nms         # noqa: E402
+
+CFG = "OPERATION=YOLO\nWIDTH=64\nHEIGHT=32\nCONF_TH=0.5\nIOU_TH=0.5\nC001_TH=80\n"
+LABELS = ['person', 'car']
+n = 0
+
+
+def check(cond, msg):
+    global n; n += 1
+    if not cond:
+        print('FAIL', msg); sys.exit(1)
+    print('ok  ', msg)
+
+
+with tempfile.TemporaryDirectory() as td:
+    model = os.path.join(td, 'm.bin'); open(model, 'wb').write(b'\x02\x00\x00\x00fake-model')
+    out = os.path.join(td, pkg.package_name(2, 'T', 1, 64, 32))
+    check(os.path.basename(out) == '002_T_1_64x32.wpk', 'package name convention')
+    m = pkg.build(out, model, CFG, LABELS, 'T', 1, 2, backend='vendor_ai', target='nt98566', sign_key='k1', key_id='cust')
+    check(set(m['files']) == {'model.bin', 'model.cfg', 'labels.txt'}, 'manifest lists all files')
+    check(pkg.verify(out)['signature']['key_id'] == 'cust', 'verify without key passes and keeps signature')
+    check(pkg.verify(out, key='k1')['name'] == 'T', 'verify with the right key')
+    for kw, why in (({'key': 'k2'}, 'wrong key'), ({'backend': 'onnx'}, 'backend mismatch'), ({'target': 'en683'}, 'target mismatch')):
+        try:
+            pkg.verify(out, **kw); check(False, why + ' must be rejected')
+        except ValueError:
+            check(True, why + ' rejected')
+    # tamper: rewrite the archive with a changed label file -> hash mismatch
+    import tarfile, io
+    bad = os.path.join(td, 'bad.wpk')
+    with tarfile.open(out) as src, tarfile.open(bad, 'w:gz') as dst:
+        for mem in src.getmembers():
+            data = src.extractfile(mem).read()
+            if mem.name == 'labels.txt':
+                data = b'person\ntruck\n'; mem.size = len(data)
+            dst.addfile(mem, io.BytesIO(data))
+    try:
+        pkg.verify(bad); check(False, 'tampered file must be rejected')
+    except ValueError:
+        check(True, 'tampered file rejected')
+    d, _ = pkg.extract(out, td)
+    L = pkg.Loaded(d)
+    check(L.width == 64 and L.labels == LABELS and L.model_path.endswith('model.bin'), 'Loaded reads cfg/labels/model')
+    unsigned = os.path.join(td, '003_U_1_64x32.wpk'); pkg.build(unsigned, model, CFG, LABELS, 'U', 1, 3)
+    try:
+        pkg.verify(unsigned, key='k1'); check(False, 'unsigned must be rejected when a key is required')
+    except ValueError:
+        check(True, 'unsigned rejected when key required')
+
+# decode: two overlapping persons (NMS keeps one), one car below its 80% class threshold
+cfg = pkg.parse_cfg(CFG)
+head = np.zeros((1, 4 + 2, 3), np.float32)
+head[0, :, 0] = [32, 16, 20, 10, 0.9, 0.0]
+head[0, :, 1] = [33, 16, 20, 10, 0.8, 0.0]
+head[0, :, 2] = [10, 10, 8, 8, 0.0, 0.7]
+objs = decode_yolo([head], cfg, LABELS, (1, 1, 0, 0), (64, 32))
+check(len(objs) == 1 and objs[0]['label'] == 'person' and abs(objs[0]['box'][0] - 22 / 64) < 1e-3, 'YOLO decode + NMS + per-class threshold')
+x, geom, size = Pre(cfg)(np.zeros((16, 64, 3), np.uint8))
+check(x.shape == (1, 3, 32, 64) and geom[2] == 0 and geom[3] == 8, 'letterbox geometry (pad top 8)')
+check(nms(np.array([[0, 0, 1, 1], [0, 0, 1, 1.]]), np.array([.9, .8]), .5) == [0], 'nms')
+print(f'{n} checks passed')
