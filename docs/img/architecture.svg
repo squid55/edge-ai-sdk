@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="580" viewBox="0 0 1280 580" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker>
+    <style>
+      .t{fill:#111827}.m{fill:#6b7280;font-size:12px}.h{fill:#111827;font-weight:700;font-size:17px}.k{fill:#1d4ed8;font-weight:600}.b{fill:#111827;font-weight:600}
+      .box{fill:#ffffff;stroke:#d1d5db;stroke-width:1.2}.zone{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.2;stroke-dasharray:6 4}
+      .stage{fill:#eff6ff;stroke:#93c5fd;stroke-width:1.2}.out{fill:#ecfdf5;stroke:#6ee7b7;stroke-width:1.2}
+      .line{stroke:#4b5563;stroke-width:1.6;fill:none;marker-end:url(#arr)}
+    </style>
+  </defs>
+  <rect width="1280" height="580" fill="#ffffff"/>
+
+  <!-- Zone: your PC -->
+  <rect class="zone" x="20" y="20" width="790" height="540" rx="12"/>
+  <text class="h" x="40" y="50">Your PC</text>
+  <text class="m" x="122" y="50">the model never leaves this machine</text>
+
+  <rect class="box" x="40" y="80" width="200" height="130" rx="8"/>
+  <text class="k" x="56" y="106">Inputs</text>
+  <text class="t" x="56" y="132">model.onnx</text>
+  <text class="t" x="56" y="154">labels.txt</text>
+  <text class="t" x="56" y="176">site photos (optional)</text>
+  <text class="m" x="56" y="196">model.cfg, licence (optional)</text>
+
+  <rect class="box" x="40" y="240" width="200" height="140" rx="8"/>
+  <text class="k" x="56" y="266">Front ends</text>
+  <text class="t" x="56" y="292">wisecon make</text>
+  <text class="m" x="56" y="308">terminal: prompts or flags</text>
+  <text class="t" x="56" y="332">wisecon imager</text>
+  <text class="m" x="56" y="348">one-page browser tool</text>
+  <text class="m" x="56" y="368">wisecon serve (hosted, opt-in)</text>
+
+  <rect class="box" x="270" y="80" width="520" height="300" rx="8"/>
+  <text class="k" x="286" y="106">Compile pipeline</text>
+  <text class="m" x="408" y="106">compile_request(), shared by every front end</text>
+
+  <rect class="stage" x="286" y="124" width="236" height="52" rx="8"/>
+  <text class="b" x="300" y="146">1  Check</text>
+  <text class="m" x="300" y="164">opset, NCHW, input size, class count</text>
+
+  <rect class="stage" x="538" y="124" width="236" height="52" rx="8"/>
+  <text class="b" x="552" y="146">2  Convert</text>
+  <text class="m" x="552" y="164">INT8 (onnxruntime) or vendor tool</text>
+
+  <rect class="stage" x="286" y="196" width="236" height="52" rx="8"/>
+  <text class="b" x="300" y="218">3  Verify</text>
+  <text class="m" x="300" y="236">FP32 vs converted, same images</text>
+
+  <rect class="stage" x="538" y="196" width="236" height="52" rx="8"/>
+  <text class="b" x="552" y="218">4  Package</text>
+  <text class="m" x="552" y="236">manifest, SHA-256, HMAC signature</text>
+
+  <rect class="out" x="286" y="272" width="488" height="44" rx="8"/>
+  <text class="b" x="300" y="299">010_Helmet_1_640x384.wpk</text>
+  <text class="m" x="492" y="299">verdict PASS · WARN · FAIL  +  job record</text>
+  <text class="m" x="286" y="340">Also: repeatable command line, response file (.ini), support bundle</text>
+  <text class="m" x="286" y="360">Targets: pc (simulator) · nt98566 · nt9869x (Novatek) · en683 · en675 (Eyenix)</text>
+
+  <path class="line" d="M240,145 L270,145"/>
+  <path class="line" d="M240,310 L270,310"/>
+  <path class="line" d="M522,150 L538,150"/>
+  <path class="line" d="M656,176 L656,196"/>
+  <path class="line" d="M538,222 L522,222"/>
+  <path class="line" d="M404,248 L404,272"/>
+
+  <rect class="box" x="40" y="410" width="750" height="130" rx="8"/>
+  <text class="k" x="56" y="436">Delivery: the product is the file</text>
+  <text class="b" x="56" y="466">LAN</text>
+  <text class="m" x="170" y="466">cameras found by UDP broadcast (18080), uploaded over HTTP, started, first frames confirmed</text>
+  <text class="b" x="56" y="492">Web page</text>
+  <text class="m" x="170" y="492">upload the .wpk in the camera's own management page</text>
+  <text class="b" x="56" y="518">Memory card</text>
+  <text class="m" x="170" y="518">copy to the card; the camera installs it and writes &lt;name&gt;.result.txt</text>
+
+  <path class="line" d="M810,294 L860,294"/>
+  <text class="m" x="822" y="284">.wpk</text>
+
+  <!-- Zone: camera -->
+  <rect class="zone" x="860" y="20" width="400" height="540" rx="12"/>
+  <text class="h" x="880" y="50">Wisecon camera</text>
+  <text class="m" x="1024" y="50">wisecon daemon (PC simulator) / aid</text>
+
+  <rect class="box" x="880" y="80" width="360" height="190" rx="8"/>
+  <text class="k" x="896" y="106">Install</text>
+  <text class="t" x="896" y="132">verify signature and file hashes</text>
+  <text class="t" x="896" y="156">slot = index, previous version kept (rollback)</text>
+  <text class="t" x="896" y="180">load check: a model that cannot open is refused</text>
+  <text class="t" x="896" y="204">start; run state survives reboot</text>
+  <text class="m" x="896" y="232">several models at once, swapped without reboot</text>
+  <text class="m" x="896" y="250">signed packages only when a licence key is set</text>
+
+  <rect class="box" x="880" y="296" width="360" height="110" rx="8"/>
+  <text class="k" x="896" y="322">Run</text>
+  <text class="t" x="896" y="348">video → preprocess (cfg) → NPU / onnxruntime</text>
+  <text class="t" x="896" y="372">→ decode + NMS → boxes, zones, events</text>
+  <text class="m" x="896" y="394">backend: onnx today, vendor_ai on the board</text>
+
+  <rect class="box" x="880" y="432" width="360" height="108" rx="8"/>
+  <text class="k" x="896" y="458">Outputs</text>
+  <text class="t" x="896" y="484">REST /api/models · SSE /events</text>
+  <text class="t" x="896" y="508">MJPEG /stream.mjpg · /snapshot.jpg</text>
+  <text class="m" x="896" y="528">discovery reply on UDP 18080</text>
+
+  <path class="line" d="M1060,270 L1060,296"/>
+  <path class="line" d="M1060,406 L1060,432"/>
+</svg>
