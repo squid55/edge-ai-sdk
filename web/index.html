@@ -66,6 +66,7 @@ footer.actions button{width:auto;margin:0}
 <main class="container-fluid">
 
 <section id="s-status">
+ <p class="row" style="justify-content:flex-end;margin:0 0 .5rem"><button class="sm secondary outline" onclick="wizard()" data-i18n="wz.open">첫 설정 마법사</button></p>
  <div class="grid3">
   <article><header><h3 data-i18n="st.device">장치</h3></header><dl class="kv" id="dev"></dl></article>
   <article><header><h3 data-i18n="st.source">영상 입력</h3></header><dl class="kv" id="src"></dl></article>
@@ -138,6 +139,8 @@ footer.actions button{width:auto;margin:0}
 </section>
 </main>
 
+<dialog id="wz"><article style="max-width:860px;width:95vw"><header class="row"><h4 id="wz-title" style="margin:0"></h4><span class="muted num" id="wz-step" style="margin-left:auto"></span></header>
+ <progress id="wz-prog" value="0" max="5"></progress><div id="wz-body"></div><footer class="row" id="wz-foot"></footer></article></dialog>
 <dialog id="dlg"><article><header><h4 id="dlg-title"></h4></header><div id="dlg-body"></div><footer class="row" id="dlg-foot"></footer></article></dialog>
 
 <script>
@@ -179,6 +182,15 @@ const T={ko:{
  'e.none':'아직 검출 이벤트가 없습니다. 모델이 실행 중이고 화면에 사람·차량이 보이면 여기에 쌓입니다.','e.test':'시험','e.alarm':'시험 알람','e.zone':'영역',
  'v.model':'모델','v.installed':'설치','v.prev':'이전 버전','v.yes':'있음','v.no':'없음',
  'er.none':'기록된 오류가 없습니다.','fb.sent':'신고 저장됨 ({id}){fw}','fb.fw':' · 서비스로 전송됨','fb.local':' · 로컬 보관 (서비스 미연결)','fb.need':'내용을 한 줄 적어 주세요.','seq.thanks':'고맙습니다. 반영하겠습니다.',
+ 'wz.open':'첫 설정 마법사','wz.t1':'시작하기','wz.t2':'모델 설치','wz.t3':'검출할 종류','wz.t4':'감지 영역','wz.t5':'확인','wz.step':'{n} / 5',
+ 'wz.intro':'5단계로 첫 검출까지 갑니다. 보통 3분이면 끝납니다. 언제든 닫고 나중에 상태 탭에서 다시 열 수 있습니다.','wz.lang':'언어','wz.check':'장치 점검',
+ 'wz.ck.video':'영상 입력','wz.ck.clock':'시계','wz.ck.service':'컴파일 서비스','wz.ck.ok':'정상','wz.ck.bad':'문제','wz.ck.videobad':'프레임이 없습니다. 센서·소스를 먼저 연결하세요. 다음으로 넘어갈 수는 있지만 검출은 되지 않습니다.',
+ 'wz.m.pick':'설치된 모델을 쓰거나 새 패키지를 올리세요.','wz.m.have':'설치된 모델','wz.m.new':'새 패키지(.wpk) 올리기','wz.m.need':'모델을 하나 고르거나 올려야 다음으로 갑니다.','wz.m.verdict':'컴파일 판정',
+ 'wz.c.help':'필요한 종류만 켜 두면 오탐이 줄고 이벤트가 깨끗해집니다. 나중에 모델 탭에서 바꿀 수 있습니다.',
+ 'wz.z.help':'관심 구역만 보려면 화면을 눌러 꼭짓점을 찍으세요(3개 이상). 전체 화면을 볼 거면 건너뛰어도 됩니다.','wz.z.skip':'건너뛰기 (전체 화면)','wz.z.saved':'영역 저장됨: {n}',
+ 'wz.v.help':'시험 모드로 모델을 켰습니다. 아래 화면에 박스가 보이면 성공입니다. 연동 시스템에는 시험 표시가 붙어 알람이 울리지 않습니다.','wz.v.wait':'첫 검출을 기다리는 중…','wz.v.got':'첫 검출까지 {s}초. 화면에 박스가 보입니다.','wz.v.none':'30초 동안 검출이 없습니다. 카메라 앞에 사람·차량이 있는지, 검출 종류가 켜져 있는지 확인하세요.',
+ 'wz.v.alarm':'시험 알람 보내기','wz.v.alarmdone':'구독자 {n}개가 받았습니다.','wz.v.live':'시험 모드를 끄고 실운영 시작','wz.v.keep':'시험 모드로 두고 마치기','wz.done':'설정이 끝났습니다.',
+ 'b.next':'다음','b.back':'이전','b.close':'닫기',
  'h.ok':'정상','h.bad':'문제 있음','h.down':'응답 없음','updated':'갱신 {n}초 전','m.none':'설치된 모델이 없습니다. 위에서 .wpk 파일을 선택하면 바로 설치됩니다.'
 },en:{
  'tab.status':'Status','tab.live':'Live','tab.models':'Models','tab.events':'Events','tab.maint':'Maintenance',
@@ -217,6 +229,15 @@ const T={ko:{
  'e.none':'No detection events yet. They appear here while a model runs and people or vehicles are in view.','e.test':'test','e.alarm':'test alarm','e.zone':'zone',
  'v.model':'Model','v.installed':'Installed','v.prev':'Previous version','v.yes':'kept','v.no':'none',
  'er.none':'No errors recorded.','fb.sent':'Report saved ({id}){fw}','fb.fw':' · forwarded to the service','fb.local':' · kept locally (service not connected)','fb.need':'Please write one line.','seq.thanks':'Thank you. We will act on it.',
+ 'wz.open':'Setup wizard','wz.t1':'Get started','wz.t2':'Install a model','wz.t3':'Classes to detect','wz.t4':'Detection zone','wz.t5':'Verify','wz.step':'{n} / 5',
+ 'wz.intro':'Five steps to the first detection, usually about 3 minutes. You can close this any time and reopen it from the Status tab.','wz.lang':'Language','wz.check':'Device check',
+ 'wz.ck.video':'Video input','wz.ck.clock':'Clock','wz.ck.service':'Compile service','wz.ck.ok':'OK','wz.ck.bad':'Problem','wz.ck.videobad':'No frames. Connect the sensor or source first. You can continue, but nothing will be detected.',
+ 'wz.m.pick':'Use an installed model or upload a new package.','wz.m.have':'Installed models','wz.m.new':'Upload a new package (.wpk)','wz.m.need':'Pick or upload a model to continue.','wz.m.verdict':'Compile verdict',
+ 'wz.c.help':'Keep only the classes you need: fewer false alarms, cleaner events. You can change this later on the Models tab.',
+ 'wz.z.help':'To watch only an area, tap the image to place corners (3 or more). Skip if you want the whole view.','wz.z.skip':'Skip (whole view)','wz.z.saved':'Zone saved: {n}',
+ 'wz.v.help':'The model is running in test mode. If boxes appear below, it works. Integrations see a test flag and will not alarm.','wz.v.wait':'Waiting for the first detection…','wz.v.got':'First detection after {s} s. Boxes are visible.','wz.v.none':'No detection in 30 s. Check that people or vehicles are in view and the classes are enabled.',
+ 'wz.v.alarm':'Send test alarm','wz.v.alarmdone':'{n} subscriber(s) received it.','wz.v.live':'Turn test mode off and go live','wz.v.keep':'Finish, keep test mode','wz.done':'Setup is complete.',
+ 'b.next':'Next','b.back':'Back','b.close':'Close',
  'h.ok':'OK','h.bad':'Problem','h.down':'No response','updated':'updated {n} s ago','m.none':'No models installed. Pick a .wpk file above to install one.'
 }};
 let LANG=localStorage.getItem('lang')||'ko';
@@ -352,6 +373,49 @@ async function sendFeedback(){const c=$('#fb-text').value.trim();if(!c){$('#fbms
   $('#fb-send').removeAttribute('aria-busy');}
 async function sendSeq(n){try{await post('/api/feedback',{comment:'SEQ',category:'seq',seq:n,attach:{diag:false,snapshot:false,events:false}});}catch(e){}$('#seq').innerHTML=`<p class="muted">${t('seq.thanks')}</p>`;}
 
+// ---------- first-run wizard (Axis/Reolink pattern). Measures time-to-first-detection, the onboarding metric.
+const W={step:0,model:null,t0:0,pts:[],firstTs:null,timer:null};
+function wizard(){W.step=1;W.model=M.find(m=>m.state==='running')?.id||M[0]?.id||null;W.t0=Date.now();W.firstTs=null;$('#wz').showModal();wzRender();}
+const wzClose=()=>{clearInterval(W.timer);$('#wz').close();pull();};
+function wzFoot(btns){$('#wz-foot').innerHTML='';btns.forEach(([l,cls,fn,dis])=>{const b=document.createElement('button');b.textContent=l;b.className=cls;b.style.width='auto';b.disabled=!!dis;b.onclick=fn;$('#wz-foot').appendChild(b);});}
+async function wzRender(){const s=W.step;$('#wz-title').textContent=t('wz.t'+s);$('#wz-step').textContent=t('wz.step',{n:s});$('#wz-prog').value=s;const B=$('#wz-body');clearInterval(W.timer);
+ if(s===1){await pull();const age=H?.source?.frame_age_s;const ok=(c)=>`<span class="state ${c?'ok':'bad'}">${c?'● '+t('wz.ck.ok'):'⚠ '+t('wz.ck.bad')}</span>`;
+  B.innerHTML=`<p>${t('wz.intro')}</p><label>${t('wz.lang')}<select onchange="setLang(this.value);wzRender()"><option value="ko" ${LANG==='ko'?'selected':''}>한국어</option><option value="en" ${LANG==='en'?'selected':''}>English</option></select></label>
+   <h5>${t('wz.check')}</h5><dl class="kv"><dt>${t('wz.ck.video')}</dt><dd>${ok(age!=null&&age<2)} ${age!=null&&age>=2?'':''}</dd><dt>${t('wz.ck.clock')}</dt><dd>${ok(H?.clock_ok)}</dd><dt>${t('wz.ck.service')}</dt><dd>${H?.service_url?ok(true)+' '+esc(H.service_url):'<span class="muted">'+t('d.none')+'</span>'}</dd></dl>
+   ${age==null||age>=2?`<div class="alert bad"><b>${t('a.noframe')}</b><span class="act">${t('wz.ck.videobad')}</span></div>`:''}`;
+  wzFoot([[t('b.close'),'secondary',wzClose],[t('b.next'),'',()=>{W.step=2;wzRender();}]]);}
+ if(s===2){B.innerHTML=`<p>${t('wz.m.pick')}</p><h5>${t('wz.m.have')}</h5>${M.length?M.map(m=>`<label><input type="radio" name="wzm" value="${m.id}" ${W.model===m.id?'checked':''} onchange="W.model=this.value;wzRender()"> <b>${esc(m.name)}</b> <span class="muted">${esc(m.id)}</span>
+    ${m.compile?.verdict?` · ${t('wz.m.verdict')} <span class="${m.compile.verdict.level==='PASS'?'state ok':m.compile.verdict.level==='FAIL'?'state bad':'state warn'}">${esc(m.compile.verdict.level)}</span>`:''} ${m.signature?'':'<span class="state warn">· '+t('c.nosig')+'</span>'}</label>`).join(''):`<p class="muted">${t('m.none')}</p>`}
+   <h5>${t('wz.m.new')}</h5><input type="file" id="wzf" accept=".wpk"><div class="msg" id="wzmsg"></div>`;
+  $('#wzf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const el=$('#wzmsg');if(!/^\d{3}_[A-Za-z0-9]+_\d+_\d+x\d+\.wpk$/.test(f.name)){el.className='msg bad';el.textContent=t('up.badname');return;}
+   el.className='msg';el.textContent=t('up.ing');try{const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});const j=await r.json();if(j.error)throw new Error(j.error);W.model=j.id;await pull();wzRender();}catch(err){el.className='msg bad';el.textContent=t('up.bad',{e:err.message});}};
+  wzFoot([[t('b.back'),'secondary',()=>{W.step=1;wzRender();}],[t('b.next'),'',()=>{W.step=3;wzRender();},!W.model]]);if(!W.model)B.insertAdjacentHTML('beforeend',`<p class="muted">${t('wz.m.need')}</p>`);}
+ if(s===3){const m=M.find(x=>x.id===W.model);const cls=m.settings.classes;const COMMON=['person','bicycle','car','motorcycle','bus','truck','dog','cat','bird'];const labels=m.classes||[];
+  const first=labels.length>14?labels.filter(l=>COMMON.includes(l)||(Array.isArray(cls)&&cls.includes(l))):labels;const rest=labels.filter(l=>!first.includes(l));
+  const chip=l=>{const on=cls==null||cls.includes(l);return `<label class="${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="toggleClass('${m.id}','${esc(l)}',this.checked);setTimeout(wzRender,300)">${esc(l)}</label>`};
+  B.innerHTML=`<p>${t('wz.c.help')}</p><p class="row"><button class="sm secondary outline" onclick="setClasses('${m.id}',null);setTimeout(wzRender,300)">${t('c.all')}</button><button class="sm secondary outline" onclick="setClasses('${m.id}',[]);setTimeout(wzRender,300)">${t('c.none')}</button><span class="muted num">${cls==null?labels.length:cls.length}/${labels.length}</span></p>
+   <div class="classes">${first.map(chip).join('')}${rest.length?`<details class="more"><summary class="muted">${t('c.more',{n:rest.length})}</summary><div class="classes">${rest.map(chip).join('')}</div></details>`:''}</div>`;
+  wzFoot([[t('b.back'),'secondary',()=>{W.step=2;wzRender();}],[t('b.next'),'',()=>{W.step=4;wzRender();}]]);}
+ if(s===4){const m=M.find(x=>x.id===W.model);W.pts=[];
+  B.innerHTML=`<p>${t('wz.z.help')}</p><canvas class="zone-canvas" id="wzc"></canvas><p class="row"><label style="margin:0">${t('z.name')} <input id="wzname" value="zone${(m.settings.zones||[]).length+1}" style="width:12rem;display:inline-block;margin:0"></label><button class="sm secondary outline" onclick="W.pts=[];wzDraw()">${t('b.clear')}</button><span class="muted" id="wzzmsg">${m.settings.zones?.length?t('wz.z.saved',{n:m.settings.zones.map(z=>z.name).join(', ')}):''}</span></p>`;
+  const cv=$('#wzc'),ctx=cv.getContext('2d'),img=new Image();img.src='/snapshot.jpg?scores=0&names=0&t='+Date.now();
+  window.wzDraw=()=>{ctx.drawImage(img,0,0,cv.width,cv.height);const poly=(p,col,open)=>{ctx.strokeStyle=col;ctx.fillStyle=col+'33';ctx.lineWidth=2;ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x*cv.width,y*cv.height):ctx.moveTo(x*cv.width,y*cv.height));if(!open||p.length>2)ctx.closePath();ctx.fill();ctx.stroke();p.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x*cv.width,y*cv.height,5,0,7);ctx.fillStyle=col;ctx.fill();});};
+   (m.settings.zones||[]).forEach(z=>poly(z.points,'#9ca3af'));if(W.pts.length)poly(W.pts,'#0072b2',true);};
+  img.onload=()=>{cv.width=img.naturalWidth;cv.height=img.naturalHeight;wzDraw();};cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();W.pts.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);wzDraw();};
+  const go=async()=>{if(W.pts.length>=3){await settings(m.id,{zones:[...(m.settings.zones||[]),{name:$('#wzname').value||'zone',points:W.pts}]});}W.step=5;wzRender();};
+  wzFoot([[t('b.back'),'secondary',()=>{W.step=3;wzRender();}],[t('wz.z.skip'),'secondary outline',()=>{W.step=5;wzRender();}],[t('b.next'),'',go]]);}
+ if(s===5){const m=M.find(x=>x.id===W.model);await settings(m.id,{test:true});if(m.state!=='running')await act(m.id,'start');
+  B.innerHTML=`<p>${t('wz.v.help')}</p><div id="live" style="min-height:200px"><img id="wzimg" src="/stream.mjpg?scores=0" alt="live" style="max-height:50vh"></div><p id="wzv" class="num" aria-busy="true">${t('wz.v.wait')}</p>
+   <p class="row"><button class="sm secondary" onclick="testAlarm('${m.id}').then(()=>{})">${t('wz.v.alarm')}</button><span class="muted" id="wzam"></span></p>`;
+  const t1=Date.now();W.timer=setInterval(async()=>{try{const evs=await (await fetch(`/api/events?model=${m.id}&limit=1`)).json();const e=evs[0];
+    if(e&&!e.alarm&&e.ts*1000>t1-2000){clearInterval(W.timer);const sec=Math.round((Date.now()-W.t0)/1000);$('#wzv').removeAttribute('aria-busy');$('#wzv').className='state ok';$('#wzv').textContent='● '+t('wz.v.got',{s:sec});W.firstTs=sec;}
+    else if(Date.now()-t1>30000){clearInterval(W.timer);$('#wzv').removeAttribute('aria-busy');$('#wzv').className='state warn';$('#wzv').textContent='⚠ '+t('wz.v.none');}}catch(e){}},1000);
+  const finish=async(live)=>{clearInterval(W.timer);if(live)await settings(m.id,{test:false});await post('/api/setup',{done:true,model:m.id,time_to_first_detection_s:W.firstTs,lang:LANG});
+   try{await post('/api/feedback',{comment:`onboarding: time_to_first_detection_s=${W.firstTs??'none'}`,category:'onboarding',model:m.id,attach:{diag:false,snapshot:false,events:false}});}catch(e){}
+   $('#wz-body').innerHTML=`<p class="state ok">● ${t('wz.done')}</p>`;wzFoot([[t('b.close'),'',wzClose]]);$('#wzimg')?.remove();};
+  wzFoot([[t('b.back'),'secondary',()=>{W.step=4;wzRender();}],[t('wz.v.keep'),'secondary outline',()=>finish(false)],[t('wz.v.live'),'',()=>finish(true)]]);}}
+async function autoWizard(){await pull();if(H&&!H.setup_done&&!sessionStorage.getItem('wz-skip')){sessionStorage.setItem('wz-skip','1');wizard();}}
+
 // ---------- streams & timers
 const log=$('#log');let n=0;
 function sse(){const es=new EventSource('/events');es.onmessage=e=>{const ev=JSON.parse(e.data);
@@ -363,5 +427,5 @@ setInterval(()=>{const s=Math.round((Date.now()-lastOk)/1000);$('#updated').text
 setInterval(pull,4000);setInterval(loadErrors,10000);
 // SEQ buttons are generated here (template literal in HTML is not evaluated)
 $('#seq .seq').innerHTML=[1,2,3,4,5,6,7].map(k=>`<button class="sm secondary outline" onclick="sendSeq(${k})">${k}</button>`).join('');
-setLang(LANG);showTab();pull();loadErrors();sse();
+setLang(LANG);showTab();pull();loadErrors();sse();autoWizard();
 </script></body></html>

@@ -7,6 +7,7 @@
 | GET | `/api/health` | 버전, 대상/백엔드, 가동, 시계(`clock_ok`), 입력 프레임 경과, 실행 모델 수, 오류 수, `ok` |
 | GET | `/api/diag` | health + 오류 100건 + 최근 이벤트 50건 + 설정 (지원용) |
 | GET | `/api/report.zip` | 지원 리포트 한 파일: diag.json, events.json, snapshot.jpg, 모델별 settings.json |
+| GET/POST | `/api/setup` | 첫 설정 상태 `{done, model, time_to_first_detection_s, lang, ts}`. `done`이 아니면 관리 페이지가 설정 마법사를 자동으로 연다 |
 | GET | `/api/models` | 설치 모델 목록: 상태, 통계, `settings`, `has_prev`, `installed_at`, 컴파일 정보·판정 |
 | POST | `/api/upload?name=<file>.wpk` | 본문=파일. 검증 후 설치(같은 id는 교체, 이전 버전 `.prev` 보관) |
 | POST | `/api/models/<id>/start` `stop` `remove` `rollback` | 실행 제어. 재시작 없음 |

@@ -215,6 +215,17 @@ class Engine(threading.Thread):
             if os.path.isfile(os.path.join(d, 'manifest.json')):
                 m = Model(pkg.Loaded(d)); self.models[m.id] = m
         self.last_frame = None
+        self.setup_path = os.path.join(install_dir, 'setup.json')
+
+    def setup(self):
+        try:
+            return json.load(open(self.setup_path))
+        except Exception:  # noqa
+            return {'done': False}
+
+    def set_setup(self, data):
+        cur = self.setup(); cur.update({k: data[k] for k in ('done', 'model', 'time_to_first_detection_s', 'lang') if k in data})
+        cur['ts'] = time.strftime('%Y-%m-%dT%H:%M:%S'); json.dump(cur, open(self.setup_path, 'w')); return cur
 
     def log_error(self, where, msg):
         self.errors.append({'ts': round(time.time(), 3), 'where': where, 'message': str(msg)})
@@ -272,7 +283,7 @@ class Engine(threading.Thread):
         return {'version': __version__, 'backend': self.backend_kind, 'target': self.target,
                 'uptime_s': round(time.time() - self.started), 'host': platform.node(),
                 'time': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'clock_ok': time.time() > 1.7e9, 'service_url': self.report_url,
-                'running': sum(1 for m in models if m['state'] == 'running'),
+                'running': sum(1 for m in models if m['state'] == 'running'), 'setup_done': self.setup().get('done', False),
                 'source': {'kind': self.source.src, 'seq': seq, 'frame_age_s': round(time.time() - ts, 2) if ts else None},
                 'models': [{k: m[k] for k in ('id', 'state', 'stats', 'error')} for m in models],
                 'errors': len(self.errors), 'ok': all(m['state'] != 'error' for m in models) and frame is not None}
@@ -500,6 +511,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p == '/api/models':
             return self._json(ENGINE.list())
+        if p == '/api/setup':
+            return self._json(ENGINE.setup())
         if p == '/api/events':
             qs = parse_qs(u.query)
             return self._json(ENGINE.list_events(qs.get('model', [None])[0], qs.get('label', [None])[0],
@@ -571,6 +584,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({'error': 'file name must be NNN_Name_V_WxH.wpk'}, 400)
                 dst = os.path.join(UPLOAD_DIR, name); open(dst, 'wb').write(body)
                 return self._json(ENGINE.install(dst))
+            if p == '/api/setup':
+                return self._json(ENGINE.set_setup(json.loads(body or b'{}')))
             if p == '/api/feedback':
                 fb = json.loads(body or b'{}')
                 if not fb.get('comment', '').strip():
