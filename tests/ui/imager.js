@@ -6,6 +6,10 @@ const waitFor=async(fn,ms=120000)=>{const t=Date.now();while(Date.now()-t<ms){if
 try{
 await sleep(800);
 ok($('#target').options.length>=2,'camera targets listed',$('#target').options.length);
+await waitFor(()=>CAMS.length>0||/찾지 못/.test($('#camsel').textContent),8000);
+ok(CAMS.length>0&&$('#camsel').value===CAMS[0].url,'step 2 lists LAN cameras and preselects the first',$('#camsel').options[0].textContent);
+ok($('#target').value===CAMS[0].target,'target follows the chosen camera',$('#target').value);
+$('#target').value='nt98566';tgtNote();ok(/다릅니다/.test($('#tgtnote').textContent),'mismatch between camera and target is flagged');$('#target').value=CAMS[0].target;tgtNote();
 ok(/보정 이미지 \d+장|FP32/.test($('#calibnote').textContent),'calibration note shown',$('#calibnote').textContent);
 $('#name').value='UiTest';$('#index').value='13';
 await make();await sleep(300);ok(/onnx/.test($('#msg').textContent),'make without files is refused with guidance',$('#msg').textContent);
@@ -19,9 +23,14 @@ ok($('#vbox').classList.contains('PASS')||$('#vbox').classList.contains('WARN'),
 ok(/013_UiTest_1_640x384\.wpk/.test($('#vfile').textContent),'file path shown with the slot name',$('#vfile').textContent);
 ok($('#tiles').children.length===3,'three tiles: precision, match rate, speed');
 ok($('#joblink a')&&$('#joblink a').href.includes('/jobs/'),'link to the detailed job record');
+ok(document.querySelectorAll('#steps li').length===4&&[...document.querySelectorAll('#steps li')].every(li=>li.classList.contains('ok')),'four steps all ticked after success',[...document.querySelectorAll('#steps li')].map(li=>li.className).join(','));
+ok(/검사|opset/.test($('#steps li .d').textContent),'step detail shows model facts',$('#steps li .d').textContent);
+ok(/--name UiTest --index 13/.test($('#cmd').textContent)&&/__F0_NAME__/.test($('#cmd').textContent),'equivalent command line shown with the real file names',$('#cmd').textContent);
+{const r=await fetch($('#joblink a[href*=bundle]').href);const b=await r.blob();ok(r.ok&&r.headers.get('content-type')==='application/zip'&&b.size>300,'support bundle zip downloads',b.size+' B');}
 // next: send to the PC camera
 toggle('sendbox');await loadCams();ok([...$('#cams').options].some(o=>/:8080/.test(o.value)),'LAN discovery lists the local camera',$('#cams').options[0].textContent);$('#camurl').value=$('#cams').value||'localhost:8080';await send();await waitFor(()=>/실행 중|실패|연결/.test($('#sendmsg').textContent),60000);
-ok(/실행 중: 013_UiTest_1_640x384/.test($('#sendmsg').textContent),'send to camera installs and starts',$('#sendmsg').textContent);
+ok(/처리 중: 013_UiTest_1_640x384 — \d+ 프레임/.test($('#sendmsg').textContent),'send to camera installs, starts and confirms frames processed',$('#sendmsg').textContent);
+{const r=await fetch($('#respfile').href);const t=await r.text();ok(r.ok&&/\[model\]/.test(t)&&/name = UiTest/.test(t)&&/\[camera\]/.test(t),'response .ini downloads with model and camera sections',t.split('\n').slice(0,3).join(' | '));}
 // cards
 toggle('cardbox');await loadCards();ok($('#cards').options.length>=1,'card list rendered (may be empty on CI)',$('#cards').options[0].textContent);
 // error path: garbage model
@@ -29,5 +38,7 @@ setFile('#onnx',new File([new Uint8Array([1,2,3,4])],'junk.onnx'));$('#name').va
 ok(await waitFor(()=>$('#vbox').classList.contains('ERR'),60000),'garbage model ends in an error card');
 ok(/ONNX/.test($('#vtitle').textContent)&&/다시 내보내|export/.test($('#vreason').textContent),'error card says what and how to fix',$('#vtitle').textContent+' / '+$('#vreason').textContent);
 ok(document.querySelector('.next').style.display==='none','no next-step buttons after a failure');
+ok($('#steps li.bad')&&$('#steps li.bad').textContent.includes('ONNX'),'failed step marked in the checklist',$('#steps li.bad')&&$('#steps li.bad').textContent);
+ok($('#joblink a[href*=bundle]'),'support bundle offered on failure too');
 }catch(e){R.push([false,'runner exception',String(e)+' '+(e.stack||'').slice(0,200)]);}
 return R;})()

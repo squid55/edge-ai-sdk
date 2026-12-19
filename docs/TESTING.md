@@ -26,11 +26,11 @@ python tests/ui/cdp.py http://localhost:8080 out/003_ObjectDetectionQ_2_640x384.
 | 모델 | 정지 / 시작 / 삭제 확인창·취소 | `state` |
 | 신고 | 헤더 버튼 → 대화상자, 빈 내용 거부, 저장·전달, 리포트 .zip 링크 | `/api/feedback`, `/api/report.zip` |
 
-## Imager 화면 (`tests/ui/imager.js`, 16항목)
+## Imager 화면 (`tests/ui/imager.js`, 27항목)
 대상 목록·보정 안내 → 파일 없이/이름 틀리게 만들기 거부 → 실제 모델로 만들기(진행 표시, "파일이 만들어졌습니다", 판정, 파일 경로, 타일 3개, 기록 링크) → 카메라로 보내기(설치·실행) → 카드 목록 → 깨진 모델은 오류 카드(무엇/왜/조치)와 다음 단계 숨김.
 
 ## 터미널 (`wsdk.compile`)
-CI: 인자 모드로 로컬 컴파일 → 파일 존재. 로컬: `printf 답…| python -m wsdk.compile -i`로 대화 모드, `--response-file --print-command`로 재실행 명령.
+smoke 4d: 로컬 컴파일 → 카메라 설치 → 첫 프레임 확인, `.ini` 내보내기·재실행, 지원 묶음, `--list-cameras`. CI: 인자 모드로 로컬 컴파일 → 파일 존재. 로컬: `printf 답…| python -m wsdk.compile -i`로 대화 모드, `--response-file --print-command`로 재실행 명령.
 
 ## 아직 사람이 해야 하는 것
 - 설치자 3명: 상자 열고 첫 검출까지 시간(마법사가 재 줌), SEQ.

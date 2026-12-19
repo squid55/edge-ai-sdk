@@ -43,14 +43,48 @@ def cards():
     return out
 
 
+STEP_NAMES = [('preflight', '검사'), ('compile', '변환'), ('eval', '정확도 판정'), ('sign', '패키지')]
+
+
+def command_for(fields, names):
+    parts = ['python -m wsdk.compile', f"--onnx {names.get('onnx', 'model.onnx')}", f"--labels {names.get('labels', 'labels.txt')}",
+             f"--name {fields['name']}", f"--index {fields['index']}"]
+    if fields.get('target', 'pc') != 'pc': parts.append(f"--target {fields['target']}")
+    if fields.get('quantize') == '0': parts.append('--no-quantize')
+    if names.get('cfg'): parts.append(f"--cfg {names['cfg']}")
+    if cs.CALIB: parts.append(f'--calib {cs.CALIB}')
+    if cs.EVAL_IMAGES: parts.append(f'--eval {cs.EVAL_IMAGES}')
+    return ' '.join(parts)
+
+
 def run_job(job, fields, files):
+    steps = job['steps'] = [{'key': k, 'name': n, 'status': 'wait', 'detail': '', 'seconds': None} for k, n in STEP_NAMES]
+    t = {}
+    def step(key): return next(x for x in steps if x['key'] == key)
+    def progress(stage, **kw):
+        if stage == 'preflight': step('preflight')['status'] = 'run'; t['preflight'] = time.time(); job['stage'] = '검사 중 / checking'
+        elif stage == 'preflight.done':
+            f = kw['facts']; sh = f['input']['shape']
+            step('preflight').update(status='ok', detail=f"opset {f['opset']}, 입력 {sh[3]}×{sh[2]}, {kw['labels']} 클래스, 연산 {f['nodes']}개", seconds=round(time.time() - t['preflight'], 1))
+        elif stage == 'compile':
+            step('compile').update(status='run', name='변환 (INT8)' if kw['quantize'] else '변환 (FP32)'); t['compile'] = time.time(); job['stage'] = '변환 중 / compiling'
+        elif stage == 'compile.done':
+            i = kw['info']; o = i.get('ops') or {}
+            step('compile').update(status='ok', seconds=round(time.time() - t['compile'], 1),
+                                   detail=(f"Conv/MatMul {o.get('int8', 0)}개 INT8, {o.get('fp32', 0)}개 FP32" if i.get('quantized') else 'FP32 그대로') + (f"  · 주의 {len(i['warnings'])}" if i.get('warnings') else ''))
+        elif stage == 'eval': step('eval')['status'] = 'run'; t['eval'] = time.time(); job['stage'] = '정확도 판정 중 / evaluating'
+        elif stage == 'eval.done':
+            v = kw['verdict']; r = kw.get('report') or {}
+            step('eval').update(status='ok' if v['level'] != 'FAIL' else 'bad', seconds=round(time.time() - t.get('eval', time.time()), 1),
+                                detail=f"{v['level']}  {v['reason']}" + (f"  ({r.get('ref_ms')} → {r.get('test_ms')} ms, PC 기준)" if r.get('test_ms') else ''))
+        elif stage == 'sign':
+            step('sign').update(status='ok', seconds=0.0, detail='서명: ' + (LICENSE['customer'] if LICENSE else '없음 (시험용)'))
     try:
-        job['stage'] = '검사 중 / checking'
         fn = pkg.package_name(int(fields['index']), fields['name'], int(fields.get('version', 1)), int(cs.pkg.parse_cfg(files['cfg'].decode())['WIDTH']),
                               int(cs.pkg.parse_cfg(files['cfg'].decode())['HEIGHT']))
         os.makedirs(OUT, exist_ok=True); out = os.path.join(OUT, fn)
-        job['stage'] = '변환 중 / compiling'
-        manifest = cs.compile_request(fields, files, out, LICENSE, job)
+        job['command'] = command_for(fields, job.get('names', {}))
+        manifest = cs.compile_request(fields, files, out, LICENSE, job, progress)
         job.update(status='done', file=out, size=os.path.getsize(out), manifest=manifest,
                    verdict=manifest['compile'].get('verdict'), warnings=manifest['compile'].get('warnings', []),
                    report=manifest['compile'].get('report'), stage='완료 / done')
@@ -58,6 +92,9 @@ def run_job(job, fields, files):
         job.update(status='failed', error=e.body, stage='실패 / failed')
     except Exception as e:  # noqa
         job.update(status='failed', error={'what': '내부 오류 / internal error', 'why': str(e)[:300], 'fix': '모델 파일과 설정을 확인하고, 반복되면 신고해 주세요'}, stage='실패 / failed')
+    if job['status'] == 'failed':
+        for x in steps:
+            if x['status'] == 'run': x.update(status='bad', detail=job['error'].get('what', ''))
     job['seconds'] = round(time.time() - job['t0'], 1)
     cs.job_save({k: v for k, v in job.items() if k != 't0'})
 
@@ -78,11 +115,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/pico.min.css':
             return self._send(200, open(os.path.join(WEB, 'pico.min.css'), 'rb').read(), 'text/css')
         if p == '/api/info':
-            tc = []
-            for t, cls in toolchains.REGISTRY.items():
-                ok = t == 'pc' or bool(getattr(cls, 'cmd', None))     # vendor toolchains are configured through WSDK_TC_<TARGET>
-                tc.append({'target': t, 'label': {'pc': 'PC 시뮬레이터 (onnx)', 'nt98566': 'Wisecon 카메라 NT98566', 'nt9869x': 'Wisecon 카메라 NT9869x', 'en683': 'EN683', 'en675': 'EN675'}.get(t, t), 'ready': ok})
-            return self._send(200, {'version': __version__, 'out': OUT, 'targets': tc, 'signed': bool(LICENSE), 'customer': LICENSE and LICENSE['customer'],
+            return self._send(200, {'version': __version__, 'out': OUT, 'targets': toolchains.targets(), 'signed': bool(LICENSE), 'customer': LICENSE and LICENSE['customer'],
                                     'calib': cs.CALIB, 'calib_count': len([f for f in os.listdir(cs.CALIB) if f.endswith('.jpg')]) if cs.CALIB and os.path.isdir(cs.CALIB) else 0})
         if p == '/api/cameras':
             from .discover import find
@@ -92,6 +125,27 @@ class H(BaseHTTPRequestHandler):
         if p.startswith('/api/job/'):
             j = JOBS.get(p.rsplit('/', 1)[1])
             return self._send(200 if j else 404, {k: v for k, v in j.items() if k != 't0'} if j else {'error': 'no such job'})
+        if p.startswith('/api/bundle/'):
+            jid = p.rsplit('/', 1)[1].replace('.zip', ''); j = JOBS.get(jid)
+            if not j:
+                return self._send(404, {'error': 'no such job'})
+            from .support import bundle
+            data = bundle(j)
+            self.send_response(200); self.send_header('Content-Type', 'application/zip'); self.send_header('Content-Disposition', f'attachment; filename="support-{jid}.zip"')
+            self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data); return
+        if p.startswith('/api/response/'):
+            jid = p.rsplit('/', 1)[1].replace('.ini', ''); j = JOBS.get(jid)
+            if not j:
+                return self._send(404, {'error': 'no such job'})
+            from .support import write_response
+            import tempfile
+            f = fields = j.get('request', {}); n = j.get('names', {})
+            with tempfile.NamedTemporaryFile('r', suffix='.ini', delete=False) as tf:
+                write_response(tf.name, {'onnx': n.get('onnx', 'model.onnx'), 'labels': n.get('labels', 'labels.txt'), 'cfg': n.get('cfg'), 'name': f.get('name'), 'index': f.get('index'),
+                                         'target': f.get('target', 'pc'), 'quantize': f.get('quantize', '1'), 'calib': cs.CALIB, 'eval': cs.EVAL_IMAGES, 'out': OUT})
+                data = open(tf.name, 'rb').read(); os.unlink(tf.name)
+            self.send_response(200); self.send_header('Content-Type', 'text/plain; charset=utf-8'); self.send_header('Content-Disposition', f'attachment; filename="wisecon-{jid}.ini"')
+            self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data); return
         if p.startswith('/jobs/'):
             return cs.Handler.do_GET(self)
         self._send(404, {'error': 'not found'})
@@ -105,11 +159,12 @@ class H(BaseHTTPRequestHandler):
                 files['cfg'] = open(os.path.join(os.path.dirname(HERE), 'examples', 'yolov8n_coco.cfg'), 'rb').read()
             fields.setdefault('quantize', '1'); fields.setdefault('eval', '1'); fields.setdefault('target', 'pc')
             name = fields.get('name', '').strip(); fields['name'] = name
+            names = {k: fields.pop(k + '_name') for k in ('onnx', 'labels', 'cfg') if k + '_name' in fields}
             if not name or not name.isalnum():
                 return self._send(400, {'error': {'what': '모델 이름', 'why': '영문·숫자만', 'fix': '예: Helmet, Fire2'}})
             jid = cs.secrets.token_hex(6)
             job = {'id': jid, 'status': 'running', 'stage': '대기 / queued', 't0': time.time(), 'ts': time.strftime('%Y-%m-%dT%H:%M:%S'),
-                   'request': {k: fields[k] for k in ('name', 'index', 'target', 'quantize') if k in fields}, 'package': None}
+                   'request': {k: fields[k] for k in ('name', 'index', 'target', 'quantize') if k in fields}, 'package': None, 'names': names}
             JOBS[jid] = job
             threading.Thread(target=run_job, args=(job, fields, files), daemon=True).start()
             return self._send(200, {'job': jid})
@@ -149,7 +204,14 @@ class H(BaseHTTPRequestHandler):
                 if m.get('error'):
                     return self._send(400, {'error': m['error']})
                 s = json.loads(urllib.request.urlopen(urllib.request.Request(f"{dev}/api/models/{m['id']}/start", method='POST'), timeout=60).read().decode())
-                return self._send(200, {'ok': True, 'id': m['id'], 'state': s.get('state'), 'error': s.get('error'), 'live': f'{dev}/#live'})
+                frames = None
+                if not s.get('error'):      # not done until the camera has processed frames (SDK Manager: 'waiting for target boot-up')
+                    end = time.time() + 20
+                    while time.time() < end and frames is None:
+                        for mm in json.loads(urllib.request.urlopen(f'{dev}/api/models', timeout=5).read().decode()):
+                            if mm['id'] == m['id'] and mm['stats']['frames'] > 0: frames = mm['stats']
+                        if frames is None: time.sleep(1)
+                return self._send(200, {'ok': True, 'id': m['id'], 'state': s.get('state'), 'error': s.get('error'), 'live': f'{dev}/#live', 'frames': frames})
             except Exception as e:  # noqa
                 return self._send(400, {'error': f'카메라에 연결할 수 없음 / cannot reach camera: {getattr(e, "reason", e)}'})
         self._send(404, {'error': 'not found'})

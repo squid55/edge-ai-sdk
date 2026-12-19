@@ -90,9 +90,11 @@ class ToolchainCommand(Toolchain):
         out = os.path.join(out_dir, self.model_file)
         c = self.cmd.format(onnx=onnx_path, out=out, w=cfg['WIDTH'], h=cfg['HEIGHT'], calib=self.calib_dir or '')
         r = subprocess.run(c, shell=True, capture_output=True, text=True)
+        log = os.path.join(out_dir, 'toolchain.log')          # kept with the job record and in support bundles
+        open(log, 'w').write(f'$ {c}\n--- stdout\n{r.stdout}\n--- stderr\n{r.stderr}\n--- exit {r.returncode}\n')
         if r.returncode or not os.path.exists(out):
-            raise RuntimeError(f'{self.target} toolchain failed: {r.stderr[-800:]}')
-        return out, {'toolchain': self.target, 'quantized': True, 'cmd': c}
+            raise RuntimeError(f'{self.target} toolchain failed (exit {r.returncode}): {(r.stderr or r.stdout)[-800:]}')
+        return out, {'toolchain': self.target, 'quantized': True, 'cmd': c, 'log': log}
 
 
 class ToolchainNovatek(ToolchainCommand):
@@ -116,6 +118,21 @@ class ToolchainEyenix675(ToolchainEyenix):
 
 
 REGISTRY = {t.target: t for t in (ToolchainOnnx, ToolchainNovatek, ToolchainNovatekAI3, ToolchainEyenix, ToolchainEyenix675)}
+
+# One table drives every chooser (terminal, Imager), like SDK Manager's hwdata JSON drives its menus.
+TARGET_INFO = {
+    'pc':      {'label': 'PC 시뮬레이터 (onnx)',      'note': '카메라 없이 이 PC에서 시험. 속도는 참고용'},
+    'nt98566': {'label': 'Wisecon 카메라 NT98566',   'note': 'Novatek NPU, INT8. 툴체인: WSDK_TC_NT98566'},
+    'nt9869x': {'label': 'Wisecon 카메라 NT9869x',   'note': 'Novatek AI3. 툴체인: WSDK_TC_NT9869X'},
+    'en683':   {'label': 'EN683',                   'note': 'Eyenix NPU. 툴체인: WSDK_TC_EN683'},
+    'en675':   {'label': 'EN675',                   'note': 'Eyenix. 툴체인: WSDK_TC_EN675'},
+}
+
+
+def targets():
+    """[{target, label, note, ready}] for menus. ready = toolchain usable on this machine."""
+    return [{'target': t, **TARGET_INFO.get(t, {'label': t, 'note': ''}), 'ready': t == 'pc' or bool(getattr(cls, 'cmd', None))}
+            for t, cls in REGISTRY.items()]
 
 
 def get(target, **kw):

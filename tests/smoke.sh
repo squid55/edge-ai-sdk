@@ -52,6 +52,14 @@ n=$(grep -c . $T/sd/wisecon-results.log); sleep 5; [ "$(grep -c . $T/sd/wisecon-
 echo "4c. LAN discovery finds the daemons (UDP broadcast, no address typed)"
 "$PY" -m wsdk.discover | grep -q ":$DP " && "$PY" -m wsdk.discover | grep -q ":$SP " && echo "   found :$DP and :$SP" || { echo "   FAIL"; "$PY" -m wsdk.discover; exit 1; }
 
+echo "4d. terminal tool: local compile, response .ini export + replay, support bundle, first-frame verification on the camera"
+"$PY" -m wsdk.compile --onnx $ONNX --labels examples/coco_labels.txt --name Cli --index 41 --calib data/calib --eval data/eval --out $T/cli --install http://localhost:$SP --export-response-file $T/cli/run.ini --export-logs $T/cli > $T/cli.log 2>&1 || { cat $T/cli.log; exit 1; }
+grep -q "카메라가 처리 중" $T/cli.log && echo "   installed and verified on the camera" || { echo "   FAIL verify"; cat $T/cli.log; exit 1; }
+grep -q "^\[model\]" $T/cli/run.ini && grep -q "name = Cli" $T/cli/run.ini && echo "   response file written" || { echo "   FAIL ini"; exit 1; }
+ls $T/cli/support-*.zip >/dev/null && unzip -l $T/cli/support-*.zip | grep -q environment.json && echo "   support bundle written" || { echo "   FAIL bundle"; exit 1; }
+"$PY" -m wsdk.compile --response-file $T/cli/run.ini --print-command | grep -q -- "--name Cli --index 41" && echo "   .ini replays" || { echo "   FAIL replay"; exit 1; }
+"$PY" -m wsdk.compile --list-cameras | grep -q ":$SP " && echo "   --list-cameras" || { echo "   FAIL list"; exit 1; }
+
 echo "5. C daemon (mock backend) runs the same package dir"
 make -s -C camera >/dev/null
 ./camera/aid --backend mock --ctl $T/ctl --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep -q '"label":"person"' && echo "   ok"

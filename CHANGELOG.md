@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 — 2026-12-19 (SDK Manager식 완성도 2/4: 요약 단계·재현성, ~/nvidia 조사 반영)
+- Imager: 단계 체크 목록(검사/변환/판정/패키지, 실패 단계 표시), "명령줄 복사", 응답 파일(.ini) 내려받기, 지원용 로그 묶음(zip, 모델 제외; 실패 화면에도)
+- 카메라 먼저: Imager 2단계와 터미널 질문에서 LAN 카메라를 고르면 대상 장치가 따라오고, 다르면 경고
+- 설치 뒤 **첫 프레임 처리 확인**이 돼야 완료(터미널 `[2/2] 첫 프레임 확인`, Imager 메시지)
+- 터미널: `--export-response-file`, `.ini` `--response-file`, `--export-logs DIR`, `--list-cameras`
+- 대상 목록은 `toolchains.TARGET_INFO` 한 곳. 벤더 툴체인 stdout/stderr를 `jobs/<id>.log`로 보존
+- `docs/DESIGN-FROM-SDKMANAGER.md`: 조사 보고서의 7원칙 대응표
+
 ## 0.5.1 — 2026-12-19 (SDK Manager식 완성도 1/4: 카메라 자동 감지)
 - `wsdk/discover.py`: UDP 18080 브로드캐스트로 같은 네트워크의 카메라를 찾음(표준 라이브러리만). 데몬이 응답(`--no-discovery`로 끔), 한 카메라의 loopback/LAN 중복 응답은 LAN 주소로 합침
 - 터미널: "카메라로 보내서 실행"에서 찾은 카메라를 번호로 고름, `--install auto`

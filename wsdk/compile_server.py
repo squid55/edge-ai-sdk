@@ -180,6 +180,8 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
         if quantize and not info.get('quantized'):
             info['fallback'] = '; '.join(info.get('warnings') or ['no calibration images'])
         info['ops'] = op_summary(model_path, facts, bool(info.get('quantized')) and tc.name == 'onnx')
+        if info.get('log') and job is not None:
+            os.makedirs(JOBS_DIR, exist_ok=True); shutil.copy(info['log'], os.path.join(JOBS_DIR, job['id'] + '.log')); info['log'] = job['id'] + '.log'
         say('compile.done', info=info)
         info['opset'] = facts['opset']; info['input'] = facts['input']
         if job is not None:

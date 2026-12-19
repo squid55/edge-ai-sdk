@@ -14,7 +14,6 @@ import argparse, glob, itertools, json, os, re, shutil, sys, threading, time, ur
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DEFAULT_CFG = os.path.join(ROOT, 'examples', 'yolov8n_coco.cfg')
 STATE_DIR = os.path.expanduser('~/.wisecon'); LAST = os.path.join(STATE_DIR, 'last.json')
-TARGETS = [('pc', 'PC 시뮬레이터 (onnx)'), ('nt98566', 'Wisecon 카메라 NT98566'), ('nt9869x', 'Wisecon 카메라 NT9869x'), ('en683', 'EN683'), ('en675', 'EN675')]
 
 # ---- terminal helpers (stdlib only; colour off when not a tty or NO_COLOR)
 TTY = sys.stdout.isatty() and not os.environ.get('NO_COLOR')
@@ -88,19 +87,33 @@ def interactive(a):
     a.name = ask('이름 (영문·숫자)', last.get('name') or os.path.splitext(os.path.basename(a.onnx))[0].title().replace('_', '')[:12],
                  validate=lambda v: None if v.isalnum() and len(v) <= 32 else '영문·숫자만, 32자 이내')
     a.index = int(ask('슬롯 번호 (0-999)', last.get('index', 10), validate=lambda v: None if v.isdigit() and int(v) <= 999 else '0~999'))
-    print(B('? ') + '대상 장치')
-    a.target = ask('번호', last.get('target', 'pc'), choices=[(t, l + ('' if t == 'pc' or os.environ.get(f'WSDK_TC_{t.upper()}') else DIM('  — 툴체인 미설치'))) for t, l in TARGETS])
+    from .toolchains import targets
+    from .discover import find
+    print(B('? ') + '카메라' + DIM('  (같은 네트워크에서 찾는 중…)'), end='\r')
+    cams = find(1.5); print('\033[K' if TTY else '', end='')
+    a._cams = cams
+    tgt_default = last.get('target', 'pc')
+    if cams:
+        print(B('? ') + '카메라')
+        pick = ask('번호', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}  v{c.get('version')}  대상 {c.get('target')}") for c in cams] + [('none', '카메라 없이 파일만')])
+        if pick != 'none':
+            a._cam = pick; tgt_default = next(c.get('target') for c in cams if c['url'] == pick)
+    print(B('? ') + '대상 장치' + (DIM('  (고른 카메라에 맞춤)') if getattr(a, '_cam', None) else ''))
+    a.target = ask('번호', tgt_default, choices=[(t['target'], t['label'] + ('' if t['ready'] else DIM('  — 툴체인 미설치')) + DIM('  ' + t['note'])) for t in targets()])
+    if getattr(a, '_cam', None):
+        ct = next(c.get('target') for c in cams if c['url'] == a._cam)
+        if ct != a.target: print(WARN(f'   주의: 카메라는 {ct}인데 대상이 {a.target}입니다. 카메라가 설치를 거부합니다.'))
     a.no_quantize = ask('INT8 양자화 (보드에서 빠름, 정확도 판정 포함)', 'y' if not last.get('no_quantize') else 'n', choices=[('y', '예'), ('n', '아니오, FP32')]) == 'n'
     if not a.no_quantize:
         a.calib = ask('보정 이미지 폴더 (현장 사진 .jpg, 없으면 Enter → FP32)', last.get('calib') or a.calib or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
     a.eval = ask('정확도 판정용 이미지 폴더 (없으면 Enter → 판정 생략)', last.get('eval') or a.eval or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
     print(B('? ') + '만든 뒤')
-    nxt = ask('번호', 'file', choices=[('file', '파일만 만들기'), ('install', '카메라로 보내서 실행 (주소 입력)'), ('sd', '메모리 카드에 복사')])
+    nxt = ask('번호', 'install' if getattr(a, '_cam', None) else 'file', choices=[('file', '파일만 만들기'), ('install', '카메라로 보내서 실행'), ('sd', '메모리 카드에 복사')])
     if nxt == 'install':
-        from .discover import find
-        print(DIM('   카메라를 찾는 중…'), end='\r')
-        cams = find(1.5); print('\033[K' if TTY else '', end='')
-        if cams:
+        cams = a._cams
+        if getattr(a, '_cam', None):
+            a.install = a._cam
+        elif cams:
             a.install = ask('카메라', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}  v{c.get('version')}  모델 {c.get('models')}개, 실행 {c.get('running')}") for c in cams] + [('manual', '직접 입력')])
             if a.install == 'manual': a.install = ask('카메라 주소', last.get('install') or 'http://192.168.10.105:8080')
         else:
@@ -124,8 +137,22 @@ def command_line(a):
 def save_last(a):
     os.makedirs(STATE_DIR, exist_ok=True)
     json.dump({k: getattr(a, k) for k in ('onnx', 'labels', 'name', 'index', 'target', 'no_quantize', 'calib', 'eval', 'cfg', 'server', 'install', 'sd')}, open(LAST, 'w'), ensure_ascii=False, indent=1)
+    if a.export_response_file:
+        from .support import write_response
+        os.makedirs(os.path.dirname(os.path.abspath(a.export_response_file)), exist_ok=True)
+        write_response(a.export_response_file, {'onnx': a.onnx, 'labels': a.labels, 'cfg': a.cfg if a.cfg != DEFAULT_CFG else None, 'name': a.name, 'index': a.index, 'version': a.version,
+                                                 'target': a.target, 'quantize': '0' if a.no_quantize else '1', 'calib': a.calib, 'eval': a.eval, 'license': a.license,
+                                                 'install': a.install, 'sd': a.sd, 'out': a.out})
+        print(DIM('응답 파일 저장: ') + a.export_response_file)
 
 # ---- compile: local (default) or through a service
+def export_logs(a, job):
+    if a.export_logs:
+        from .support import bundle
+        os.makedirs(a.export_logs, exist_ok=True); f = os.path.join(a.export_logs, f"support-{job['id']}.zip")
+        open(f, 'wb').write(bundle(job)); print(DIM('지원용 로그 묶음: ') + f)
+
+
 def compile_local(a, fields, files):
     from . import compile_server as cs, pkg
     cs.CALIB = a.calib; cs.EVAL_IMAGES = a.eval
@@ -159,9 +186,10 @@ def compile_local(a, fields, files):
         manifest = cs.compile_request(fields, files, path, customer, job, progress)
     except cs.CompileError as e:
         if step[0] and not step[0].stop: step[0].done(BAD(e.body['what']), ok=False)
-        job.update(status='failed', error=e.body); cs.job_save(job)
+        job.update(status='failed', error=e.body); cs.job_save(job); export_logs(a, job)
         box('실패: ' + e.body['what'], ['이유: ' + e.body['why'], '조치: ' + e.body['fix'], DIM(f"기록: {os.path.join(cs.JOBS_DIR, job['id'] + '.json')}")], BAD); sys.exit(2)
     job.update(status='done', manifest=manifest, size=os.path.getsize(path)); cs.job_save(job)
+    export_logs(a, job)
     return path, manifest, os.path.join(cs.JOBS_DIR, job['id'] + '.json')
 
 def multipart(fields, files):
@@ -194,6 +222,22 @@ def compile_remote(a, fields, files):
     man = json.loads(h.get('X-Manifest', '{}')); s.done(f"{fn}  잡 {h.get('X-Job-Url')}")
     return path, man, h.get('X-Job-Url')
 
+def verify_on_camera(dev, mid, timeout=20):
+    """Like SDK Manager's 'waiting for target boot-up': the job is not done until the camera has processed frames."""
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            for m in json.loads(urllib.request.urlopen(f'{dev}/api/models', timeout=5).read().decode()):
+                if m['id'] == mid and m['state'] == 'running' and m['stats']['frames'] > 0:
+                    return m
+                if m['id'] == mid and m['state'] == 'error':
+                    return None
+        except Exception:  # noqa
+            pass
+        time.sleep(1)
+    return None
+
+
 def deliver(a, path):
     fn = os.path.basename(path)
     if a.install == 'auto':
@@ -217,7 +261,12 @@ def deliver(a, path):
             j = json.loads(urllib.request.urlopen(urllib.request.Request(f'{dev}/api/upload?name={fn}', data=open(path, 'rb').read(), method='POST'), timeout=120).read().decode())
             if j.get('error'): s.done(BAD(j['error']), ok=False); sys.exit(3)
             st = json.loads(urllib.request.urlopen(urllib.request.Request(f"{dev}/api/models/{j['id']}/start", method='POST'), timeout=60).read().decode())
-            s.done(f"{j['id']} {st.get('state')}" + (BAD('  ' + st['error']) if st.get('error') else '') + f"   라이브 {dev}/#live")
+            s.done(f"{j['id']} {st.get('state')}" + (BAD('  ' + st['error']) if st.get('error') else ''), ok=not st.get('error'))
+            if not st.get('error'):
+                v = Step(2, 2, '첫 프레임 확인')
+                m = verify_on_camera(dev, j['id'])
+                if m: v.done(f"카메라가 처리 중: {m['stats']['frames']} 프레임, 추론 {m['stats']['infer_ms']} ms   라이브 {dev}/#live")
+                else: v.done(WARN('20초 안에 프레임이 처리되지 않음 — 카메라의 영상 입력을 확인하세요') + f"   {dev}/", ok=False)
         except urllib.error.URLError as e:
             s.done(BAD('연결 실패'), ok=False); sys.exit(f'카메라에 연결할 수 없음: {dev} ({getattr(e, "reason", e)})')
 
@@ -231,12 +280,20 @@ def main():
     ap.add_argument('--server', default=os.environ.get('WSDK_SERVER'), help='compile service URL (default: compile on this PC)')
     ap.add_argument('--key', default=os.environ.get('WSDK_API_KEY'))
     ap.add_argument('--out', default='out'); ap.add_argument('--install', help='camera URL, or "auto" to pick the one found on the LAN'); ap.add_argument('--sd')
-    ap.add_argument('--response-file', help='json of answers (written to ~/.wisecon/last.json after every run)')
+    ap.add_argument('--response-file', help='.ini or .json of answers (~/.wisecon/last.json is written after every run)')
+    ap.add_argument('--export-response-file', help='write the answers of this run as an .ini for unattended re-runs')
+    ap.add_argument('--export-logs', help='after the run, write a support bundle zip (job record + environment, no model) to this folder')
+    ap.add_argument('--list-cameras', action='store_true', help='show cameras found on the LAN and exit')
     ap.add_argument('-i', '--interactive', action='store_true', help='ask step by step even if arguments are given')
     ap.add_argument('--print-command', action='store_true', help='show the equivalent command line and exit')
     a = ap.parse_args()
+    if a.list_cameras:
+        from .discover import find
+        for cm in find(1.5): print(f"{cm['url']:28} {cm.get('host','')[:24]:24} v{cm.get('version')} {cm.get('target')} 모델 {cm.get('models')} 실행 {cm.get('running')}")
+        return
     if a.response_file:
-        for k, v in json.load(open(a.response_file)).items():
+        from .support import read_response
+        for k, v in read_response(a.response_file).items():
             if getattr(a, k, None) in (None, False, DEFAULT_CFG, 'pc') and v not in (None, ''): setattr(a, k, v)
     if a.interactive or not (a.onnx and a.labels and a.name and a.index is not None):
         if not sys.stdin.isatty() and not a.interactive:
