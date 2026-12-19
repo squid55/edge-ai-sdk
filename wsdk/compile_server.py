@@ -136,7 +136,7 @@ def op_summary(model_path, facts, quantized):
 def verdict(info):
     r = info.get('report')
     if info.get('fallback'):
-        return {'level': 'WARN', 'reason': 'INT8 요청됐지만 FP32로 냄: ' + info['fallback'] + ' / INT8 requested, shipped FP32'}
+        return {'level': 'WARN', 'reason': 'FP32로 냄 / shipped FP32: ' + info['fallback']}
     if not r:
         return {'level': 'NOEVAL', 'reason': '평가 미실행 (eval=0 또는 평가 이미지 없음) / evaluation not run'}
     if r['match_rate'] is None:
@@ -148,7 +148,8 @@ def verdict(info):
     return {'level': 'FAIL', 'reason': f"박스 일치율 {r['match_rate']:.1%}: 이 모델은 INT8에 민감합니다. quantize=0으로 다시 시도 / too sensitive to INT8"}
 
 
-def compile_request(fields, files, out_path, customer=None, job=None):
+def compile_request(fields, files, out_path, customer=None, job=None, progress=None):
+    say = progress or (lambda stage, **kw: None)
     tc = toolchain_for(fields.get('target', 'pc'))
     name = fields.get('name', 'Model')
     index = int(fields.get('index', '1')); version = int(fields.get('version', '1'))
@@ -159,12 +160,15 @@ def compile_request(fields, files, out_path, customer=None, job=None):
     labels = [l.strip() for l in files['labels'].decode().splitlines() if l.strip()]
     if not labels:
         raise CompileError('labels.txt가 비어 있음 / labels empty', '클래스 이름이 한 줄도 없음', '한 줄에 클래스 하나, 학습 data.yaml의 names 순서대로')
+    say('preflight')
     facts = preflight(files['onnx'], cfg, tc.target, labels)
+    say('preflight.done', facts=facts, labels=len(labels))
     if job is not None:
         job['preflight'] = facts; job['labels'] = len(labels)
     with tempfile.TemporaryDirectory() as td:
         onnx_path = os.path.join(td, 'in.onnx')
         open(onnx_path, 'wb').write(files['onnx'])
+        say('compile', quantize=quantize, target=tc.target)
         try:
             model_path, info = tc.compile_onnx(onnx_path, cfg, td, quantize)
         except NotImplementedError as e:
@@ -176,6 +180,7 @@ def compile_request(fields, files, out_path, customer=None, job=None):
         if quantize and not info.get('quantized'):
             info['fallback'] = '; '.join(info.get('warnings') or ['no calibration images'])
         info['ops'] = op_summary(model_path, facts, bool(info.get('quantized')) and tc.name == 'onnx')
+        say('compile.done', info=info)
         info['opset'] = facts['opset']; info['input'] = facts['input']
         if job is not None:
             info['job'] = job['id']
@@ -184,6 +189,7 @@ def compile_request(fields, files, out_path, customer=None, job=None):
             pp = os.path.join(td, 'postproc.py'); open(pp, 'wb').write(files['postproc'])
         if do_eval and EVAL_IMAGES and tc.name == 'onnx':   # device blobs are evaluated on the board, not here
             from .eval import evaluate
+            say('eval', images=EVAL_IMAGES)
             ed = os.path.join(td, 'evalpkg'); os.makedirs(ed)
             open(os.path.join(ed, 'model.cfg'), 'w').write(cfg_text)
             open(os.path.join(ed, 'labels.txt'), 'w').write('\n'.join(labels) + '\n')
@@ -193,6 +199,8 @@ def compile_request(fields, files, out_path, customer=None, job=None):
                 shutil.copy(pp, os.path.join(ed, 'postproc.py'))
             info['report'] = evaluate(onnx_path, ed, EVAL_IMAGES)
         info['verdict'] = verdict(info)
+        say('eval.done', verdict=info['verdict'], report=info.get('report'))
+        say('sign', signed=bool(customer))
         extra = {'compile': info}
         if customer:
             extra['customer'] = customer['customer']

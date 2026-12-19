@@ -38,6 +38,17 @@ curl -sf --data-binary @$T/pkg.wpk "localhost:$DP/api/upload?name=009_SmokeQ_1_6
 curl -sf -X POST localhost:$DP/api/models/009_SmokeQ_1_640x384/start >/dev/null
 n=$(timeout 4 curl -sN localhost:$DP/events | grep -c '"objects"' || true); [ "$n" -ge 2 ] && echo "   $n events" || { echo "   FAIL"; cat $T/d.log; exit 1; }
 
+echo "4b. memory-card install: good package -> running + OK result, bad file -> FAIL result, same file not installed twice"
+mkdir -p $T/sd; SP=$((DP+1))
+"$PY" -m wsdk.daemon --source data/eval --port $SP --install-dir $T/inst2 --sd $T/sd >$T/s.log 2>&1 &
+for i in $(seq 1 40); do curl -sf localhost:$SP/api/models >/dev/null && break; sleep 0.5; done
+cp $T/pkg.wpk $T/sd/009_SmokeQ_1_640x384.wpk; echo garbage > $T/sd/010_Bad_1_640x384.wpk; touch -d '10 seconds ago' $T/sd/*.wpk
+for i in $(seq 1 40); do [ -f $T/sd/009_SmokeQ_1_640x384.result.txt ] && [ -f $T/sd/010_Bad_1_640x384.result.txt ] && break; sleep 0.5; done
+head -1 $T/sd/009_SmokeQ_1_640x384.result.txt | grep -q OK && head -1 $T/sd/010_Bad_1_640x384.result.txt | grep -q FAIL && echo "   result files ok" || { echo "   FAIL"; cat $T/sd/*.result.txt $T/s.log; exit 1; }
+sleep 3; curl -sf localhost:$SP/api/models | grep -q '"state": "running"' && echo "   installed from card and running" || { echo "   FAIL not running"; exit 1; }
+curl -sf localhost:$SP/api/health | grep -q '"ok": false' && echo "   health reports the refused file" || { echo "   FAIL health"; exit 1; }
+n=$(grep -c . $T/sd/wisecon-results.log); sleep 5; [ "$(grep -c . $T/sd/wisecon-results.log)" = "$n" ] && echo "   not re-installed on rescan" || { echo "   FAIL re-installed"; exit 1; }
+
 echo "5. C daemon (mock backend) runs the same package dir"
 make -s -C camera >/dev/null
 ./camera/aid --backend mock --ctl $T/ctl --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep -q '"label":"person"' && echo "   ok"

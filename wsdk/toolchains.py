@@ -64,6 +64,7 @@ class ToolchainOnnx(Toolchain):
             per_channel = opset >= 13
             if not per_channel:
                 info['warnings'].append(f'opset {opset}: 채널별 양자화 불가, 텐서별로 양자화함(정확도 약간 손해). export 시 opset=13 권장 / per-tensor quantisation only')
+            import logging; logging.getLogger().setLevel(logging.ERROR)   # onnxruntime's generic pre-processing advice is noise here
             quantize_static(onnx_path, out, Reader(), quant_format=QuantFormat.QDQ,
                             activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=per_channel,
                             op_types_to_quantize=['Conv', 'MatMul'])

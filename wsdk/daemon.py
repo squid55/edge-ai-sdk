@@ -9,7 +9,7 @@ One process, three jobs, like FwEyenixAi + FwAiRelay in one:
 
     python -m wsdk.daemon --source ../novatek-npu/data/eval --port 8080
 """
-import argparse
+import argparse, re
 import collections
 import glob
 import io
@@ -311,7 +311,8 @@ class Engine(threading.Thread):
                 'running': sum(1 for m in models if m['state'] == 'running'), 'setup_done': self.setup().get('done', False),
                 'source': {'kind': self.source.src, 'seq': seq, 'frame_age_s': round(time.time() - ts, 2) if ts else None},
                 'models': [{k: m[k] for k in ('id', 'state', 'stats', 'error')} for m in models],
-                'errors': len(self.errors), 'ok': all(m['state'] != 'error' for m in models) and frame is not None}
+                'errors': len(self.errors), 'ok': all(m['state'] != 'error' for m in models) and frame is not None,
+                'sd': SD.status() if SD else None}
 
     def diag(self):
         return {'health': self.health(), 'errors': list(self.errors), 'recent_events': list(self.events)[-50:],
@@ -479,7 +480,67 @@ def now_ok(table, key, min_gap):
     table[key] = t; return True
 
 
+class SdWatcher(threading.Thread):
+    """Unattended install from a memory card: every .wpk in the card root is installed once (name+size+mtime remembered),
+    started, and answered with <name>.result.txt next to it plus one line in wisecon-results.log. No network needed."""
+
+    def __init__(self, engine, sd_dir, period=2.0):
+        super().__init__(daemon=True)
+        self.engine, self.dir, self.period = engine, sd_dir, period
+        self.seen_path = os.path.join(engine.install_dir, 'sd_seen.json')
+        try:
+            self.seen = json.load(open(self.seen_path))
+        except Exception:  # noqa
+            self.seen = {}
+        self.last = None      # {'file','ok','msg','time'} for /api/health and the admin page
+
+    def run(self):
+        while True:
+            try:
+                self.scan()
+            except Exception as e:  # noqa
+                self.engine.log_error('sd', e)
+            time.sleep(self.period)
+
+    def scan(self):
+        if not os.path.isdir(self.dir):
+            return
+        for f in sorted(glob.glob(os.path.join(self.dir, '*.wpk'))):
+            st = os.stat(f); key = f'{os.path.basename(f)}:{st.st_size}:{int(st.st_mtime)}'
+            if key in self.seen:
+                continue
+            if time.time() - st.st_mtime < 3:      # still being copied
+                continue
+            self.handle(f, key)
+
+    def handle(self, f, key):
+        name = os.path.basename(f)
+        try:
+            if not re.fullmatch(r'\d{3}_[A-Za-z0-9]+_\d+_\d+x\d+\.wpk', name):
+                raise ValueError('file name must be NNN_Name_V_WxH.wpk')
+            info = self.engine.install(f)
+            self.engine.set_state(info['id'], True)
+            ok, msg = True, f"installed and running as {info['id']}"
+        except Exception as e:  # noqa
+            ok, msg = False, str(e)[:300]
+        self.seen[key] = {'ok': ok, 'time': time.strftime('%Y-%m-%dT%H:%M:%S')}
+        json.dump(self.seen, open(self.seen_path, 'w'))
+        self.last = {'file': name, 'ok': ok, 'msg': msg, 'time': self.seen[key]['time']}
+        line = f"{self.last['time']} {'OK  ' if ok else 'FAIL'} {name}: {msg}"
+        print('[aid] sd', line, flush=True)
+        try:
+            open(os.path.join(self.dir, name[:-4] + '.result.txt'), 'w').write(
+                ('OK\n' if ok else 'FAIL\n') + msg + '\n' + self.last['time'] + '\n')
+            open(os.path.join(self.dir, 'wisecon-results.log'), 'a').write(line + '\n')
+        except OSError as e:
+            self.engine.log_error('sd write', e)   # read-only card: the admin page still shows the result
+
+    def status(self):
+        return {'dir': self.dir, 'present': os.path.isdir(self.dir), 'last': self.last}
+
+
 ENGINE: Engine = None
+SD: SdWatcher = None
 UPLOAD_DIR = None
 FEEDBACK_DIR = None
 
@@ -656,6 +717,7 @@ def main():
     ap.add_argument('--backend', default='onnx'); ap.add_argument('--target', default='pc')
     ap.add_argument('--report-url', help='compile service base URL; feedback bundles are forwarded there')
     ap.add_argument('--feedback-dir', default=None)
+    ap.add_argument('--sd', help='memory-card folder to watch: every .wpk there is installed and started once, result written next to it')
     a = ap.parse_args()
     UPLOAD_DIR = os.path.join(a.install_dir, '_uploads'); os.makedirs(UPLOAD_DIR, exist_ok=True)
     src = Source(a.source, a.fps); src.start()
@@ -674,6 +736,9 @@ def main():
             except Exception as e:  # noqa
                 print('autostart', mid, 'failed:', e)
     ENGINE.start()
+    if a.sd:
+        global SD
+        SD = SdWatcher(ENGINE, a.sd); SD.start()
     print(f'aid v{__version__}: admin http://localhost:{a.port}/  events /events  stream /stream.mjpg  models={list(ENGINE.models)}')
     ThreadingHTTPServer(('0.0.0.0', a.port), Handler).serve_forever()
 

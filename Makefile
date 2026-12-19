@@ -10,5 +10,8 @@ clean: ; rm -rf out installed/_uploads camera/aid wsdk/__pycache__
 ui-test:  ## admin page functional checks against a running daemon on :8080
 	$(PY) tests/ui/cdp.py http://localhost:8080 out/003_ObjectDetectionQ_2_640x384.wpk
 
+imager-test: ## imager page checks against python -m wsdk.imager on :8095 (needs a daemon on :8080 for the send step)
+	$(PY) tests/ui/cdp.py http://localhost:8095 tests/ui/imager.js $(HOME)/novatek-npu/models/yolov8n_384x640.onnx examples/coco_labels.txt
+
 scenarios:   ## user-situation simulation (needs both services + tests/scenarios/make_assets.py)
 	bash tests/scenarios/run.sh

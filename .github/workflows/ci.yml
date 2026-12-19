@@ -22,6 +22,16 @@ jobs:
         run: |
           python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=(384,640), opset=13, simplify=True)"
           PY=python ONNX=$PWD/yolov8n.onnx bash tests/smoke.sh
+      - name: terminal tool compiles locally (no service) and the imager page works end to end
+        run: |
+          pip install websocket-client
+          python -m wsdk.compile --onnx yolov8n.onnx --labels examples/coco_labels.txt --name CiCli --index 40 --calib data/calib --eval data/eval --out out-cli
+          test -f out-cli/040_CiCli_1_640x384.wpk
+          python -m wsdk.daemon --source data/eval --port 8080 --autostart &
+          python -m wsdk.imager --port 8095 --calib data/calib --eval data/eval --no-browser --out out-imager &
+          sleep 5
+          python tests/ui/cdp.py http://localhost:8095 tests/ui/imager.js yolov8n.onnx examples/coco_labels.txt
+          pkill -f wsdk.daemon || true
       - name: admin page functional checks (headless Chrome over DevTools)
         run: |
           pip install websocket-client

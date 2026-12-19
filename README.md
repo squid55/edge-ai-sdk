@@ -37,17 +37,42 @@ $PY -m wsdk.daemon --source ~/novatek-npu/data/eval --port 8080 --autostart     
 $PY -m wsdk.compile_server --port 8090 --calib ~/novatek-npu/data/calib --eval ~/novatek-npu/data/eval --keys data/keys.example.txt
 ```
 
-## 내 모델 올리기
+## 내 모델 올리기 — 세 가지 방법
 
-**모델(ONNX)이 있을 때** — 한 줄. 이름 규칙·API 키·판정·설치를 다 처리한다.
+모델은 PC 밖으로 나가지 않는다. 결과는 언제나 파일 하나(`NNN_이름_버전_가로x세로.wpk`)이고, 그 파일을 카메라 웹 화면·네트워크·메모리 카드 중 편한 길로 옮기면 된다.
+
+**1. 터미널** (NVIDIA SDK Manager `--cli`처럼: 묻고, 실행한 명령을 보여 주고, 단계별 진행)
 
 ```
-$PY -m wsdk.compile --onnx best.onnx --labels labels.txt --name MyModel --index 10 \
-    --key k-demo-0001 --install http://localhost:8080        # --target nt98566, --no-quantize, --cfg 다른설정.cfg
+$PY -m wsdk.compile                 # 인자 없이: 모델·라벨·이름·슬롯·카메라·INT8·다음 할 일을 차례로 물음
+$PY -m wsdk.compile --onnx best.onnx --labels labels.txt --name Helmet --index 10 [--install http://카메라:8080 | --sd /media/CARD]
+$PY -m wsdk.compile --response-file ~/.wisecon/last.json      # 지난번 답 그대로 무인 실행
 ```
 
-출력: 패키지 경로, 판정(PASS/WARN/FAIL + 이유), 주의 사항, 잡 페이지 URL, 장치 설치 결과. FAIL이면 설치하지 않는다.
-`--cfg`를 주지 않으면 YOLOv8 640×384 설정(`examples/yolov8n_coco.cfg`)을 쓴다. `labels.txt`는 한 줄에 클래스 하나.
+```
+[1/4] 검사          ✓ 0.8s  opset 12, 입력 640×384, 80 클래스, 연산 234개
+[2/4] 변환 (INT8)   ✓ 7.9s  Conv/MatMul 64개 INT8, 170개 FP32
+[3/4] 정확도 판정   ✓ 6.2s  PASS  박스 일치율 100%, IoU 0.948
+[4/4] 패키지        ✓       서명: 없음 (시험용)
+┌ 파일이 만들어졌습니다 ───
+│ out/010_Helmet_1_640x384.wpk  (2027 KB, 17.0s)
+│ 판정 PASS …
+└
+```
+
+**2. Imager 화면** (라즈베리파이 Imager처럼 한 화면)
+
+```
+$PY -m wsdk.imager --calib 현장사진폴더 --eval 평가사진폴더      # 브라우저가 열림: 모델 → 카메라 → 만들기
+```
+
+끝나면 "파일이 만들어졌습니다" + 판정, 그리고 폴더 열기 / 카메라로 보내기 / 카드에 복사.
+
+**3. 컴파일 서비스** (여러 고객을 받는 호스팅형; 모델이 서버로 올라간다)
+
+```
+$PY -m wsdk.compile --server http://host:8090 --key k-demo-0001 --onnx ... --labels ... --name ... --index ...
+```
 
 **데이터만 있을 때** — 학습이 먼저다(이 SDK 밖, ultralytics 예):
 
@@ -56,13 +81,11 @@ $PY -m ultralytics.cfg detect train data=내데이터.yaml model=yolov8n.pt imgs
 $PY -c "from ultralytics import YOLO; YOLO('runs/detect/train/weights/best.pt').export(format='onnx', imgsz=[384,640], opset=13)"
 ```
 
-나온 `best.onnx`로 위 한 줄. 데이터는 그 밖에 두 곳에 더 쓴다: INT8 보정 이미지(`--calib`, 현장 사진 50~200장. 없으면 FP32로 나가고 WARN)와
-판정용 평가 이미지(`--eval`).
+데이터는 두 곳에 더 쓴다: INT8 보정 이미지(현장 사진 50~200장, 없으면 FP32로 나가고 WARN)와 판정용 평가 이미지.
 
-curl로 직접: `curl --fail-with-body -H "X-Api-Key: k-demo-0001" -F onnx=@best.onnx -F cfg=@examples/yolov8n_coco.cfg -F labels=@labels.txt -F name=MyModel -F index=10 http://localhost:8090/compile -o out/010_MyModel_1_640x384.wpk`
-(`--fail-with-body`가 없으면 오류 JSON이 .wpk 이름으로 저장된다.)
+**카메라에 넣기**: 웹 화면 모델 탭에서 파일 선택, 또는 `--install`, 또는 카드 루트에 복사해 꽂기(데몬 `--sd` 폴더 감시, 결과는 카드의 `<이름>.result.txt`).
 
-데몬 API: `GET /api/models`, `POST /api/upload?name=<file>.wpk`(본문 = 파일, 로드 안 되는 모델은 거부), `POST /api/models/<id>/{start,stop,remove}`,
+데몬 API: `GET /api/models`, `POST /api/upload?name=<file>.wpk`(본문 = 파일, 로드 안 되는 모델은 거부), `POST /api/models/<id>/{start,stop,remove,rollback}`,
 `GET /events`, `GET /stream.mjpg`, `GET /snapshot.jpg`.
 
 ## 노바텍으로 옮길 때 바뀌는 것

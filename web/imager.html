@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wisecon Edge AI Imager</title>
+<link rel="stylesheet" href="/pico.min.css">
+<style>
+:root{--pico-font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif;--pico-font-size:16px;
+ --ok:#6b7280;--warn:#e69f00;--bad:#d55e00;--info:#0072b2;--good:#009e73;--bg:#F2F2F7;--card:#fff;--hair:#ECECF0;--fill:#F2F2F7;--fill2:rgba(118,118,128,.14);--text:#1C1C1E;--text2:#6B7280;--r:22px;--shadow:0 2px 10px rgba(20,20,40,.05);
+ --pico-background-color:var(--bg);--pico-color:var(--text);--pico-muted-color:var(--text2);--pico-card-background-color:var(--card);--pico-muted-border-color:var(--hair);
+ --pico-primary:var(--info);--pico-primary-background:var(--info);--pico-primary-border:var(--info);--pico-primary-hover:#005f96;--pico-primary-hover-background:#005f96;--pico-primary-hover-border:#005f96;--pico-primary-focus:rgba(0,114,178,.25);
+ --pico-secondary-background:var(--fill2);--pico-secondary-border:transparent;--pico-secondary:var(--text);--pico-secondary-hover-background:rgba(118,118,128,.22);--pico-secondary-hover-border:transparent;--pico-secondary-hover:var(--text);
+ --pico-border-radius:12px;--pico-form-element-background-color:var(--fill);--pico-form-element-border-color:transparent;--pico-form-element-active-border-color:var(--info);--pico-form-element-focus-color:rgba(0,114,178,.25)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1C1C1E;--hair:#2C2C2E;--fill:#2C2C2E;--fill2:rgba(118,118,128,.24);--text:#F2F2F7;--text2:#98989D;--pico-background-color:var(--bg);--pico-color:var(--text);--pico-muted-color:var(--text2);--pico-card-background-color:var(--card);--pico-form-element-background-color:var(--fill)}}
+*{box-sizing:border-box}body{word-break:keep-all;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+main{max-width:720px;margin:0 auto;padding:2rem 1.2rem 4rem}
+h1{font-size:34px;font-weight:700;letter-spacing:-.03em;margin:0 0 .2rem}.sub{color:var(--text2);margin:0 0 1.5rem}
+article{background:var(--card);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:22px;margin:0 0 1rem}
+.step{display:flex;gap:1rem;align-items:flex-start}.step>.n{width:32px;height:32px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;color:var(--text2)}.step>div{flex:1;min-width:0}
+.step h3{margin:0 0 .6rem;font-size:1.05rem}
+label{color:var(--text2);font-size:.9rem;margin-bottom:.9rem}label>input,label>select{margin-top:.3rem;color:var(--text)}
+input[type=file]{background:none;border:0;padding:0;margin:0}input[type=file]::file-selector-button{min-height:40px;border-radius:20px;border:0;background:var(--fill2);color:var(--text);font-weight:600;padding:.4rem 1.1rem;margin-right:.8rem}
+input,select{background:var(--fill);border:0;border-radius:12px;min-height:44px;box-shadow:none}
+button{min-height:44px;border-radius:22px;border:0;font-weight:600;padding:.55rem 1.3rem;width:auto;margin:0;transition:transform .15s}button:active{transform:scale(.95)}button.secondary{background:var(--fill2);color:var(--text)}
+.big{width:100%;font-size:1.15rem;min-height:56px;border-radius:28px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media (max-width:600px){.grid2{grid-template-columns:1fr}}
+.muted{color:var(--text2);font-size:.9rem}.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+progress{height:8px;border-radius:4px;margin:.8rem 0 .4rem}
+#result{display:none}.verdict{display:flex;gap:1rem;align-items:center}.verdict .ico{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex:none;background:var(--fill)}
+.verdict.PASS .ico{background:#DFF3EC;color:#0b6b4f}.verdict.WARN .ico{background:#FDF1D6;color:#8A5A00}.verdict.FAIL .ico,.verdict.ERR .ico{background:#FBEAE0;color:#A34700}
+.verdict b{font-size:1.25rem;display:block}.file{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;background:var(--fill);border-radius:12px;padding:10px 14px;word-break:break-all;margin:.8rem 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.6rem 0}.tiles span{background:var(--fill);border-radius:14px;padding:10px 14px;font-size:.85rem;color:var(--text2)}.tiles span b{display:block;font-size:1.2rem;color:var(--text)}
+.warn{color:#8A5A00;font-size:.9rem;margin:.3rem 0}.msg{min-height:1.3rem;font-size:.95rem}.msg.bad{color:var(--bad)}.msg.good{color:var(--good)}
+details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:pointer;font-size:.95rem}
+.next{border-top:1px solid var(--hair);margin-top:1.2rem;padding-top:1rem}.next h4{margin:0 0 .6rem;font-size:.95rem;color:var(--text2);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><main>
+<h1>Wisecon Edge AI Imager</h1>
+<p class="sub">모델 파일을 고르고 만들기를 누르면 카메라용 패키지 파일이 만들어집니다. 모델은 이 PC 밖으로 나가지 않습니다.</p>
+
+<article class="step"><span class="n">1</span><div>
+ <h3>모델</h3>
+ <label>모델 파일 (.onnx)<input type="file" id="onnx" accept=".onnx"></label>
+ <label>클래스 이름 (labels.txt, 한 줄에 하나 · 학습 data.yaml의 names 순서)<input type="file" id="labels" accept=".txt"></label>
+ <div class="grid2">
+  <label>이름 (영문·숫자)<input id="name" placeholder="예: Helmet" maxlength="32"></label>
+  <label>슬롯 번호 (0–999)<input id="index" type="number" min="0" max="999" value="10"></label>
+ </div>
+ <details class="more"><summary>고급: 입력 설정 파일, INT8 끄기</summary>
+  <label style="margin-top:.6rem">입력 설정 (.cfg, 비우면 YOLOv8 640×384)<input type="file" id="cfg" accept=".cfg,.txt"></label>
+  <label><input type="checkbox" id="noq"> INT8 양자화 하지 않음 (FP32, 느리지만 정확도 그대로)</label>
+ </details>
+</div></article>
+
+<article class="step"><span class="n">2</span><div>
+ <h3>카메라</h3>
+ <label>대상 장치<select id="target"></select></label>
+ <p class="muted" id="calibnote"></p>
+</div></article>
+
+<article class="step"><span class="n">3</span><div>
+ <h3>만들기</h3>
+ <button class="big" id="make" onclick="make()">파일 만들기</button>
+ <div id="prog" style="display:none"><progress id="bar"></progress><div class="muted" id="stage"></div></div>
+ <div class="msg" id="msg"></div>
+ <div id="result">
+  <div class="verdict" id="vbox"><span class="ico" id="vico"></span><div><b id="vtitle"></b><span class="muted" id="vreason"></span></div></div>
+  <div class="file" id="vfile"></div>
+  <div class="tiles" id="tiles"></div>
+  <div id="warns"></div>
+  <p class="muted" id="joblink"></p>
+  <div class="next"><h4>다음</h4>
+   <div class="row">
+    <button class="secondary" onclick="openDir()">폴더 열기</button>
+    <button class="secondary" onclick="toggle('sendbox')">카메라로 보내기</button>
+    <button class="secondary" onclick="toggle('cardbox');loadCards()">카드에 복사</button>
+   </div>
+   <div id="sendbox" style="display:none;margin-top:.8rem"><div class="row"><input id="camurl" placeholder="카메라 주소, 예: 192.168.10.105:8080" style="flex:1;min-width:240px"><button onclick="send()">보내기</button></div><div class="msg" id="sendmsg"></div></div>
+   <div id="cardbox" style="display:none;margin-top:.8rem"><div class="row"><select id="cards" style="flex:1;min-width:240px"></select><button class="secondary" onclick="loadCards()">다시 찾기</button><button onclick="copyCard()">복사</button></div><div class="msg" id="cardmsg"></div></div>
+  </div>
+ </div>
+</div></article>
+<p class="muted" id="foot"></p>
+</main>
+<script>
+const $=s=>document.querySelector(s);let JOB=null,INFO=null;
+async function info(){INFO=await (await fetch('/api/info')).json();$('#foot').textContent=`v${INFO.version} · 저장 위치 ${INFO.out}${INFO.signed?' · 서명: '+INFO.customer:' · 서명 없음(시험용)'}`;
+ $('#target').innerHTML=INFO.targets.map(t=>`<option value="${t.target}" ${t.ready?'':'disabled'}>${t.label}${t.ready?'':' — 툴체인 미설치'}</option>`).join('');
+ $('#calibnote').textContent=INFO.calib_count?`INT8 보정 이미지 ${INFO.calib_count}장 (${INFO.calib})`:'INT8 보정 이미지가 없어 FP32로 만들어집니다. 현장 사진 폴더를 --calib 로 지정하면 INT8이 됩니다.';
+ const last=JSON.parse(localStorage.getItem('imager')||'{}');if(last.name)$('#name').value=last.name;if(last.index)$('#index').value=last.index;if(last.target)$('#target').value=last.target;if(last.cam)$('#camurl').value=last.cam;}
+function toggle(id){const e=$('#'+id);e.style.display=e.style.display==='none'?'block':'none';}
+function say(el,txt,cls){const e=$(el);e.className='msg '+(cls||'');e.textContent=txt;}
+async function make(){const f=$('#onnx').files[0],l=$('#labels').files[0];if(!f){say('#msg','모델 파일(.onnx)을 고르세요.','bad');return;}if(!l){say('#msg','클래스 이름 파일(labels.txt)을 고르세요.','bad');return;}
+ const name=$('#name').value.trim();if(!/^[A-Za-z0-9]{1,32}$/.test(name)){say('#msg','이름은 영문·숫자만, 32자 이내.','bad');return;}
+ localStorage.setItem('imager',JSON.stringify({name,index:$('#index').value,target:$('#target').value,cam:$('#camurl').value}));
+ const fd=new FormData();fd.append('onnx',f);fd.append('labels',l);if($('#cfg').files[0])fd.append('cfg',$('#cfg').files[0]);fd.append('name',name);fd.append('index',$('#index').value);fd.append('target',$('#target').value);fd.append('quantize',$('#noq').checked?'0':'1');
+ $('#make').disabled=true;$('#result').style.display='none';$('#prog').style.display='block';say('#msg','');$('#stage').textContent='업로드 중…';
+ const r=await fetch('/api/make',{method:'POST',body:fd});const j=await r.json();if(j.error){fail(j.error);return;}JOB=j.job;poll();}
+async function poll(){const j=await (await fetch('/api/job/'+JOB)).json();$('#stage').textContent=j.stage||'';if(j.status==='running'){setTimeout(poll,700);return;}
+ $('#prog').style.display='none';$('#make').disabled=false;if(j.status==='failed'){fail(j.error,j.id);return;}show(j);}
+function fail(e,id){$('#prog').style.display='none';$('#make').disabled=false;$('#result').style.display='block';$('#vbox').className='verdict ERR';$('#vico').textContent='✕';$('#vtitle').textContent=e.what||'실패';$('#vreason').textContent=(e.why||'')+(e.fix?' — '+e.fix:'');$('#vfile').textContent='';$('#tiles').innerHTML='';$('#warns').innerHTML='';$('#joblink').innerHTML=id?`<a href="/jobs/${id}" target="_blank">자세한 기록</a>`:'';document.querySelector('.next').style.display='none';}
+function show(j){const v=j.verdict||{level:'NOEVAL',reason:''};$('#result').style.display='block';document.querySelector('.next').style.display='block';
+ $('#vbox').className='verdict '+v.level;$('#vico').textContent={PASS:'✓',WARN:'!',FAIL:'✕',NOEVAL:'·'}[v.level]||'·';
+ $('#vtitle').textContent={PASS:'파일이 만들어졌습니다',WARN:'파일이 만들어졌습니다 — 확인 필요',FAIL:'만들어졌지만 쓰지 마세요',NOEVAL:'파일이 만들어졌습니다 (정확도 미평가)'}[v.level]||'파일이 만들어졌습니다';
+ $('#vreason').textContent=v.reason||'';$('#vfile').textContent=j.file+` (${Math.round(j.size/1024)} KB, ${j.seconds}s)`;
+ const r=j.report||{},c=j.manifest.compile||{};$('#tiles').innerHTML=`<span><b>${c.quantized?'INT8':'FP32'}</b>정밀도</span><span><b>${r.match_rate!=null?Math.round(r.match_rate*100)+'%':'–'}</b>박스 일치율</span><span><b>${r.test_ms!=null?r.test_ms+' ms':'–'}</b>PC 추론 (참고)</span>`;
+ $('#warns').innerHTML=(j.warnings||[]).map(w=>`<div class="warn">⚠ ${w}</div>`).join('');$('#joblink').innerHTML=`<a href="/jobs/${j.id}" target="_blank">자세한 기록 (연산별 정밀도, 속도)</a>`;}
+async function openDir(){const j=await (await fetch('/api/open',{method:'POST',body:JSON.stringify({job:JOB})})).json();if(!j.ok)say('#msg','폴더: '+j.path);}
+async function loadCards(){const c=await (await fetch('/api/cards')).json();$('#cards').innerHTML=c.length?c.map(x=>`<option value="${x.path}">${x.label} · ${x.size||''} · ${x.path}</option>`).join(''):'<option value="">카드를 찾지 못했습니다 — 꽂고 다시 찾기</option>';}
+async function copyCard(){const card=$('#cards').value;if(!card)return;const j=await (await fetch('/api/copy',{method:'POST',body:JSON.stringify({job:JOB,card})})).json();say('#cardmsg',j.ok?'복사됨: '+j.path+' — 카드를 카메라에 꽂으면 설치됩니다':(j.error||'실패'),j.ok?'good':'bad');}
+async function send(){const url=$('#camurl').value.trim();if(!url){say('#sendmsg','카메라 주소를 넣으세요.','bad');return;}localStorage.setItem('imager',JSON.stringify({...JSON.parse(localStorage.getItem('imager')||'{}'),cam:url}));say('#sendmsg','보내는 중…');
+ const j=await (await fetch('/api/send',{method:'POST',body:JSON.stringify({job:JOB,url})})).json();say('#sendmsg',j.ok?`카메라에서 실행 중: ${j.id}${j.error?' — '+j.error:''}`:(j.error||'실패'),j.ok&&!j.error?'good':'bad');if(j.ok)$('#sendmsg').innerHTML+=` <a href="${j.live}" target="_blank">라이브 보기</a>`;}
+info();
+</script></body></html>

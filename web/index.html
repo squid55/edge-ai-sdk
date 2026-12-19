@@ -102,6 +102,7 @@ const T={ko:{'tab.live':'라이브','tab.models':'모델',report:'문제 신고'
  'm.none':'설치된 모델이 없습니다. 위에서 .wpk 파일을 고르세요.','live.none':'실행 중인 모델이 없습니다. 모델 탭에서 시작을 누르세요.',
  'a.noframe':'영상 입력이 없습니다','a.noframe.act':'센서·소스 연결을 확인하세요. 모델은 프레임이 올 때까지 대기합니다.',
  'a.stale':'영상이 {n}초째 멈춰 있습니다','a.stale.act':'소스가 끊겼을 수 있습니다.','a.err':'모델 {m}: 오류','a.err.act':'다시 시작해 보고, 반복되면 문제 신고를 눌러 주세요.',
+ 'a.sd':'SD카드 패키지 거부: {f}','a.sd.act':'{e}','a.sd.ok':'SD카드에서 설치됨: {f}','a.sd.ok.act':'{e}',
  'a.unsigned':'모델 {m}: 서명 없음','a.unsigned.act':'출처가 확인되지 않은 패키지입니다. 운영 장비에서는 서명된 패키지만 쓰세요.',
  'fb.title':'문제 신고','fb.help':'한 줄이면 됩니다. 현재 화면 스냅샷과 장치 상태가 함께 첨부됩니다.','fb.cat':'종류','fb.c1':'오검출·미검출','fb.c2':'느림·끊김','fb.c3':'설치 실패','fb.c4':'기타','fb.comment':'무엇이 불편했나요?',
  'fb.need':'내용을 한 줄 적어 주세요.','fb.sent':'신고 저장됨 ({id}){fw}','fb.fw':' · 서비스로 전송됨','fb.local':' · 로컬 보관','fb.zip':'지원 리포트 내려받기 (.zip)'},
@@ -113,6 +114,7 @@ en:{'tab.live':'Live','tab.models':'Models',report:'Report a problem','up.title'
  'm.none':'No models installed. Pick a .wpk file above.','live.none':'No model is running. Press Start on the Models tab.',
  'a.noframe':'No video input','a.noframe.act':'Check the sensor or source connection. Models wait until frames arrive.',
  'a.stale':'Video frozen for {n} s','a.stale.act':'The source may have dropped.','a.err':'Model {m}: error','a.err.act':'Start it again; if it repeats, press Report a problem.',
+ 'a.sd':'SD-card package refused: {f}','a.sd.act':'{e}','a.sd.ok':'Installed from SD card: {f}','a.sd.ok.act':'{e}',
  'a.unsigned':'Model {m}: unsigned','a.unsigned.act':'Origin not verified. Use signed packages on production devices.',
  'fb.title':'Report a problem','fb.help':'One line is enough. A snapshot and the device state are attached.','fb.cat':'Category','fb.c1':'Wrong / missed detection','fb.c2':'Slow / choppy','fb.c3':'Install failed','fb.c4':'Other','fb.comment':'What went wrong?',
  'fb.need':'Please write one line.','fb.sent':'Report saved ({id}){fw}','fb.fw':' · forwarded to the service','fb.local':' · kept locally','fb.zip':'Download support report (.zip)'}};
@@ -130,6 +132,7 @@ let H=null,M=[];
 async function pull(){try{[H,M]=await Promise.all([fetch('/api/health').then(r=>r.json()),fetch('/api/models').then(r=>r.json())]);}catch(e){H=null;}render();}
 function render(){const c=$('#healthchip');if(!H){c.className='chip bad';c.textContent='⚠ '+t('h.down');}else{c.className='chip '+(H.ok?'':'bad');c.textContent=(H.ok?'● ':'⚠ ')+(H.ok?t('h.ok'):t('h.bad'))+` · v${H.version}`;$('#host').textContent=H.host||'';}
   const al=[];if(H){const age=H.source.frame_age_s;if(age==null)al.push(['bad',t('a.noframe'),t('a.noframe.act')]);else if(age>2)al.push(['warn',t('a.stale',{n:age}),t('a.stale.act')]);}
+  if(H&&H.sd&&H.sd.last&&!H.sd.last.ok)al.push(['bad',t('a.sd',{f:H.sd.last.file}),esc(H.sd.last.msg)]);
   M.filter(m=>m.state==='error').forEach(m=>al.push(['bad',t('a.err',{m:m.name}),esc(m.error)+' — '+t('a.err.act')]));
   M.filter(m=>!m.signature).forEach(m=>al.push(['warn',t('a.unsigned',{m:m.name}),t('a.unsigned.act')]));
   $('#banner').hidden=!al.length;$('#alerts').innerHTML=al.map(([c,h,a])=>`<div class="alert ${c}"><b>${h}</b><span class="act">${a}</span></div>`).join('');
