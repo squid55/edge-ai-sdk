@@ -15,6 +15,7 @@ theme:
       primary: custom
       toggle: {icon: material/brightness-4, name: Light mode}
 extra_css: [stylesheets/wisecon.css]
+extra_javascript: [javascripts/cells.js]
 markdown_extensions:
   - admonition
   - attr_list

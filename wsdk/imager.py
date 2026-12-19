@@ -48,7 +48,7 @@ STEP_NAMES = [('preflight', '검사'), ('compile', '변환'), ('eval', '정확�
 
 def command_for(fields, names):
     from .support import tool_name
-    parts = [tool_name(), f"--onnx {names.get('onnx', 'model.onnx')}", f"--labels {names.get('labels', 'labels.txt')}",
+    parts = [tool_name(), f"--onnx {names.get('onnx', 'model.onnx')}"] + ([f"--labels {names['labels']}"] if names.get('labels') else []) + [
              f"--name {fields['name']}", f"--index {fields['index']}"]
     if fields.get('target', 'pc') != 'pc': parts.append(f"--target {fields['target']}")
     if fields.get('quantize') == '0': parts.append('--no-quantize')
@@ -85,10 +85,16 @@ def run_job(job, fields, files):
                               int(cs.pkg.parse_cfg(files['cfg'].decode())['HEIGHT']))
         os.makedirs(OUT, exist_ok=True); out = os.path.join(OUT, fn)
         job['command'] = command_for(fields, job.get('names', {}))
+        from .ptexport import prepare, is_pt
+        if is_pt(files['onnx']): job['stage'] = '.pt를 ONNX로 내보내는 중 / exporting .pt'
+        files['onnx'], files['labels'], prep = prepare(files['onnx'], files.get('labels'), files['cfg'].decode())
         manifest = cs.compile_request(fields, files, out, LICENSE, job, progress)
         job.update(status='done', file=out, size=os.path.getsize(out), manifest=manifest,
                    verdict=manifest['compile'].get('verdict'), warnings=manifest['compile'].get('warnings', []),
                    report=manifest['compile'].get('report'), stage='완료 / done')
+        notes = ([prep['warning']] if prep['warning'] else []) + (['클래스 이름은 모델에서 읽었습니다: ' + ', '.join(prep['names'][:6])] if prep['labels_from'] == 'model' else [])
+        job['warnings'] = notes[:1] + list(job['warnings']) if prep['warning'] else list(job['warnings'])
+        job['labels_from'] = prep['labels_from']; job['class_names'] = prep['names'][:20]
     except cs.CompileError as e:
         job.update(status='failed', error=e.body, stage='실패 / failed')
     except Exception as e:  # noqa
@@ -142,7 +148,7 @@ class H(BaseHTTPRequestHandler):
             import tempfile
             f = fields = j.get('request', {}); n = j.get('names', {})
             with tempfile.NamedTemporaryFile('r', suffix='.ini', delete=False) as tf:
-                write_response(tf.name, {'onnx': n.get('onnx', 'model.onnx'), 'labels': n.get('labels', 'labels.txt'), 'cfg': n.get('cfg'), 'name': f.get('name'), 'index': f.get('index'),
+                write_response(tf.name, {'onnx': n.get('onnx', 'model.onnx'), 'labels': n.get('labels'), 'cfg': n.get('cfg'), 'name': f.get('name'), 'index': f.get('index'),
                                          'target': f.get('target', 'pc'), 'quantize': f.get('quantize', '1'), 'calib': cs.CALIB, 'eval': cs.EVAL_IMAGES, 'out': OUT})
                 data = open(tf.name, 'rb').read(); os.unlink(tf.name)
             self.send_response(200); self.send_header('Content-Type', 'text/plain; charset=utf-8'); self.send_header('Content-Disposition', f'attachment; filename="wisecon-{jid}.ini"')

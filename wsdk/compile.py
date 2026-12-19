@@ -110,10 +110,16 @@ def interactive(a):
     except Exception: pass
 
     section(1, 4, '모델')
-    a.onnx = ask('모델 파일 (.onnx)', a.onnx or last.get('onnx'), files=['*.onnx', '**/*.onnx', os.path.expanduser('~/Downloads/*.onnx')],
-                 validate=lambda v: None if os.path.isfile(v) and v.endswith('.onnx') else '파일이 없거나 .onnx가 아닙니다')
-    a.labels = ask('클래스 이름 파일 (labels.txt, 한 줄에 하나)', a.labels or last.get('labels'), files=['*.txt', '**/labels*.txt'],
-                   validate=lambda v: None if os.path.isfile(v) else '파일이 없습니다')
+    a.onnx = ask('모델 파일 (.onnx 또는 .pt)', a.onnx or last.get('onnx'), files=['*.onnx', '*.pt', '**/*.onnx', '**/*.pt', os.path.expanduser('~/Downloads/*.onnx'), os.path.expanduser('~/Downloads/*.pt')],
+                 validate=lambda v: None if os.path.isfile(v) and v.endswith(('.onnx', '.pt')) else '파일이 없거나 .onnx/.pt가 아닙니다')
+    from .ptexport import onnx_names
+    has_names = a.onnx.endswith('.pt') or bool(onnx_names(open(a.onnx, 'rb').read()))
+    if has_names:
+        a.labels = ask('클래스 이름 파일 (Enter = 모델에 들어 있는 이름 사용)', a.labels or (last.get('labels') if last.get('onnx') == a.onnx else None),
+                       validate=lambda v: None if not v or os.path.isfile(v) else '파일이 없습니다') or None
+    else:
+        a.labels = ask('클래스 이름 파일 (labels.txt, 한 줄에 하나)', a.labels or last.get('labels'), files=['*.txt', '**/labels*.txt'],
+                       validate=lambda v: None if os.path.isfile(v) else '파일이 없습니다')
     a.name = ask('이름 (영문·숫자)', a.name or last.get('name') or os.path.splitext(os.path.basename(a.onnx))[0].title().replace('_', '')[:12],
                  validate=lambda v: None if v.isalnum() and len(v) <= 32 else '영문·숫자만, 32자 이내')
     a.index = int(ask('슬롯 번호 (0-999, 같은 번호면 교체)', a.index if a.index is not None else last.get('index', 10), validate=lambda v: None if str(v).isdigit() and int(v) <= 999 else '0~999'))
@@ -172,7 +178,7 @@ def interactive(a):
 
 def command_line(a):
     from .support import tool_name
-    parts = [tool_name(), f'--onnx {short(a.onnx)}', f'--labels {short(a.labels)}', f'--name {a.name}', f'--index {a.index}']
+    parts = [tool_name(), f'--onnx {short(a.onnx)}'] + ([f'--labels {short(a.labels)}'] if a.labels else []) + [f'--name {a.name}', f'--index {a.index}']
     if a.target != 'pc': parts.append(f'--target {a.target}')
     if a.no_quantize: parts.append('--no-quantize')
     if a.calib: parts.append(f'--calib {short(a.calib)}')
@@ -327,7 +333,7 @@ def deliver(a, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--onnx'); ap.add_argument('--labels'); ap.add_argument('--cfg', default=DEFAULT_CFG)
+    ap.add_argument('--onnx', '--model', dest='onnx', help='.onnx, or an Ultralytics .pt'); ap.add_argument('--labels', help='optional when the model carries its class names'); ap.add_argument('--cfg', default=DEFAULT_CFG)
     ap.add_argument('--name'); ap.add_argument('--index', type=int); ap.add_argument('--version', type=int, default=1); ap.add_argument('--target', default='pc')
     ap.add_argument('--no-quantize', action='store_true'); ap.add_argument('--no-eval', action='store_true')
     ap.add_argument('--calib', default=os.environ.get('WSDK_CALIB')); ap.add_argument('--eval', default=os.environ.get('WSDK_EVAL'))
@@ -350,13 +356,13 @@ def main():
         from .support import read_response
         for k, v in read_response(a.response_file).items():
             if getattr(a, k, None) in (None, False, DEFAULT_CFG, 'pc') and v not in (None, ''): setattr(a, k, v)
-    if a.interactive or not (a.onnx and a.labels and a.name and a.index is not None):
+    if a.interactive or not (a.onnx and a.name and a.index is not None):
         if not sys.stdin.isatty() and not a.interactive:
-            ap.error('--onnx, --labels, --name, --index are required (or run in a terminal for prompts)')
+            ap.error('--onnx, --name, --index are required (or run in a terminal for prompts)')
         a = interactive(a)
     a.index = int(a.index)
     for what, f in (('모델 파일 (--onnx)', a.onnx), ('클래스 이름 파일 (--labels)', a.labels), ('설정 파일 (--cfg)', a.cfg)):
-        if not os.path.isfile(f):
+        if f and not os.path.isfile(f):
             box('실패: 파일이 없음 / file not found', [f'이유  {what}: {f}', f'조치  경로를 확인하세요. 지금 폴더는 {short(os.getcwd())}'], BAD); sys.exit(2)
     for what, d in (('보정 이미지 폴더 (--calib)', a.calib), ('판정 이미지 폴더 (--eval)', a.eval)):
         if d and not os.path.isdir(d):
@@ -366,12 +372,24 @@ def main():
         a.eval = a.calib; a._eval_from_calib = True     # a verdict always: judge on 20 of the calibration images
     save_last(a)
     if a.print_command: print(command_line(a)); return
-    nl = len([l for l in open(a.labels, encoding='utf-8', errors='replace').read().splitlines() if l.strip()])
+    from . import compile_server as _cs
+    from .ptexport import prepare, is_pt
+    model_bytes = open(a.onnx, 'rb').read(); cfg_bytes = open(a.cfg, 'rb').read()
+    st = Step(None, None, '.pt → ONNX') if is_pt(model_bytes) else None
+    try:
+        model_bytes, labels_bytes, prep = prepare(model_bytes, open(a.labels, 'rb').read() if a.labels else None, cfg_bytes.decode())
+    except _cs.CompileError as e:
+        if st: st.done(BAD(e.body['what']), ok=False)
+        box('실패: ' + e.body['what'], ['이유  ' + e.body['why'], '조치  ' + e.body['fix']], BAD); sys.exit(2)
+    if st: st.done(f"Ultralytics {prep.get('ultralytics')}로 내보냄")
+    nl = len(prep['names'])
+    if prep['labels_from'] == 'model': print(DIM('  클래스 이름    모델에서 읽음: ') + ', '.join(prep['names'][:6]) + (' …' if nl > 6 else ''))
+    if prep['warning']: print(WARN('  주의  ') + prep['warning'])
     print(DIM('요약  ') + f"{os.path.basename(a.onnx)} ({nl} 클래스) → {a.name}, 슬롯 {a.index} · {a.target} · "
           + ('FP32' if a.no_quantize else 'INT8' + (f" (보정 {len(os.listdir(a.calib))}장" + (', 판정 20장' if getattr(a, '_eval_from_calib', False) else '') + ')' if a.calib else ''))
           + (' · 판정 ' + short(a.eval) if a.eval and not getattr(a, '_eval_from_calib', False) else '')
           + (f' → {a.install}' if a.install else '') + (f' → 카드 {a.sd}' if a.sd else ''))
-    files = {'onnx': open(a.onnx, 'rb').read(), 'cfg': open(a.cfg, 'rb').read(), 'labels': open(a.labels, 'rb').read()}
+    files = {'onnx': model_bytes, 'cfg': cfg_bytes, 'labels': labels_bytes}
     fields = {'name': a.name, 'index': str(a.index), 'version': str(a.version), 'target': a.target, 'quantize': '0' if a.no_quantize else '1', 'eval': '0' if a.no_eval else '1'}
     t0 = time.time()
     path, man, record = compile_remote(a, fields, files) if a.server else compile_local(a, fields, files)

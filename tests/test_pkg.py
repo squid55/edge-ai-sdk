@@ -92,4 +92,27 @@ with tempfile.TemporaryDirectory() as td:
         ToolchainOnnx(calib_dir=td).compile_onnx(f'{td}/bad.onnx', cfg, td, quantize=True); check(False, 'garbage onnx rejected')
     except Exception:
         check(True, 'garbage onnx rejected')
+
+# the model the customer has: names from the model, labels.txt optional, .pt never reaches the ONNX-only service
+from wsdk import ptexport
+from wsdk.compile_server import CompileError, preflight
+def _tiny(names=None):
+    g = helper.make_graph([helper.make_node('Identity', ['images'], ['out'])], 'g',
+                          [helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 32, 64])],
+                          [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 3, 32, 64])])
+    m = helper.make_model(g, opset_imports=[helper.make_opsetid('', 13)])
+    if names: p = m.metadata_props.add(); p.key = 'names'; p.value = str(dict(enumerate(names)))
+    return m.SerializeToString()
+_, lb, info = ptexport.prepare(_tiny(['Hardhat', 'NO-Hardhat']), None, 'WIDTH=64\nHEIGHT=32\n')
+check(lb == b'Hardhat\nNO-Hardhat\n' and info['labels_from'] == 'model', 'labels taken from the model when labels.txt is not given')
+_, _, info = ptexport.prepare(_tiny(['Hardhat', 'NO-Hardhat']), b'NO-Hardhat\nHardhat\n', 'WIDTH=64\nHEIGHT=32\n')
+check(info['warning'] and info['labels_from'] == 'file', 'labels.txt in a different order than the model is warned about')
+try: ptexport.prepare(_tiny(), None, 'WIDTH=64\nHEIGHT=32\n'); check(False, 'no names anywhere is refused')
+except CompileError as e: check('no class names' in e.body['what'], 'no names anywhere is refused')
+_fp = ptexport.find_python; ptexport.find_python = lambda: None
+try: ptexport.prepare(b'PK\x03\x04x', None, 'WIDTH=64\nHEIGHT=32\n'); check(False, '.pt without Ultralytics explains itself')
+except CompileError as e: check('Ultralytics not found' in e.body['what'] and 'yolo export' in e.body['fix'], '.pt without Ultralytics explains itself')
+ptexport.find_python = _fp
+try: preflight(b'PK\x03\x04x', cfg, 'pc'); check(False, 'service refuses .pt')
+except CompileError as e: check('.pt' in e.body['what'], 'service refuses .pt')
 print(f'{n} checks passed')

@@ -3,11 +3,11 @@
 Find the message you got. Every failure in the tool has the same shape: a title, `이유` (why), `조치` (what to do) and `기록` (the job record to send if you need help).
 
 ```
-┌ 실패: <title> ─────────
+┌ 실패: <title> ───────────────────
 │ 이유  <why>
 │ 조치  <what to do>
 │ 기록  ~/.wisecon/jobs/<id>.json
-└────────────────────────
+└──────────────────────────────────
 ```
 
 ## Before the build starts

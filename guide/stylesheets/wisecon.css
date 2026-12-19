@@ -6,3 +6,6 @@
 }
 [data-md-color-scheme="default"] { --md-typeset-a-color: #004097; }
 [data-md-color-scheme="slate"] { --md-typeset-a-color: #7ea6e6; }
+.md-typeset pre code .cell1, .md-typeset pre code .cell2 { display: inline-block; text-align: center; white-space: nowrap; }
+.md-typeset pre code .cell1 { width: 1ch; }
+.md-typeset pre code .cell2 { width: 2ch; }

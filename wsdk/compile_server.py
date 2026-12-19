@@ -68,6 +68,9 @@ class CompileError(Exception):
 def preflight(onnx_bytes, cfg, target, labels=None):
     """Seconds, before the queue: opset, inputs, static shape, HxW vs cfg. Returns facts for the job page."""
     import onnx
+    if onnx_bytes[:2] == b'PK' or onnx_bytes[:1] == b'\x80':
+        raise CompileError('PyTorch(.pt) 파일입니다 / this is a .pt file', '여기는 ONNX만 받습니다 (.pt는 열 때 코드가 실행되는 형식)',
+                           'PC의 wisecon make 또는 wisecon imager에 .pt를 그대로 주면 자동으로 내보냅니다. 직접: yolo export model=best.pt format=onnx imgsz=384,640 opset=13')
     try:
         m = onnx.load_from_string(onnx_bytes)
     except Exception as e:  # noqa

@@ -42,8 +42,8 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
 
 <article class="step"><span class="n">1</span><div>
  <h3>모델</h3>
- <label>모델 파일 (.onnx)<input type="file" id="onnx" accept=".onnx"></label>
- <label>클래스 이름 (labels.txt, 한 줄에 하나 · 학습 data.yaml의 names 순서)<input type="file" id="labels" accept=".txt"></label>
+ <label>모델 파일 (.onnx 또는 Ultralytics .pt)<input type="file" id="onnx" accept=".onnx,.pt"></label>
+ <label>클래스 이름 (labels.txt · 비워 두면 모델에 들어 있는 이름을 씁니다)<input type="file" id="labels" accept=".txt"></label>
  <div class="grid2">
   <label>이름 (영문·숫자)<input id="name" placeholder="예: Helmet" maxlength="32"></label>
   <label>슬롯 번호 (0–999)<input id="index" type="number" min="0" max="999" value="10"></label>
@@ -108,10 +108,10 @@ async function uploadLicense(){const f=$('#licfile').files[0];if(!f)return;const
 function tgtNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const t=INFO&&INFO.targets.find(x=>x.target===$('#target').value);$('#tgtnote').textContent=(c&&c.target!==$('#target').value)?'⚠ 고른 카메라('+c.target+')와 다릅니다 — 카메라가 설치를 거부합니다':(t?t.note:'');}
 function toggle(id){const e=$('#'+id);e.style.display=e.style.display==='none'?'block':'none';}
 function say(el,txt,cls){const e=$(el);e.className='msg '+(cls||'');e.textContent=txt;}
-async function make(){const f=$('#onnx').files[0],l=$('#labels').files[0];if(!f){say('#msg','모델 파일(.onnx)을 고르세요.','bad');return;}if(!l){say('#msg','클래스 이름 파일(labels.txt)을 고르세요.','bad');return;}
+async function make(){const f=$('#onnx').files[0],l=$('#labels').files[0];if(!f){say('#msg','모델 파일(.onnx 또는 .pt)을 고르세요.','bad');return;}
  const name=$('#name').value.trim();if(!/^[A-Za-z0-9]{1,32}$/.test(name)){say('#msg','이름은 영문·숫자만, 32자 이내.','bad');return;}
  localStorage.setItem('imager',JSON.stringify({name,index:$('#index').value,target:$('#target').value,cam:$('#camurl').value}));
- const fd=new FormData();fd.append('onnx',f);fd.append('labels',l);if($('#cfg').files[0])fd.append('cfg',$('#cfg').files[0]);fd.append('onnx_name',f.name);fd.append('labels_name',l.name);if($('#cfg').files[0])fd.append('cfg_name',$('#cfg').files[0].name);fd.append('name',name);fd.append('index',$('#index').value);fd.append('target',$('#target').value);fd.append('quantize',$('#noq').checked?'0':'1');
+ const fd=new FormData();fd.append('onnx',f);if(l)fd.append('labels',l);if($('#cfg').files[0])fd.append('cfg',$('#cfg').files[0]);fd.append('onnx_name',f.name);if(l)fd.append('labels_name',l.name);if($('#cfg').files[0])fd.append('cfg_name',$('#cfg').files[0].name);fd.append('name',name);fd.append('index',$('#index').value);fd.append('target',$('#target').value);fd.append('quantize',$('#noq').checked?'0':'1');
  $('#make').disabled=true;$('#result').style.display='none';$('#prog').style.display='block';$('#steps').style.display='none';$('#steps').innerHTML='';say('#msg','');$('#stage').textContent='업로드 중…';
  const r=await fetch('/api/make',{method:'POST',body:fd});const j=await r.json();if(j.error){fail(j.error);return;}JOB=j.job;poll();}
 function steps(j){if(!j.steps)return;$('#steps').style.display='block';$('#steps').innerHTML=j.steps.map(s=>`<li class="${s.status}"><span class="m">${{ok:'✓',bad:'✕',run:'',wait:'·'}[s.status]}</span><span>${s.name}<span class="d">${s.detail||''}</span></span><span class="s">${s.seconds!=null?s.seconds+'s':''}</span></li>`).join('');}

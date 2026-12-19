@@ -21,7 +21,7 @@ jobs:
       - name: export yolov8n and run the whole customer flow
         run: |
           python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=(384,640), opset=13, simplify=True)"
-          PY=python ONNX=$PWD/yolov8n.onnx bash tests/smoke.sh
+          PY=python ONNX=$PWD/yolov8n.onnx PT=$PWD/yolov8n.pt bash tests/smoke.sh
       - name: terminal tool compiles locally (no service) and the imager page works end to end
         run: |
           pip install websocket-client

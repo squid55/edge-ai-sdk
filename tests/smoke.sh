@@ -56,7 +56,7 @@ echo "4d. terminal tool: local compile, response .ini export + replay, support b
 "$PY" -m wsdk.compile --onnx $ONNX --labels examples/coco_labels.txt --name Cli --index 41 --calib data/calib --eval data/eval --out $T/cli --install http://localhost:$SP --export-response-file $T/cli/run.ini --export-logs $T/cli > $T/cli.log 2>&1 || { cat $T/cli.log; exit 1; }
 grep -q "카메라가 처리 중" $T/cli.log && echo "   installed and verified on the camera" || { echo "   FAIL verify"; cat $T/cli.log; exit 1; }
 grep -q "^\[model\]" $T/cli/run.ini && grep -q "name = Cli" $T/cli/run.ini && echo "   response file written" || { echo "   FAIL ini"; exit 1; }
-ls $T/cli/support-*.zip >/dev/null && unzip -l $T/cli/support-*.zip | grep -q environment.json && echo "   support bundle written" || { echo "   FAIL bundle"; exit 1; }
+ls $T/cli/support-*.zip >/dev/null && LIST=$(unzip -l $T/cli/support-*.zip) && echo "$LIST" | grep -q environment.json && echo "   support bundle written" || { echo "   FAIL bundle"; exit 1; }
 "$PY" -m wsdk.compile --response-file $T/cli/run.ini --print-command | grep -q -- "--name Cli --index 41" && echo "   .ini replays" || { echo "   FAIL replay"; exit 1; }
 "$PY" -m wsdk.compile --list-cameras | grep -q ":$SP " && echo "   --list-cameras" || { echo "   FAIL list"; exit 1; }
 
@@ -64,6 +64,12 @@ echo "4e. licence: signed by --license installs on the camera that requires a si
 printf 'demo s-demo-secret-change-me\n' > $T/lic.txt
 "$PY" -m wsdk.compile --onnx $ONNX --labels examples/coco_labels.txt --name Lic --index 42 --no-quantize --no-eval --out $T/lic --license $T/lic.txt --install http://localhost:$DP > $T/lic.log 2>&1 && grep -q "카메라가 처리 중" $T/lic.log && echo "   signed package accepted by the licensed camera" || { echo "   FAIL signed"; cat $T/lic.log; exit 1; }
 WSDK_LICENSE=/nonexistent "$PY" -m wsdk.compile --onnx $ONNX --labels examples/coco_labels.txt --name Unl --index 43 --no-quantize --no-eval --out $T/unl --install http://localhost:$DP > $T/unl.log 2>&1 || true; grep -q "서명된 패키지만" $T/unl.log && echo "   unsigned refused with licence hint" || { echo "   FAIL unsigned"; cat $T/unl.log; exit 1; }
+
+PT=${PT:-$HOME/novatek-npu/models/yolov8n.pt}
+if [ -f "$PT" ] && "$PY" -c "import ultralytics" 2>/dev/null; then
+echo "4f. .pt given directly, no labels.txt: exported on this PC, class names read from the model"
+"$PY" -m wsdk.compile --model $PT --name FromPt --index 45 --no-quantize --no-eval --out $T/pt > $T/pt.log 2>&1 && grep -q "모델에서 읽음: person" $T/pt.log && tar xzOf $T/pt/045_FromPt_1_640x384.wpk labels.txt | sed -n 3p | grep -qx car && echo "   ok" || { echo "   FAIL"; cat $T/pt.log; exit 1; }
+else echo "4f. skipped (no .pt or no ultralytics)"; fi
 
 echo "5. C daemon (mock backend) runs the same package dir"
 make -s -C camera >/dev/null
