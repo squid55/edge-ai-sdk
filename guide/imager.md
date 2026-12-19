@@ -10,7 +10,7 @@ Your browser opens `http://127.0.0.1:8095`.
 
 ## The three steps on the page
 
-1. **Model.** Choose the `.onnx` file and `labels.txt`, type a name and a slot number.
+1. **Model.** Choose the model file, `.pt` or `.onnx`, type a name and a slot number. `labels.txt` is optional: left empty, the names stored in the model are used.
 2. **Camera.** The page lists cameras it found. Picking one sets the target for you. Below it is the licence status and a button to choose a licence file.
 3. **Make.** Press the button.
 
@@ -21,7 +21,7 @@ A checklist ticks through the four stages. When it finishes you get a card with 
 | Question | Answer |
 |---|---|
 | Where is the file? | In `~/WiseconEdgeAI`, or the folder given with `--out`. |
-| Where do site photos go? | The folder is given when starting: `--calib DIR`. The page shows how many it found. Without it the build is FP32. |
+| Where do site photos go? | The folder is given when starting: `--calib DIR`. The page shows how many it found. Without it the build is FP32. The verdict uses 20 of them unless you also give `--eval DIR`. |
 | Can a colleague open the page from another PC? | No. It listens on this PC only, on purpose. |
 | The browser did not open | Open `http://127.0.0.1:8095` yourself, or start with `--no-browser` on a machine without a desktop. |
 | `Address already in use` | Another imager is running. Close it, or use `--port 8096`. |

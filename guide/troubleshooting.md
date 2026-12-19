@@ -33,15 +33,37 @@ Another command, alias or shell function named `wisecon` exists on your machine.
 
 The path is wrong relative to the folder you are in, which the message prints. `cd` to the model's folder or give the full path. The same message appears for `--labels` and `--cfg`, and `폴더가 없음 / folder not found` for `--calib` and `--eval`.
 
-### `--onnx, --labels, --name, --index are required`
+### `--onnx, --name, --index are required`
 
-You ran `wisecon make` where it cannot ask questions (a script, a pipe, CI). Pass the four flags.
+You ran `wisecon make` where it cannot ask questions (a script, a pipe, CI). Pass the three flags.
+
+## Before stage 1, a `.pt` file
+
+### `.pt를 변환할 도구가 없음 / Ultralytics not found`
+
+A `.pt` file is exported with Ultralytics, and the tool found no Python on this PC that has it. Run `wisecon make` in the terminal where you train (same virtual environment or conda environment), or `pip install ultralytics`, or name the Python: `WSDK_PT_PYTHON=/path/to/python wisecon make ...`
+
+### `.pt를 열지 못함 / cannot load .pt`
+
+The file is not an Ultralytics model, or it is damaged. The `이유` line carries the loader's message. For a model from another framework, export it to ONNX yourself and give that.
+
+### `검출 모델이 아님 / not a detection model`
+
+The `.pt` is a segmentation, pose or classification model. This version takes detection models only.
+
+### `클래스 이름이 없음 / no class names`
+
+The model has no class names inside and no `labels.txt` was given. Write one: [Class names](prepare-model.md#class-names).
+
+### `주의 labels.txt(…)가 모델에 들어 있는 이름(…)과 다릅니다`
+
+Your `labels.txt` and the names stored in the model disagree. If you did not mean to rename the classes, leave `--labels` out.
 
 ## Stage 1, the model is refused
 
 ### `ONNX 파일을 읽지 못함 / cannot parse ONNX`
 
-The file is not a valid ONNX model. Usual causes: it is the `.pt` file renamed, the download was cut short, or it is a Git LFS pointer of a few hundred bytes. Check the size with `ls -la`, then export again. See [Preparing Your Model](prepare-model.md).
+The file is not a valid ONNX model. Usual causes: it is some other file renamed to `.onnx`, the download was cut short, or it is a Git LFS pointer of a few hundred bytes. Check the size with `ls -la`, then export again. See [Preparing Your Model](prepare-model.md).
 
 ### `입력 크기가 동적 / dynamic input size`
 

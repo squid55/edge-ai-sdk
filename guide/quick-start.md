@@ -12,7 +12,7 @@ wisecon --version
 ```
 
 ```
-wisecon 0.5.6
+wisecon 0.5.7
 ```
 
 Other ways to install are on the [Download](download.md) page.
@@ -42,7 +42,7 @@ The columns are address, host name, version, target, models installed, models ru
 
 ## 4. Build and send
 
-You need two files: the model as `.onnx` and `labels.txt`. If you only have a `.pt` file, do [Preparing Your Model](prepare-model.md) first.
+You need your model file: the `.pt` from training, or an `.onnx`. Details are in [Preparing Your Model](prepare-model.md).
 
 ```bash
 wisecon make

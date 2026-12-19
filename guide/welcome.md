@@ -5,7 +5,7 @@ This Developer Guide applies to the Wisecon Edge AI SDK version **0.5**, a worki
 The SDK takes a detection model you trained on your own data and turns it into one package file that a Wisecon camera installs and runs. You do this on your own PC with one command. The model is not uploaded anywhere.
 
 ```
-your model (ONNX) + class names + site photos
+your model (.pt or ONNX) + site photos
         │  wisecon make
         ▼
 010_Helmet_1_640x384.wpk  +  a verdict: PASS, WARN or FAIL

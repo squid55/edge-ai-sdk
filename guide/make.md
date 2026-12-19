@@ -7,16 +7,16 @@ Press Enter to take the value in brackets. Your answers are remembered for next 
 ## 1/4 Model
 
 ```
-? 모델 파일 (.onnx) [~/hardhat/hardhat.onnx]:
+? 모델 파일 (.onnx 또는 .pt) [~/hardhat/best.pt]:
 ```
 
-The path to your `.onnx` file. If the tool found `.onnx` files in the current folder it lists them with numbers; type a number or a path.
+The path to your model, `.pt` or `.onnx`. If the tool found model files in the current folder it lists them with numbers; type a number or a path.
 
 ```
-? 클래스 이름 파일 (labels.txt, 한 줄에 하나) [~/hardhat/labels.txt]:
+? 클래스 이름 파일 (Enter = 모델에 들어 있는 이름 사용):
 ```
 
-The path to `labels.txt`.
+Press Enter. The names stored in the model are used. Give a `labels.txt` only to override them. If the model has no names in it, this question asks for the file and Enter is not accepted. See [Class names](prepare-model.md#class-names).
 
 ```
 ? 이름 (영문·숫자) [HardHat]:
@@ -111,5 +111,6 @@ Copy it into a script. Continue with [Reading the Result](result.md).
 |---|---|
 | Step 2 takes 20 to 30 seconds | It runs every calibration image through the model. Normal. |
 | The questions come back with last time's answers | Answers are stored in `~/.wisecon/last.json`. Type a new value to change one. |
-| `wisecon make` in a script fails with `--onnx, --labels, --name, --index are required` | Without a terminal there is nobody to ask. Pass the four flags. |
+| `wisecon make` in a script fails with `--onnx, --name, --index are required` | Without a terminal there is nobody to ask. Pass the three flags. |
+| A line `.pt → ONNX` appears before stage 1 | You gave a `.pt` file. It is exported first, which takes a few seconds. |
 | The speed shown barely changes between FP32 and INT8 | The time is measured on your PC, where INT8 is not faster. The gain is on the camera's AI processor. |

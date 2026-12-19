@@ -11,8 +11,8 @@ Turn a trained detection model into a package that runs on a Wisecon camera. One
 ## What you need
 
 - Python 3.9+ on Linux.
-- Your model as ONNX: static NCHW input, opset 11+. YOLOv8 raw-head export is the tested path.
-- `labels.txt`, one class per line, in training order.
+- Your detection model: an Ultralytics `.pt`, or ONNX (static NCHW input, opset 11+). YOLOv8 is the tested path.
+- Class names come from the model. `labels.txt` (one class per line, in training order) only if the model has none.
 - 50 to 200 photos from the site, for INT8. Without them the package is built in FP32.
 
 ## Install
@@ -34,7 +34,7 @@ wisecon cameras     # cameras on this network
 Without prompts:
 
 ```bash
-wisecon make --onnx best.onnx --labels labels.txt --name Helmet --index 10 --calib ./site-photos --install auto
+wisecon make --model best.pt --name Helmet --index 10 --calib ./site-photos --install auto
 ```
 
 The result is one file, `010_Helmet_1_640x384.wpk`, with a verdict:

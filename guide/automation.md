@@ -62,10 +62,10 @@ writes `support-<id>.zip` with the job record and tool versions, on success and 
 
 ## Without a terminal
 
-In CI there is nobody to answer questions, so `--onnx`, `--labels`, `--name` and `--index` are required. Without them:
+In CI there is nobody to answer questions, so `--onnx` (or `--model`), `--name` and `--index` are required. Without them:
 
 ```
-wisecon make: error: --onnx, --labels, --name, --index are required (or run in a terminal for prompts)
+wisecon make: error: --onnx, --name, --index are required (or run in a terminal for prompts)
 ```
 
 `--install auto` depends on discovery, which often does not cross CI networks. Give the camera address.

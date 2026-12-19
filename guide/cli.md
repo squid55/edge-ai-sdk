@@ -11,8 +11,8 @@ Build a package. With no arguments it asks; see [Terminal, wisecon make](make.md
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--onnx FILE` | The model | asked |
-| `--labels FILE` | Class names, one per line | asked |
+| `--onnx FILE`, `--model FILE` | The model: `.onnx`, or an Ultralytics `.pt` | asked |
+| `--labels FILE` | Class names, one per line | the names stored in the model |
 | `--name NAME` | Letters and digits, up to 32 | asked |
 | `--index N` | Slot on the camera, 0 to 999 | asked |
 | `--version N` | Version number in the file name | 1 |
@@ -78,5 +78,6 @@ Opens this guide in a browser and prints its address.
 | `WSDK_LICENSE` | `--license` |
 | `WSDK_CALIB`, `WSDK_EVAL` | `--calib`, `--eval` |
 | `WSDK_SERVER`, `WSDK_API_KEY` | `--server`, `--key` |
+| `WSDK_PT_PYTHON` | The Python used to export a `.pt` (one that has Ultralytics) |
 | `WSDK_JOBS_DIR` | Where job records go, default `~/.wisecon/jobs` |
 | `NO_COLOR` | Turn off colours |

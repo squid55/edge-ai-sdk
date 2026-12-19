@@ -1,5 +1,8 @@
 # FAQ
 
+**Do I have to convert my `.pt` file first?**
+No. Give it to `wisecon make` or the Imager. It is exported on your PC.
+
 **Does my model get uploaded anywhere?**
 No. `wisecon make` and `wisecon imager` do all the work on your PC. Only if you choose the hosted service with `--server` does the model leave the machine.
 
@@ -7,7 +10,7 @@ No. `wisecon make` and `wisecon imager` do all the work on your PC. Only if you 
 Not for the SDK. Site photos and verification images are plain images. You need annotations only to train the model in the first place.
 
 **Which models work?**
-Detection models with the YOLOv8 output layout: YOLOv8, YOLO11, YOLOv5u. Classification, segmentation and pose models are not supported in this version.
+Detection models with the YOLOv8 output layout: YOLOv8, YOLO11, YOLOv5u, as `.pt` or `.onnx`. Classification, segmentation and pose models are not supported in this version.
 
 **The verdict is PASS but detection is poor. Why?**
 The verdict compares the converted model with your original. It measures what conversion lost, not how good the original is. Test the original on your scene.

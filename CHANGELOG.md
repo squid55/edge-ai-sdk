@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.7 — 2026-12-20 (.pt 직접 받기)
+- `wisecon make`와 Imager가 Ultralytics `.pt`를 그대로 받음: 이 PC에서 ONNX로 내보낸 뒤 같은 4단계 (`--model`은 `--onnx`의 다른 이름)
+- 클래스 이름은 모델에서 읽음 → `labels.txt`는 선택. 준 `labels.txt`가 모델 속 이름과 순서가 다르면 경고
+- 내보내기는 Ultralytics가 있는 파이썬(학습 환경)을 찾아 별도 프로세스로 실행, `WSDK_PT_PYTHON`으로 지정 가능. 없으면 이유·조치 안내
+- 호스팅 서비스는 `.pt`를 받지 않고 이유를 알려 줌
+- 가이드: 터미널 예시의 열·상자 정렬(한글·상자 문자를 고정 칸으로)
+- 단위 20, smoke 4f
+
 ## 0.5.6 — 2026-12-20 (개발자 사이트·설치 스크립트)
 - 개발자 사이트(홈, Download, Developer Guide 14쪽, Reference): `guide/` → GitHub Pages
 - 한 줄 설치 `curl -fsSL …/install.sh | sh`: 릴리스의 단일 실행 파일을 받아 SHA-256 확인 뒤 `~/.local/bin/wisecon`에 설치

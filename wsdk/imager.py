@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import compile_server as cs, toolchains, pkg, __version__
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, 'web')
-OUT = os.path.expanduser('~/WiseconEdgeAI'); LICENSE = None
+OUT = os.path.expanduser('~/WiseconEdgeAI'); LICENSE = None; EVAL_ARG = None
 JOBS = {}; LOCK = threading.Lock()
 
 
@@ -54,7 +54,7 @@ def command_for(fields, names):
     if fields.get('quantize') == '0': parts.append('--no-quantize')
     if names.get('cfg'): parts.append(f"--cfg {names['cfg']}")
     if cs.CALIB: parts.append(f'--calib {cs.CALIB}')
-    if cs.EVAL_IMAGES: parts.append(f'--eval {cs.EVAL_IMAGES}')
+    if EVAL_ARG: parts.append(f'--eval {EVAL_ARG}')
     return ' '.join(parts)
 
 
@@ -149,7 +149,7 @@ class H(BaseHTTPRequestHandler):
             f = fields = j.get('request', {}); n = j.get('names', {})
             with tempfile.NamedTemporaryFile('r', suffix='.ini', delete=False) as tf:
                 write_response(tf.name, {'onnx': n.get('onnx', 'model.onnx'), 'labels': n.get('labels'), 'cfg': n.get('cfg'), 'name': f.get('name'), 'index': f.get('index'),
-                                         'target': f.get('target', 'pc'), 'quantize': f.get('quantize', '1'), 'calib': cs.CALIB, 'eval': cs.EVAL_IMAGES, 'out': OUT})
+                                         'target': f.get('target', 'pc'), 'quantize': f.get('quantize', '1'), 'calib': cs.CALIB, 'eval': EVAL_ARG, 'out': OUT})
                 data = open(tf.name, 'rb').read(); os.unlink(tf.name)
             self.send_response(200); self.send_header('Content-Type', 'text/plain; charset=utf-8'); self.send_header('Content-Disposition', f'attachment; filename="wisecon-{jid}.ini"')
             self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data); return
@@ -234,7 +234,7 @@ class H(BaseHTTPRequestHandler):
 
 
 def main():
-    global OUT, LICENSE
+    global OUT, LICENSE, EVAL_ARG
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--port', type=int, default=8095); ap.add_argument('--out', default=OUT)
     ap.add_argument('--calib', default=os.environ.get('WSDK_CALIB'), help='folder of .jpg for INT8 calibration (field photos)')
@@ -242,7 +242,9 @@ def main():
     ap.add_argument('--license', default=os.environ.get('WSDK_LICENSE'), help='file with "<customer_id> <sign_key>"')
     ap.add_argument('--no-browser', action='store_true')
     a = ap.parse_args()
-    OUT = os.path.abspath(os.path.expanduser(a.out)); cs.CALIB = a.calib; cs.EVAL_IMAGES = a.eval
+    OUT = os.path.abspath(os.path.expanduser(a.out)); cs.CALIB = a.calib; EVAL_ARG = a.eval
+    cs.EVAL_IMAGES = a.eval or a.calib      # a verdict always: without --eval, judge on 20 of the calibration images
+    if not a.eval: cs.EVAL_LIMIT = 20
     from .support import load_license
     LICENSE = load_license(a.license)
     os.makedirs(cs.JOBS_DIR, exist_ok=True)

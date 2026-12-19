@@ -4,8 +4,9 @@ Words this guide and the tool use, in the order you meet them.
 
 | Term | Meaning |
 |---|---|
-| **ONNX** | A file format for trained models. Every training framework can export to it. The SDK starts from an `.onnx` file. |
-| **labels.txt** | The class names, one per line, in the same order used for training. Line 1 is class 0. |
+| **`.pt`** | The model file Ultralytics training produces (`best.pt`). The SDK takes it directly. |
+| **ONNX** | A file format for trained models. Every training framework can export to it. The SDK converts a `.pt` to ONNX for you, or takes an `.onnx` file. |
+| **labels.txt** | The class names, one per line, in the same order used for training. Line 1 is class 0. Optional: the names are normally read from the model. |
 | **Package, `.wpk`** | The one file the SDK produces and the camera installs. |
 | **Slot, `--index`** | A numbered place on the camera, 0 to 999. A camera can hold several models, one per slot. Sending a package to an occupied slot replaces what was there. |
 | **Name** | A short label for the model, letters and digits only. It becomes part of the file name. |
