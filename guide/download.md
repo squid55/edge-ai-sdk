@@ -9,7 +9,7 @@ curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh
 This downloads one program, checks it against its published checksum, and puts it at `~/.local/bin/wisecon`. Nothing else is installed and no administrator rights are needed.
 
 ```
-Downloading wisecon-linux-x86_64 (about 300 MB) ...
+Downloading wisecon-linux-x86_64 (about 120 MB) ...
 Installed wisecon 0.5.6  ->  /home/you/.local/bin/wisecon
 
 Next:
@@ -28,7 +28,7 @@ Then continue with the [Quick Start](quick-start.md).
 | | |
 |---|---|
 | System | 64-bit Linux, x86_64, Ubuntu 22.04 or newer (glibc 2.35+) |
-| Disk | About 350 MB |
+| Disk | About 150 MB |
 | Network | Only for the download. Building packages works offline |
 | Camera | Not needed to start. See [Working Without a Camera](simulator.md) |
 

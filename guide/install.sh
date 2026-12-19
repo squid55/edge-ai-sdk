@@ -35,7 +35,7 @@ Install from source instead:  $guide""download/#from-source"
     command -v sha256sum >/dev/null 2>&1 || die "sha256sum is needed"
 
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-    say "Downloading $asset (about 300 MB) ..."
+    say "Downloading $asset (about 120 MB) ..."
     get "$base/$asset" "$tmp/$asset" || die "download failed: $base/$asset"
     get "$base/$asset.sha256" "$tmp/$asset.sha256" 2>/dev/null || die "download failed: $base/$asset.sha256"
     (cd "$tmp" && sha256sum -c "$asset.sha256" >/dev/null 2>&1) || die "checksum does not match; the download is damaged. Run the command again."
