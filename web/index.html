@@ -414,7 +414,8 @@ async function wzRender(){const s=W.step;$('#wz-title').textContent=t('wz.t'+s);
    try{await post('/api/feedback',{comment:`onboarding: time_to_first_detection_s=${W.firstTs??'none'}`,category:'onboarding',model:m.id,attach:{diag:false,snapshot:false,events:false}});}catch(e){}
    $('#wz-body').innerHTML=`<p class="state ok">● ${t('wz.done')}</p>`;wzFoot([[t('b.close'),'',wzClose]]);$('#wzimg')?.remove();};
   wzFoot([[t('b.back'),'secondary',()=>{W.step=4;wzRender();}],[t('wz.v.keep'),'secondary outline',()=>finish(false)],[t('wz.v.live'),'',()=>finish(true)]]);}}
-async function autoWizard(){await pull();if(H&&!H.setup_done&&!sessionStorage.getItem('wz-skip')){sessionStorage.setItem('wz-skip','1');wizard();}}
+// Wizard is opt-in for now (button on the Status tab). Auto-open on first run is deferred until the core screens are field-tested.
+async function autoWizard(){await pull();if(H&&!H.setup_done&&localStorage.getItem('wz-auto')==='1'&&!sessionStorage.getItem('wz-skip')){sessionStorage.setItem('wz-skip','1');wizard();}}
 
 // ---------- streams & timers
 const log=$('#log');let n=0;

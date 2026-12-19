@@ -22,6 +22,15 @@ jobs:
         run: |
           python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=(384,640), opset=13, simplify=True)"
           PY=python ONNX=$PWD/yolov8n.onnx bash tests/smoke.sh
+      - name: admin page functional checks (headless Chrome over DevTools)
+        run: |
+          pip install websocket-client
+          python -m wsdk.compile_server --port 8090 --calib data/calib --eval data/eval --keys data/keys.example.txt &
+          python -m wsdk.daemon --source data/eval --port 8080 --autostart --report-url http://localhost:8090 &
+          sleep 6
+          curl -sf -H "X-Api-Key: k-demo-0001" -F onnx=@yolov8n.onnx -F cfg=@examples/yolov8n_coco.cfg -F labels=@examples/coco_labels.txt \
+               -F name=CI -F index=90 -F quantize=0 localhost:8090/compile -o 090_CI_1_640x384.wpk
+          python tests/ui/cdp.py http://localhost:8080 090_CI_1_640x384.wpk
       - name: build compile-service image
         run: docker build -f deploy/Dockerfile.compile -t edge-ai-compile:${{ github.sha }} .
   release:
