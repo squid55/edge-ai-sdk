@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — 2026-12-19 (SDK Manager식 완성도 1/4: 카메라 자동 감지)
+- `wsdk/discover.py`: UDP 18080 브로드캐스트로 같은 네트워크의 카메라를 찾음(표준 라이브러리만). 데몬이 응답(`--no-discovery`로 끔), 한 카메라의 loopback/LAN 중복 응답은 LAN 주소로 합침
+- 터미널: "카메라로 보내서 실행"에서 찾은 카메라를 번호로 고름, `--install auto`
+- Imager: 보내기 상자에 카메라 목록 + 다시 찾기, 주소 직접 입력은 예비
+- smoke 4c(감지), imager.js 17
+
 ## 0.5.0 — 2026-12-19 (딸깍: 파일이 만들어졌습니다)
 - `python -m wsdk.compile`: 기본이 **PC 로컬 컴파일**(모델이 밖으로 안 나감). 인자 없이 실행하면 SDK Manager `--cli`처럼 차례로 묻고, 실행한 명령을 보여 주고(`~/.wisecon/last.json`, `--response-file`로 무인 재실행), 4단계 진행 표시와 결과 상자. `--install`/`--sd`로 바로 전달
 - `python -m wsdk.imager`: 라즈베리파이 Imager식 한 화면(모델 → 카메라 → 만들기 → "파일이 만들어졌습니다" → 폴더 열기/카메라로 보내기/카드에 복사). 로컬 서버 127.0.0.1, `--license`로 서명

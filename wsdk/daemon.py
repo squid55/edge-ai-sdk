@@ -29,7 +29,7 @@ from urllib.parse import urlparse, parse_qs
 import cv2
 import numpy as np
 
-from . import pkg, __version__
+from . import pkg, discover, __version__
 from .backends import open_backend
 from .postproc import Pre, load_decoder
 
@@ -717,6 +717,7 @@ def main():
     ap.add_argument('--backend', default='onnx'); ap.add_argument('--target', default='pc')
     ap.add_argument('--report-url', help='compile service base URL; feedback bundles are forwarded there')
     ap.add_argument('--feedback-dir', default=None)
+    ap.add_argument('--no-discovery', action='store_true', help='do not answer LAN discovery (UDP 18080)')
     ap.add_argument('--sd', help='memory-card folder to watch: every .wpk there is installed and started once, result written next to it')
     a = ap.parse_args()
     UPLOAD_DIR = os.path.join(a.install_dir, '_uploads'); os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -736,6 +737,9 @@ def main():
             except Exception as e:  # noqa
                 print('autostart', mid, 'failed:', e)
     ENGINE.start()
+    if not a.no_discovery:
+        discover.respond(lambda: {'host': platform.node(), 'http_port': a.port, 'version': __version__, 'target': a.target,
+                                  'running': sum(1 for m in ENGINE.models.values() if m.state == 'running'), 'models': len(ENGINE.models)})
     if a.sd:
         global SD
         SD = SdWatcher(ENGINE, a.sd); SD.start()

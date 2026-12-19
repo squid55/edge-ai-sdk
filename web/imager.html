@@ -71,10 +71,12 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
   <div class="next"><h4>다음</h4>
    <div class="row">
     <button class="secondary" onclick="openDir()">폴더 열기</button>
-    <button class="secondary" onclick="toggle('sendbox')">카메라로 보내기</button>
+    <button class="secondary" onclick="toggle('sendbox');loadCams()">카메라로 보내기</button>
     <button class="secondary" onclick="toggle('cardbox');loadCards()">카드에 복사</button>
    </div>
-   <div id="sendbox" style="display:none;margin-top:.8rem"><div class="row"><input id="camurl" placeholder="카메라 주소, 예: 192.168.10.105:8080" style="flex:1;min-width:240px"><button onclick="send()">보내기</button></div><div class="msg" id="sendmsg"></div></div>
+   <div id="sendbox" style="display:none;margin-top:.8rem">
+    <div class="row"><select id="cams" style="flex:1;min-width:240px" onchange="$('#camurl').value=this.value"></select><button class="secondary" onclick="loadCams()">다시 찾기</button></div>
+    <div class="row" style="margin-top:.5rem"><input id="camurl" placeholder="또는 주소 직접 입력, 예: 192.168.10.105:8080" style="flex:1;min-width:240px"><button onclick="send()">보내기</button></div><div class="msg" id="sendmsg"></div></div>
    <div id="cardbox" style="display:none;margin-top:.8rem"><div class="row"><select id="cards" style="flex:1;min-width:240px"></select><button class="secondary" onclick="loadCards()">다시 찾기</button><button onclick="copyCard()">복사</button></div><div class="msg" id="cardmsg"></div></div>
   </div>
  </div>
@@ -105,6 +107,8 @@ function show(j){const v=j.verdict||{level:'NOEVAL',reason:''};$('#result').styl
  const r=j.report||{},c=j.manifest.compile||{};$('#tiles').innerHTML=`<span><b>${c.quantized?'INT8':'FP32'}</b>정밀도</span><span><b>${r.match_rate!=null?Math.round(r.match_rate*100)+'%':'–'}</b>박스 일치율</span><span><b>${r.test_ms!=null?r.test_ms+' ms':'–'}</b>PC 추론 (참고)</span>`;
  $('#warns').innerHTML=(j.warnings||[]).map(w=>`<div class="warn">⚠ ${w}</div>`).join('');$('#joblink').innerHTML=`<a href="/jobs/${j.id}" target="_blank">자세한 기록 (연산별 정밀도, 속도)</a>`;}
 async function openDir(){const j=await (await fetch('/api/open',{method:'POST',body:JSON.stringify({job:JOB})})).json();if(!j.ok)say('#msg','폴더: '+j.path);}
+async function loadCams(){$('#cams').innerHTML='<option value="">카메라를 찾는 중…</option>';const c=await (await fetch('/api/cameras')).json();
+ $('#cams').innerHTML=c.length?c.map(x=>`<option value="${x.url}">${x.host||''} · ${x.url} · v${x.version} · 모델 ${x.models}개</option>`).join(''):'<option value="">같은 네트워크에서 카메라를 찾지 못했습니다 — 아래에 주소 입력</option>';if(c.length&&!$('#camurl').value)$('#camurl').value=c[0].url;}
 async function loadCards(){const c=await (await fetch('/api/cards')).json();$('#cards').innerHTML=c.length?c.map(x=>`<option value="${x.path}">${x.label} · ${x.size||''} · ${x.path}</option>`).join(''):'<option value="">카드를 찾지 못했습니다 — 꽂고 다시 찾기</option>';}
 async function copyCard(){const card=$('#cards').value;if(!card)return;const j=await (await fetch('/api/copy',{method:'POST',body:JSON.stringify({job:JOB,card})})).json();say('#cardmsg',j.ok?'복사됨: '+j.path+' — 카드를 카메라에 꽂으면 설치됩니다':(j.error||'실패'),j.ok?'good':'bad');}
 async function send(){const url=$('#camurl').value.trim();if(!url){say('#sendmsg','카메라 주소를 넣으세요.','bad');return;}localStorage.setItem('imager',JSON.stringify({...JSON.parse(localStorage.getItem('imager')||'{}'),cam:url}));say('#sendmsg','보내는 중…');

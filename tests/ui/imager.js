@@ -20,7 +20,7 @@ ok(/013_UiTest_1_640x384\.wpk/.test($('#vfile').textContent),'file path shown wi
 ok($('#tiles').children.length===3,'three tiles: precision, match rate, speed');
 ok($('#joblink a')&&$('#joblink a').href.includes('/jobs/'),'link to the detailed job record');
 // next: send to the PC camera
-toggle('sendbox');$('#camurl').value='localhost:8080';await send();await waitFor(()=>/실행 중|실패|연결/.test($('#sendmsg').textContent),60000);
+toggle('sendbox');await loadCams();ok([...$('#cams').options].some(o=>/:8080/.test(o.value)),'LAN discovery lists the local camera',$('#cams').options[0].textContent);$('#camurl').value=$('#cams').value||'localhost:8080';await send();await waitFor(()=>/실행 중|실패|연결/.test($('#sendmsg').textContent),60000);
 ok(/실행 중: 013_UiTest_1_640x384/.test($('#sendmsg').textContent),'send to camera installs and starts',$('#sendmsg').textContent);
 // cards
 toggle('cardbox');await loadCards();ok($('#cards').options.length>=1,'card list rendered (may be empty on CI)',$('#cards').options[0].textContent);

@@ -96,7 +96,16 @@ def interactive(a):
     a.eval = ask('정확도 판정용 이미지 폴더 (없으면 Enter → 판정 생략)', last.get('eval') or a.eval or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
     print(B('? ') + '만든 뒤')
     nxt = ask('번호', 'file', choices=[('file', '파일만 만들기'), ('install', '카메라로 보내서 실행 (주소 입력)'), ('sd', '메모리 카드에 복사')])
-    if nxt == 'install': a.install = ask('카메라 주소', last.get('install') or 'http://192.168.10.105:8080')
+    if nxt == 'install':
+        from .discover import find
+        print(DIM('   카메라를 찾는 중…'), end='\r')
+        cams = find(1.5); print('\033[K' if TTY else '', end='')
+        if cams:
+            a.install = ask('카메라', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}  v{c.get('version')}  모델 {c.get('models')}개, 실행 {c.get('running')}") for c in cams] + [('manual', '직접 입력')])
+            if a.install == 'manual': a.install = ask('카메라 주소', last.get('install') or 'http://192.168.10.105:8080')
+        else:
+            print(DIM('   같은 네트워크에서 카메라를 찾지 못했습니다 (UDP 18080). 주소를 직접 넣으세요.'))
+            a.install = ask('카메라 주소', last.get('install') or 'http://192.168.10.105:8080')
     if nxt == 'sd': a.sd = ask('카드 폴더', last.get('sd') or '/media', validate=lambda v: None if os.path.isdir(v) else '폴더가 없습니다')
     return a
 
@@ -187,6 +196,12 @@ def compile_remote(a, fields, files):
 
 def deliver(a, path):
     fn = os.path.basename(path)
+    if a.install == 'auto':
+        from .discover import find
+        cams = find(1.5)
+        if not cams: sys.exit('--install auto: 카메라를 찾지 못했습니다')
+        if len(cams) > 1: print(WARN(f'카메라 {len(cams)}대 발견, 첫 번째로 보냅니다: ') + ', '.join(c['url'] for c in cams))
+        a.install = cams[0]['url']
     if a.sd:
         if not os.path.isdir(a.sd): sys.exit(f'카드 폴더가 없음: {a.sd}')
         for old in os.listdir(a.sd):
@@ -215,7 +230,7 @@ def main():
     ap.add_argument('--license', default=os.environ.get('WSDK_LICENSE'), help='file "<customer_id> <sign_key>" to sign packages')
     ap.add_argument('--server', default=os.environ.get('WSDK_SERVER'), help='compile service URL (default: compile on this PC)')
     ap.add_argument('--key', default=os.environ.get('WSDK_API_KEY'))
-    ap.add_argument('--out', default='out'); ap.add_argument('--install'); ap.add_argument('--sd')
+    ap.add_argument('--out', default='out'); ap.add_argument('--install', help='camera URL, or "auto" to pick the one found on the LAN'); ap.add_argument('--sd')
     ap.add_argument('--response-file', help='json of answers (written to ~/.wisecon/last.json after every run)')
     ap.add_argument('-i', '--interactive', action='store_true', help='ask step by step even if arguments are given')
     ap.add_argument('--print-command', action='store_true', help='show the equivalent command line and exit')

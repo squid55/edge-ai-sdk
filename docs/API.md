@@ -2,6 +2,8 @@
 
 ## 카메라 데몬 (aid)
 
+자동 감지: UDP 18080으로 `WISECON-DISCOVER 1`을 보내면 `{host, url, version, target, running, models}` JSON 한 줄로 답한다(`python -m wsdk.discover`). `--no-discovery`로 끈다.
+
 슬롯 규칙: 패키지의 `index`가 장치 슬롯이다. 같은 인덱스에 올리면 이름·버전과 무관하게 교체되고, 이전 것은 `_prev/<index>/`에 하나 보관된다. `rollback`은 그 슬롯의 이전 패키지를 원래 id로 되살린다(응답의 `id`가 바뀔 수 있음). 파일 이름은 `NNN_Name_V_WxH.wpk`이며 패키지 내용과 일치해야 한다. 재시작 시 `--autostart`는 마지막으로 실행 중이던 모델만 다시 켠다.
 | 메서드 | 경로 | 내용 |
 |---|---|---|

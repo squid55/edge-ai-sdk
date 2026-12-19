@@ -84,6 +84,9 @@ class H(BaseHTTPRequestHandler):
                 tc.append({'target': t, 'label': {'pc': 'PC 시뮬레이터 (onnx)', 'nt98566': 'Wisecon 카메라 NT98566', 'nt9869x': 'Wisecon 카메라 NT9869x', 'en683': 'EN683', 'en675': 'EN675'}.get(t, t), 'ready': ok})
             return self._send(200, {'version': __version__, 'out': OUT, 'targets': tc, 'signed': bool(LICENSE), 'customer': LICENSE and LICENSE['customer'],
                                     'calib': cs.CALIB, 'calib_count': len([f for f in os.listdir(cs.CALIB) if f.endswith('.jpg')]) if cs.CALIB and os.path.isdir(cs.CALIB) else 0})
+        if p == '/api/cameras':
+            from .discover import find
+            return self._send(200, find(1.5))
         if p == '/api/cards':
             return self._send(200, cards())
         if p.startswith('/api/job/'):

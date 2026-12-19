@@ -49,6 +49,9 @@ sleep 3; curl -sf localhost:$SP/api/models | grep -q '"state": "running"' && ech
 curl -sf localhost:$SP/api/health | grep -q '"ok": false' && echo "   health reports the refused file" || { echo "   FAIL health"; exit 1; }
 n=$(grep -c . $T/sd/wisecon-results.log); sleep 5; [ "$(grep -c . $T/sd/wisecon-results.log)" = "$n" ] && echo "   not re-installed on rescan" || { echo "   FAIL re-installed"; exit 1; }
 
+echo "4c. LAN discovery finds the daemons (UDP broadcast, no address typed)"
+"$PY" -m wsdk.discover | grep -q ":$DP " && "$PY" -m wsdk.discover | grep -q ":$SP " && echo "   found :$DP and :$SP" || { echo "   FAIL"; "$PY" -m wsdk.discover; exit 1; }
+
 echo "5. C daemon (mock backend) runs the same package dir"
 make -s -C camera >/dev/null
 ./camera/aid --backend mock --ctl $T/ctl --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep -q '"label":"person"' && echo "   ok"

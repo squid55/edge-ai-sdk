@@ -83,7 +83,7 @@ $PY -c "from ultralytics import YOLO; YOLO('runs/detect/train/weights/best.pt').
 
 데이터는 두 곳에 더 쓴다: INT8 보정 이미지(현장 사진 50~200장, 없으면 FP32로 나가고 WARN)와 판정용 평가 이미지.
 
-**카메라에 넣기**: 웹 화면 모델 탭에서 파일 선택, 또는 `--install`, 또는 카드 루트에 복사해 꽂기(데몬 `--sd` 폴더 감시, 결과는 카드의 `<이름>.result.txt`).
+**카메라에 넣기**: 웹 화면 모델 탭에서 파일 선택, 또는 `--install`(같은 네트워크의 카메라는 자동으로 찾아 고름, `--install auto`), 또는 카드 루트에 복사해 꽂기(데몬 `--sd` 폴더 감시, 결과는 카드의 `<이름>.result.txt`).
 
 데몬 API: `GET /api/models`, `POST /api/upload?name=<file>.wpk`(본문 = 파일, 로드 안 되는 모델은 거부), `POST /api/models/<id>/{start,stop,remove,rollback}`,
 `GET /events`, `GET /stream.mjpg`, `GET /snapshot.jpg`.
