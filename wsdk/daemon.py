@@ -158,7 +158,7 @@ class Model:
         self.backend = None; self.state = 'installed'; self.objects = []
 
     def step(self, frame, seq):
-        if self.state != 'running' or seq == self.last_seq:
+        if self.state != 'running' or self.backend is None or seq == self.last_seq:
             return None
         now = time.time()
         if now - self.last_t < 1 / self.fps:
@@ -328,6 +328,8 @@ class Engine(threading.Thread):
                 try:
                     ev = m.step(frame, seq)
                 except Exception as e:  # noqa
+                    if m.state != 'running':  # stopped or removed mid-step: not an error
+                        continue
                     m.state = 'error'; m.error = str(e); self.log_error(f'model {m.id}', e); continue
                 if ev:
                     did = True; self.publish(ev)
