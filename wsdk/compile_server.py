@@ -12,6 +12,8 @@ returns model.bin with backend='vendor_ai'.
          -F name=ObjectDetection -F index=2 http://localhost:8090/compile -o out.wpk
 """
 import argparse
+import collections
+import secrets
 import glob
 import time
 import io
@@ -28,6 +30,8 @@ from . import pkg, __version__
 
 from . import toolchains
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(os.path.dirname(HERE), 'web')
 FEEDBACK_DIR = os.environ.get('WSDK_FEEDBACK_DIR', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'feedback', 'inbox'))
 
 
@@ -53,7 +57,85 @@ def toolchain_for(target):
     return TOOLCHAINS[target]
 
 
-def compile_request(fields, files, out_path, customer=None):
+class CompileError(Exception):
+    """Fixed-shape failure: what / why / fix / doc. The user can act on it without a forum."""
+    def __init__(self, what, why, fix, doc='docs/SPEC-wpk.md', code=400):
+        super().__init__(f'{what}: {why} -> {fix}')
+        self.body = {'what': what, 'why': why, 'fix': fix, 'doc': doc}; self.code = code
+
+
+def preflight(onnx_bytes, cfg, target):
+    """Seconds, before the queue: opset, inputs, static shape, HxW vs cfg. Returns facts for the job page."""
+    import onnx
+    try:
+        m = onnx.load_from_string(onnx_bytes)
+    except Exception as e:  # noqa
+        raise CompileError('ONNX 파일을 읽지 못함 / cannot parse ONNX', str(e)[:200],
+                           'torch.onnx.export 또는 ultralytics export(format=onnx)로 다시 내보내세요')
+    opset = max((o.version for o in m.opset_import if o.domain in ('', 'ai.onnx')), default=0)
+    if opset < 11:
+        raise CompileError('opset 너무 낮음 / opset too old', f'opset {opset}; 양자화 도구는 11 이상 필요',
+                           'export 시 opset=13 지정', 'https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html')
+    init = {i.name for i in m.graph.initializer}
+    inputs = [i for i in m.graph.input if i.name not in init]
+    if len(inputs) != 1:
+        raise CompileError('입력이 1개가 아님 / model must have exactly one input', f'{len(inputs)}개: {[i.name for i in inputs]}',
+                           '이미지 텐서 하나만 입력으로 남기세요')
+    dims = [d.dim_value if d.dim_value else (d.dim_param or '?') for d in inputs[0].type.tensor_type.shape.dim]
+    if len(dims) != 4:
+        raise CompileError('입력 차원이 4가 아님 / input must be NCHW', f'shape {dims}', '[1,3,H,W] 형태로 내보내세요')
+    n, c, h, w = dims
+    if not isinstance(h, int) or not isinstance(w, int):
+        raise CompileError('입력 크기가 동적 / dynamic input size', f'shape {dims}',
+                           f'export 시 imgsz=({cfg["HEIGHT"]},{cfg["WIDTH"]})로 고정하세요 (dynamic=False)')
+    if (h, w) != (int(cfg['HEIGHT']), int(cfg['WIDTH'])):
+        raise CompileError('cfg와 입력 크기 불일치 / cfg size != model input', f'model {w}x{h}, cfg {cfg["WIDTH"]}x{cfg["HEIGHT"]}',
+                           f'cfg의 WIDTH={w} HEIGHT={h}로 맞추거나 모델을 다시 내보내세요')
+    ops = collections.Counter(nd.op_type for nd in m.graph.node)
+    return {'opset': opset, 'input': {'name': inputs[0].name, 'shape': dims}, 'nodes': sum(ops.values()),
+            'op_types': dict(ops.most_common()), 'outputs': [o.name for o in m.graph.output], 'ir_version': m.ir_version}
+
+
+# Why an op is left in FP32 by the ONNX INT8 policy. Said in the report, never silently.
+FP32_REASON = {
+    'Concat': '좌표(0..640)와 점수(0..1)가 한 텐서에 섞여 양자화하면 점수가 0이 됨 / mixed-range head tensor',
+    'Reshape': '레이아웃 연산, 계산 없음 / layout only', 'Transpose': '레이아웃 연산 / layout only',
+    'Resize': '업샘플 보간은 FP32 유지 / keeps box geometry exact', 'Split': '레이아웃 연산 / layout only',
+    'Sigmoid': '점수 활성화, 범위 보존 / score activation', 'Softmax': '점수 활성화 / score activation',
+    'Mul': '디코드 산술 / decode arithmetic', 'Add': '디코드 산술 / decode arithmetic', 'Sub': '디코드 산술 / decode arithmetic',
+    'Div': '디코드 산술 / decode arithmetic', 'MaxPool': '풀링은 양자화 이득 적음 / little gain', 'Slice': '레이아웃 연산 / layout only',
+}
+
+
+def op_summary(model_path, facts, quantized):
+    """Per-op-type table with precision and a reason column (Coral --show_operations + Xcode compute units)."""
+    rows = []
+    for op, n in facts['op_types'].items():
+        if op in ('Conv', 'MatMul', 'Gemm') and quantized:
+            rows.append({'op': op, 'count': n, 'precision': 'INT8', 'reason': 'NPU 주력 연산 / main NPU op'})
+        elif op in ('Conv', 'MatMul', 'Gemm'):
+            rows.append({'op': op, 'count': n, 'precision': 'FP32', 'reason': 'quantize=0 요청 / not requested'})
+        else:
+            rows.append({'op': op, 'count': n, 'precision': 'FP32', 'reason': FP32_REASON.get(op, '정책상 FP32 유지 / kept FP32 by policy')})
+    rows.sort(key=lambda r: (r['precision'] != 'FP32', -r['count']))   # FP32 (fallbacks) first, like a CPU-fallback list
+    n8 = sum(r['count'] for r in rows if r['precision'] == 'INT8')
+    return {'rows': rows, 'int8': n8, 'fp32': facts['nodes'] - n8, 'total': facts['nodes']}
+
+
+def verdict(info):
+    r = info.get('report')
+    if not r:
+        return {'level': 'NOEVAL', 'reason': '평가 미실행 (eval=1 아님) / evaluation not run'}
+    if r['match_rate'] is None:
+        return {'level': 'FAIL', 'reason': '기준 모델이 평가 이미지에서 아무것도 검출하지 못함 / reference found nothing'}
+    if r['match_rate'] >= 0.9 and (r['mean_iou'] or 0) >= 0.9:
+        return {'level': 'PASS', 'reason': f"박스 일치율 {r['match_rate']:.1%}, IoU {r['mean_iou']:.3f} / boxes match"}
+    if r['match_rate'] >= 0.75:
+        return {'level': 'WARN', 'reason': f"박스 일치율 {r['match_rate']:.1%}: 보정 이미지를 현장 사진으로 늘리세요 / add field calibration images"}
+    return {'level': 'FAIL', 'reason': f"박스 일치율 {r['match_rate']:.1%}: 이 모델은 INT8에 민감합니다. quantize=0으로 다시 시도 / too sensitive to INT8"}
+
+
+def compile_request(fields, files, out_path, customer=None, job=None):
     tc = toolchain_for(fields.get('target', 'pc'))
     name = fields.get('name', 'Model')
     index = int(fields.get('index', '1')); version = int(fields.get('version', '1'))
@@ -62,10 +144,24 @@ def compile_request(fields, files, out_path, customer=None):
     cfg_text = files['cfg'].decode()
     cfg = pkg.parse_cfg(cfg_text)
     labels = [l.strip() for l in files['labels'].decode().splitlines() if l.strip()]
+    facts = preflight(files['onnx'], cfg, tc.target)
+    if job is not None:
+        job['preflight'] = facts; job['labels'] = len(labels)
     with tempfile.TemporaryDirectory() as td:
         onnx_path = os.path.join(td, 'in.onnx')
         open(onnx_path, 'wb').write(files['onnx'])
-        model_path, info = tc.compile_onnx(onnx_path, cfg, td, quantize)
+        try:
+            model_path, info = tc.compile_onnx(onnx_path, cfg, td, quantize)
+        except NotImplementedError as e:
+            raise CompileError('이 대상의 툴체인이 설정되지 않음 / toolchain not configured', str(e)[:200],
+                               f'서비스 호스트에 WSDK_TC_{tc.target.upper()} 환경변수로 벤더 컴파일러 경로를 지정', 'docs/ARCHITECTURE.md')
+        except Exception as e:  # noqa
+            raise CompileError('컴파일 실패 / compile failed', str(e)[:300],
+                               'opset 13, 정적 입력, 표준 연산만 사용하는지 확인. 재현되면 이 잡 ID와 함께 신고', 'docs/API.md')
+        info['ops'] = op_summary(model_path, facts, quantize and tc.name == 'onnx')
+        info['opset'] = facts['opset']; info['input'] = facts['input']
+        if job is not None:
+            info['job'] = job['id']
         pp = None
         if files.get('postproc'):
             pp = os.path.join(td, 'postproc.py'); open(pp, 'wb').write(files['postproc'])
@@ -79,6 +175,7 @@ def compile_request(fields, files, out_path, customer=None):
             if pp:
                 shutil.copy(pp, os.path.join(ed, 'postproc.py'))
             info['report'] = evaluate(onnx_path, ed, EVAL_IMAGES)
+        info['verdict'] = verdict(info)
         extra = {'compile': info}
         if customer:
             extra['customer'] = customer['customer']
@@ -102,6 +199,25 @@ def parse_multipart(headers, body):
     return fields, files
 
 
+JOBS_DIR = os.environ.get('WSDK_JOBS_DIR', os.path.join(os.path.dirname(HERE), 'jobs'))
+
+
+def job_save(job):
+    os.makedirs(JOBS_DIR, exist_ok=True)
+    json.dump(job, open(os.path.join(JOBS_DIR, job['id'] + '.json'), 'w'), ensure_ascii=False, indent=1)
+
+
+def job_load(jid):
+    fn = os.path.join(JOBS_DIR, os.path.basename(jid) + '.json')
+    return json.load(open(fn)) if os.path.exists(fn) else None
+
+
+def job_page(job):
+    """Immutable job page (Qualcomm AI Hub pattern): verdict banner, accuracy before latency, ops table, failure in fixed shape."""
+    tpl = open(os.path.join(WEB, 'job.html'), encoding='utf-8').read()
+    return tpl.replace('__JOB__', json.dumps(job, ensure_ascii=False).replace('</', '<\\/'))
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):
         print('[compile]', fmt % a)
@@ -111,6 +227,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
 
     def do_GET(self):
+        if self.path == '/pico.min.css':
+            return self._send(200, open(os.path.join(WEB, 'pico.min.css'), 'rb').read(), 'text/css')
+        if self.path.startswith('/jobs/'):
+            jid = self.path[6:]
+            if jid.endswith('.json'):
+                j = job_load(jid[:-5]); return self._send(200 if j else 404, json.dumps(j or {'error': 'no such job'}, ensure_ascii=False).encode())
+            j = job_load(jid)
+            if not j:
+                return self._send(404, b'no such job', 'text/plain')
+            return self._send(200, job_page(j).encode(), 'text/html; charset=utf-8')
         if self.path == '/feedback':
             os.makedirs(FEEDBACK_DIR, exist_ok=True)
             items = []
@@ -145,25 +271,44 @@ class Handler(BaseHTTPRequestHandler):
         if API_KEYS:
             customer = API_KEYS.get(self.headers.get('X-Api-Key', ''))
             if not customer:
-                return self._send(401, b'{"error":"bad or missing X-Api-Key"}')
+                return self._send(401, json.dumps({'error': {'what': '인증 실패 / unauthorised', 'why': 'X-Api-Key 없음 또는 불일치',
+                                                             'fix': '발급받은 키를 X-Api-Key 헤더에 넣으세요', 'doc': 'docs/API.md'}}).encode())
+        job = {'id': secrets.token_hex(6), 'ts': time.strftime('%Y-%m-%dT%H:%M:%S'), 'status': 'running',
+               'customer': customer and customer['customer'], 'service_version': __version__}
+        t0 = time.time()
         try:
             fields, files = parse_multipart(self.headers, body)
+            job['request'] = {k: v for k, v in fields.items()}; job['files'] = {k: len(v) for k, v in files.items()}
             for k in ('onnx', 'cfg', 'labels'):
                 if k not in files:
-                    raise ValueError(f'missing file field {k}')
+                    raise CompileError(f'파일 누락 / missing file field: {k}', '멀티파트에 onnx, cfg, labels 세 파일이 필요',
+                                       f'-F {k}=@<file> 을 추가하세요', 'docs/API.md')
             cfg = pkg.parse_cfg(files['cfg'].decode())
+            for k in ('WIDTH', 'HEIGHT', 'OPERATION'):
+                if k not in cfg:
+                    raise CompileError(f'cfg에 {k} 없음 / cfg missing {k}', 'model.cfg는 OPERATION, WIDTH, HEIGHT가 필수', f'{k}=... 줄을 추가', 'docs/SPEC-wpk.md')
             fn = pkg.package_name(int(fields.get('index', '1')), fields.get('name', 'Model'),
                                   int(fields.get('version', '1')), int(cfg['WIDTH']), int(cfg['HEIGHT']))
+            job['package'] = fn
             with tempfile.TemporaryDirectory() as td:
                 out = os.path.join(td, fn)
-                manifest = compile_request(fields, files, out, customer)
+                manifest = compile_request(fields, files, out, customer, job)
                 data = open(out, 'rb').read()
+            job.update(status='done', manifest=manifest, seconds=round(time.time() - t0, 1), size=len(data)); job_save(job)
+            print(f"[job {job['id']}] {fn} {manifest['compile'].get('verdict', {}).get('level')} {job['seconds']}s")
             self.send_response(200); self.send_header('Content-Type', 'application/gzip')
             self.send_header('Content-Disposition', f'attachment; filename="{fn}"')
-            self.send_header('X-Manifest', json.dumps(manifest)); self.send_header('Content-Length', str(len(data)))
+            self.send_header('X-Manifest', json.dumps(manifest)); self.send_header('X-Job-Id', job['id'])
+            self.send_header('X-Job-Url', f"/jobs/{job['id']}"); self.send_header('Content-Length', str(len(data)))
             self.end_headers(); self.wfile.write(data)
+        except CompileError as e:
+            job.update(status='failed', error=e.body, seconds=round(time.time() - t0, 1)); job_save(job)
+            print(f"[job {job['id']}] FAILED {e.body['what']}")
+            self._send(e.code, json.dumps({'error': dict(e.body, job=job['id'], job_url=f"/jobs/{job['id']}")}, ensure_ascii=False).encode())
         except Exception as e:  # noqa
-            self._send(400, json.dumps({'error': str(e)}).encode())
+            body = {'what': '서비스 내부 오류 / internal error', 'why': str(e)[:300], 'fix': '이 잡 ID로 신고하세요. 사용자 입력 문제가 아닙니다', 'doc': 'docs/OPERATIONS.md'}
+            job.update(status='failed', error=body, seconds=round(time.time() - t0, 1)); job_save(job)
+            self._send(500, json.dumps({'error': dict(body, job=job['id'], job_url=f"/jobs/{job['id']}")}, ensure_ascii=False).encode())
 
 
 def main():

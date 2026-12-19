@@ -12,14 +12,17 @@ One process, three jobs, like FwEyenixAi + FwAiRelay in one:
 import argparse
 import collections
 import glob
+import io
 import json
 import os
+import secrets
 import platform
 import queue
 import shutil
 import threading
 import time
 import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -91,8 +94,56 @@ class Model:
         self.backend = None; self.pre = None; self.decode = None
         self.state = 'installed'
         self.last_seq = -1; self.last_t = 0.0
-        self.objects = []; self.stats = {'frames': 0, 'infer_ms': 0.0, 'post_ms': 0.0}
+        self.objects = []; self.raw_count = 0; self.stats = {'frames': 0, 'infer_ms': 0.0, 'post_ms': 0.0}
         self.error = ''
+        self.settings_path = os.path.join(loaded.dir, 'settings.json')
+        self.settings = {'classes': None, 'zones': [], 'test': False, 'min_score': None}
+        if os.path.exists(self.settings_path):
+            try:
+                self.settings.update(json.load(open(self.settings_path)))
+            except Exception:  # noqa
+                pass
+
+    def update_settings(self, new):
+        """classes: list of enabled labels or null (= all); zones: [{name, points:[[x,y]..] 0..1}]; test: overlay only;
+        min_score: override the package threshold upwards (never below it)."""
+        if 'classes' in new:
+            c = new['classes']
+            self.settings['classes'] = None if c is None else [x for x in c if x in self.pkg.labels]
+        if 'zones' in new:
+            zs = []
+            for z in new['zones'] or []:
+                pts = [[min(max(float(x), 0), 1), min(max(float(y), 0), 1)] for x, y in z.get('points', [])]
+                if len(pts) >= 3:
+                    zs.append({'name': str(z.get('name', f'zone{len(zs) + 1}'))[:40], 'points': pts})
+            self.settings['zones'] = zs
+        if 'test' in new:
+            self.settings['test'] = bool(new['test'])
+        if 'min_score' in new:
+            v = new['min_score']
+            self.settings['min_score'] = None if v in (None, '') else min(max(float(v), 0), 1)
+        json.dump(self.settings, open(self.settings_path, 'w'), ensure_ascii=False, indent=1)
+        return self.settings
+
+    def apply_filter(self, objs):
+        st = self.settings; out = []
+        for o in objs:
+            if st['classes'] is not None and o['label'] not in st['classes']:
+                continue
+            if st['min_score'] is not None and o['score'] < st['min_score']:
+                continue
+            if st['zones']:
+                cx = (o['box'][0] + o['box'][2]) / 2; cy = (o['box'][1] + o['box'][3]) / 2
+                hit = None
+                for z in st['zones']:
+                    poly = np.array(z['points'], np.float32)
+                    if cv2.pointPolygonTest(poly, (cx, cy), False) >= 0:
+                        hit = z['name']; break
+                if hit is None:
+                    continue
+                o = dict(o, zone=hit)
+            out.append(o)
+        return out
 
     def start(self):
         kind = self.pkg.manifest.get('backend', 'onnx')
@@ -117,14 +168,18 @@ class Model:
         x, geom, size = self.pre(frame)
         outs = self.backend.infer(x)
         t1 = time.perf_counter()
-        objs = self.decode(outs, self.pkg.cfg, self.pkg.labels, geom, size)
+        raw = self.decode(outs, self.pkg.cfg, self.pkg.labels, geom, size)
+        objs = self.apply_filter(raw)
         t2 = time.perf_counter()
-        self.objects = objs
+        self.objects = objs; self.raw_count = len(raw)
         s = self.stats; s['frames'] += 1
         s['infer_ms'] = round(0.9 * s['infer_ms'] + 0.1 * (t1 - t0) * 1e3, 1) if s['frames'] > 1 else round((t1 - t0) * 1e3, 1)
         s['post_ms'] = round(0.9 * s['post_ms'] + 0.1 * (t2 - t1) * 1e3, 2)
-        return {'model': self.id, 'name': self.name, 'seq': seq, 'ts': round(now, 3),
-                'infer_ms': round((t1 - t0) * 1e3, 1), 'objects': objs}
+        ev = {'model': self.id, 'name': self.name, 'seq': seq, 'ts': round(now, 3),
+              'infer_ms': round((t1 - t0) * 1e3, 1), 'objects': objs, 'raw': len(raw)}
+        if self.settings['test']:
+            ev['test'] = True
+        return ev
 
     def info(self):
         return {'id': self.id, 'name': self.name, 'state': self.state, 'fps': self.fps,
@@ -132,7 +187,10 @@ class Model:
                 'operation': self.pkg.cfg['OPERATION'], 'classes': self.pkg.labels, 'stats': self.stats,
                 'error': self.error, 'target': self.pkg.manifest.get('target'),
                 'compile': self.pkg.manifest.get('compile'), 'signature': self.pkg.manifest.get('signature'),
-                'customer': self.pkg.manifest.get('customer'), 'created': self.pkg.manifest.get('created')}
+                'customer': self.pkg.manifest.get('customer'), 'created': self.pkg.manifest.get('created'),
+                'settings': self.settings, 'raw_count': self.raw_count,
+                'has_prev': os.path.isdir(self.pkg.dir + '.prev'),
+                'installed_at': time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(os.path.getmtime(self.pkg.dir)))}
 
 
 class Engine(threading.Thread):
@@ -147,8 +205,13 @@ class Engine(threading.Thread):
         self.events = collections.deque(maxlen=200)   # recent metadata, for diagnostics
         self.errors = collections.deque(maxlen=100)   # (ts, where, message)
         self.report_url = None
+        self.store = collections.deque(maxlen=300)    # detections with thumbnails, for the Events tab
+        self.thumbs = {}                              # event id -> jpeg bytes
+        self._last_thumb = {}                         # model id -> ts, at most one stored event per model per second
         os.makedirs(install_dir, exist_ok=True)
         for d in sorted(glob.glob(os.path.join(install_dir, '*'))):
+            if d.endswith('.prev') or d.startswith(os.path.join(install_dir, '_')):
+                continue   # kept previous versions and the upload folder are not models
             if os.path.isfile(os.path.join(d, 'manifest.json')):
                 m = Model(pkg.Loaded(d)); self.models[m.id] = m
         self.last_frame = None
@@ -208,6 +271,8 @@ class Engine(threading.Thread):
             models = [m.info() for m in self.models.values()]
         return {'version': __version__, 'backend': self.backend_kind, 'target': self.target,
                 'uptime_s': round(time.time() - self.started), 'host': platform.node(),
+                'time': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'clock_ok': time.time() > 1.7e9, 'service_url': self.report_url,
+                'running': sum(1 for m in models if m['state'] == 'running'),
                 'source': {'kind': self.source.src, 'seq': seq, 'frame_age_s': round(time.time() - ts, 2) if ts else None},
                 'models': [{k: m[k] for k in ('id', 'state', 'stats', 'error')} for m in models],
                 'errors': len(self.errors), 'ok': all(m['state'] != 'error' for m in models) and frame is not None}
@@ -255,8 +320,72 @@ class Engine(threading.Thread):
                     m.state = 'error'; m.error = str(e); self.log_error(f'model {m.id}', e); continue
                 if ev:
                     did = True; self.publish(ev)
+                    if ev['objects'] and now_ok(self._last_thumb, m.id, 1.0):
+                        self.store_event(ev, frame)
             if not did:
                 time.sleep(0.005)
+
+    # ---- event store (thumbnails for the Events tab)
+    def store_event(self, ev, frame):
+        img = frame.copy(); h, w = img.shape[:2]
+        for o in ev['objects']:
+            x1, y1, x2, y2 = (int(o['box'][0] * w), int(o['box'][1] * h), int(o['box'][2] * w), int(o['box'][3] * h))
+            cv2.rectangle(img, (x1, y1), (x2, y2), (0, 140, 255), max(2, w // 400))
+        scale = 320 / w
+        th = cv2.resize(img, (320, int(h * scale)))
+        ok, jpg = cv2.imencode('.jpg', th, [cv2.IMWRITE_JPEG_QUALITY, 70])
+        eid = secrets.token_hex(4)
+        rec = {'id': eid, 'ts': ev['ts'], 'model': ev['model'], 'name': ev['name'],
+               'labels': sorted({o['label'] for o in ev['objects']}), 'count': len(ev['objects']),
+               'zones': sorted({o['zone'] for o in ev['objects'] if o.get('zone')}),
+               'test': bool(ev.get('test')), 'alarm': bool(ev.get('alarm')), 'objects': ev['objects']}
+        with self.lock:
+            if len(self.store) == self.store.maxlen:
+                self.thumbs.pop(self.store[0]['id'], None)
+            self.store.append(rec); self.thumbs[eid] = jpg.tobytes()
+        return rec
+
+    def list_events(self, model=None, label=None, limit=60, include_test=True):
+        with self.lock:
+            items = list(self.store)
+        out = []
+        for r in reversed(items):
+            if model and r['model'] != model:
+                continue
+            if label and label not in r['labels']:
+                continue
+            if not include_test and r['test']:
+                continue
+            out.append({k: v for k, v in r.items() if k != 'objects'})
+            if len(out) >= limit:
+                break
+        return out
+
+    def test_alarm(self, mid):
+        """Fire a synthetic detection through every output, like Axis 'Test alarm': the user checks the
+        integration chain (SSE consumers, relay, VMS) without walking in front of the camera."""
+        with self.lock:
+            m = self.models[mid]
+        frame, seq, ts = self.source.get()
+        ev = {'model': m.id, 'name': m.name, 'seq': seq, 'ts': round(time.time(), 3), 'infer_ms': 0.0,
+              'objects': [{'label': m.pkg.labels[0] if m.pkg.labels else 'test', 'score': 1.0, 'box': [0.35, 0.3, 0.65, 0.8]}],
+              'raw': 1, 'test': True, 'alarm': True}
+        self.publish(ev)
+        rec = self.store_event(ev, frame) if frame is not None else None
+        return {'ok': True, 'event': rec, 'subscribers': len(self.subscribers)}
+
+    def report_zip(self):
+        """One file to send to support: diagnostics, settings, snapshot, recent events (Axis server report)."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('diag.json', json.dumps(self.diag(), ensure_ascii=False, indent=1))
+            z.writestr('events.json', json.dumps(self.list_events(limit=300), ensure_ascii=False, indent=1))
+            img = self.overlay()
+            if img is not None:
+                ok, jpg = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 80]); z.writestr('snapshot.jpg', jpg.tobytes())
+            for m in self.list():
+                z.writestr(f"models/{m['id']}/settings.json", json.dumps(m['settings'], ensure_ascii=False, indent=1))
+        return buf.getvalue()
 
     # ---- subscribers (SSE)
     def publish(self, ev):
@@ -268,7 +397,7 @@ class Engine(threading.Thread):
             except queue.Full:
                 pass
 
-    def overlay(self):
+    def overlay(self, scores=True, zones=True, names=True):
         with self.lock:
             models = [m for m in self.models.values() if m.state == 'running']
             done = [m.last_seq for m in models if m.last_seq >= 0]
@@ -279,16 +408,36 @@ class Engine(threading.Thread):
             if frame is None:
                 return None
         img = frame.copy(); h, w = img.shape[:2]
-        # draw a model's boxes only if they were computed on this frame or one just before it
-        models = [m for m in models if m.last_seq >= target - 1]
+        # Okabe-Ito, colour-blind safe (BGR): blue, orange, green, vermilion
+        palette = [(178, 114, 0), (0, 159, 230), (115, 158, 0), (0, 94, 213)]
+        # zones for every running model; boxes only if they were computed on this frame or one just before it
         for i, m in enumerate(models):
-            col = [(0, 200, 0), (0, 160, 255), (255, 120, 0), (200, 0, 200)][i % 4]
-            for o in m.objects:
+            col = palette[i % 4]
+            fresh = m.last_seq >= target - 1
+            if zones:
+                for z in m.settings['zones']:
+                    pts = np.array([[int(x * w), int(y * h)] for x, y in z['points']], np.int32)
+                    ov = img.copy(); cv2.fillPoly(ov, [pts], col); cv2.addWeighted(ov, 0.12, img, 0.88, 0, img)
+                    cv2.polylines(img, [pts], True, col, 2)
+                    cv2.putText(img, z['name'], (pts[0][0] + 4, pts[0][1] + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.5, col, 1)
+            for o in (m.objects if fresh else []):
                 x1, y1, x2, y2 = (int(o['box'][0] * w), int(o['box'][1] * h), int(o['box'][2] * w), int(o['box'][3] * h))
                 cv2.rectangle(img, (x1, y1), (x2, y2), col, 2)
-                cv2.putText(img, f"{o['label']} {o['score']:.2f}", (x1, max(y1 - 4, 12)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, col, 1)
-            cv2.putText(img, f"{m.name} {m.stats['infer_ms']} ms", (8, 20 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.55, col, 2)
+                txt = f"{o['label']} {o['score']:.2f}" if scores else o['label']
+                (tw, th), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+                cv2.rectangle(img, (x1, max(y1 - th - 8, 0)), (x1 + tw + 6, max(y1, th + 8)), col, -1)
+                cv2.putText(img, txt, (x1 + 3, max(y1 - 4, th + 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            if names:
+                tag = f"{m.name}" + (" TEST" if m.settings['test'] else "") + (f" {m.stats['infer_ms']} ms" if scores else "")
+                cv2.putText(img, tag, (8, 20 + 20 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.55, col, 2)
         return img
+
+
+def now_ok(table, key, min_gap):
+    t = time.time()
+    if t - table.get(key, 0) < min_gap:
+        return False
+    table[key] = t; return True
 
 
 ENGINE: Engine = None
@@ -296,16 +445,25 @@ UPLOAD_DIR = None
 FEEDBACK_DIR = None
 
 
-def save_feedback(comment, category='other', contact=''):
-    """Bundle: comment + diag + snapshot. Kept on the device; forwarded to the service if --report-url is set."""
+def save_feedback(comment, category='other', contact='', attach=None, seq=None, model=None):
+    """Bundle: comment + what the user agreed to attach (diag, snapshot, recent events).
+    Kept on the device; forwarded to the service if --report-url is set. seq = single ease question 1..7."""
+    attach = attach or {'diag': True, 'snapshot': True, 'events': True}
     ts = time.strftime('%Y%m%d-%H%M%S')
     d = os.path.join(FEEDBACK_DIR, ts); os.makedirs(d, exist_ok=True)
-    diag = ENGINE.diag()
-    bundle = {'ts': ts, 'category': category, 'comment': comment, 'contact': contact, 'diag': diag}
+    bundle = {'ts': ts, 'category': category, 'comment': comment, 'contact': contact, 'model': model,
+              'seq': seq, 'attached': [k for k, v in attach.items() if v], 'version': __version__}
+    if attach.get('diag'):
+        bundle['diag'] = ENGINE.diag()
+    else:
+        bundle['diag'] = {'health': {'version': __version__, 'host': platform.node()}}
+    if attach.get('events'):
+        bundle['events'] = ENGINE.list_events(limit=50)
     json.dump(bundle, open(os.path.join(d, 'feedback.json'), 'w'), ensure_ascii=False, indent=1)
-    img = ENGINE.overlay()
-    if img is not None:
-        cv2.imwrite(os.path.join(d, 'snapshot.jpg'), img)
+    if attach.get('snapshot'):
+        img = ENGINE.overlay()
+        if img is not None:
+            cv2.imwrite(os.path.join(d, 'snapshot.jpg'), img)
     result = {'id': ts, 'saved': d, 'forwarded': False}
     if ENGINE.report_url:
         try:
@@ -336,16 +494,37 @@ class Handler(BaseHTTPRequestHandler):
             b = open(os.path.join(WEB, 'index.html'), 'rb').read()
             self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
+        if p == '/pico.min.css':
+            b = open(os.path.join(WEB, 'pico.min.css'), 'rb').read()
+            self.send_response(200); self.send_header('Content-Type', 'text/css'); self.send_header('Cache-Control', 'max-age=86400')
+            self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p == '/api/models':
             return self._json(ENGINE.list())
+        if p == '/api/events':
+            qs = parse_qs(u.query)
+            return self._json(ENGINE.list_events(qs.get('model', [None])[0], qs.get('label', [None])[0],
+                                                 int(qs.get('limit', ['60'])[0]), qs.get('test', ['1'])[0] != '0'))
+        if p.startswith('/api/events/') and p.endswith('.jpg'):
+            b = ENGINE.thumbs.get(p[len('/api/events/'):-4])
+            if not b:
+                return self._json({'error': 'no such event'}, 404)
+            self.send_response(200); self.send_header('Content-Type', 'image/jpeg')
+            self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
+        if p == '/api/report.zip':
+            b = ENGINE.report_zip()
+            self.send_response(200); self.send_header('Content-Type', 'application/zip')
+            self.send_header('Content-Disposition', f'attachment; filename="aid-report-{platform.node()}-{time.strftime("%Y%m%d-%H%M%S")}.zip"')
+            self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p == '/api/health':
             return self._json(ENGINE.health())
         if p == '/api/diag':
             return self._json(ENGINE.diag())
         if p == '/api/feedback':
             return self._json(sorted(os.listdir(FEEDBACK_DIR)))
+        qs = parse_qs(u.query)
+        ov = dict(scores=qs.get('scores', ['1'])[0] != '0', zones=qs.get('zones', ['1'])[0] != '0', names=qs.get('names', ['1'])[0] != '0')
         if p == '/snapshot.jpg':
-            img = ENGINE.overlay()
+            img = ENGINE.overlay(**ov)
             if img is None:
                 return self._json({'error': 'no frame'}, 503)
             ok, jpg = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 80]); b = jpg.tobytes()
@@ -356,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-cache'); self.end_headers()
             try:
                 while True:
-                    img = ENGINE.overlay()
+                    img = ENGINE.overlay(**ov)
                     if img is not None:
                         ok, jpg = cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 75]); b = jpg.tobytes()
                         self.wfile.write(b'--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ' + str(len(b)).encode() + b'\r\n\r\n' + b + b'\r\n')
@@ -396,7 +575,8 @@ class Handler(BaseHTTPRequestHandler):
                 fb = json.loads(body or b'{}')
                 if not fb.get('comment', '').strip():
                     return self._json({'error': 'comment required'}, 400)
-                return self._json(save_feedback(fb['comment'][:4000], fb.get('category', 'other'), fb.get('contact', '')[:200]))
+                return self._json(save_feedback(fb['comment'][:4000], fb.get('category', 'other'), fb.get('contact', '')[:200],
+                                                fb.get('attach'), fb.get('seq'), fb.get('model')))
             parts = p.strip('/').split('/')
             if len(parts) == 4 and parts[:2] == ['api', 'models']:
                 mid, action = parts[2], parts[3]
@@ -408,6 +588,12 @@ class Handler(BaseHTTPRequestHandler):
                     ENGINE.remove(mid); return self._json({'ok': True})
                 if action == 'rollback':
                     return self._json(ENGINE.rollback(mid))
+                if action == 'settings':
+                    with ENGINE.lock:
+                        m = ENGINE.models[mid]
+                    m.update_settings(json.loads(body or b'{}')); return self._json(m.info())
+                if action == 'test-alarm':
+                    return self._json(ENGINE.test_alarm(mid))
             self._json({'error': 'not found'}, 404)
         except KeyError:
             self._json({'error': 'no such model'}, 404)

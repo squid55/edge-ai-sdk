@@ -1,85 +1,367 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>Edge AI SDK · 카메라 AI 관리</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wisecon Edge AI · 카메라 관리</title>
+<link rel="stylesheet" href="/pico.min.css">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#ddd;display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto 1fr;height:100vh}
-header{grid-column:1/3;padding:10px 16px;background:#1b1b1b;border-bottom:1px solid #333;display:flex;gap:16px;align-items:center}
-header h1{font-size:16px;margin:0}
-#view{display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
-#view img{max-width:100%;max-height:100%}
-aside{border-left:1px solid #333;padding:12px;overflow:auto;font-size:13px}
-.m{border:1px solid #333;border-radius:6px;padding:8px;margin-bottom:8px;background:#1b1b1b}
-.m b{font-size:14px}.m .s{color:#9f9}.m .e{color:#f88}
-.rep{margin-top:6px;padding:6px;background:#111;border-radius:4px;font-size:12px}
-.rep table{border-collapse:collapse;width:100%;margin-top:4px}.rep td{padding:1px 4px;border-top:1px solid #222}
-.bar{display:inline-block;height:8px;background:#2b5;vertical-align:middle;border-radius:2px}
-.bad{color:#f88}.ok{color:#9f9}.warn{color:#fc6}
-button{background:#2b5;border:0;color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;margin-right:4px}
-button.stop{background:#c63}button.rm{background:#555}
-#log{font-family:ui-monospace,monospace;font-size:11px;white-space:pre;max-height:40vh;overflow:auto;background:#000;padding:6px;border-radius:4px}
-input[type=file]{font-size:12px}
-small{color:#888}
-</style></head><body>
-<header><h1>Edge AI SDK 프로토타입</h1>
- <label>패키지 업로드 (NNN_Name_V_WxH.wpk): <input type="file" id="f" accept=".wpk"></label>
- <span id="msg"></span>
- <span style="margin-left:auto;display:flex;gap:10px;align-items:center"><small id="health"></small>
- <button onclick="feedback()" style="background:#36c">문제 신고</button></span></header>
-<div id="view"><img src="/stream.mjpg" alt="stream"></div>
-<aside>
- <h3 style="margin:4px 0">모델</h3><div id="models"></div>
- <h3 style="margin:12px 0 4px">메타데이터 (/events)</h3><div id="log"></div>
- <small>이벤트는 SSE JSON. 박스 좌표는 원본 프레임 기준 0~1.</small>
-</aside>
+:root{--pico-font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif;--pico-font-size:16px;--pico-border-radius:6px;
+ --ok:#6b7280;--warn:#e69f00;--bad:#d55e00;--info:#0072b2;--good:#009e73}
+body{word-break:keep-all;overflow-wrap:anywhere}
+main.container-fluid{max-width:1400px;padding-top:0}
+nav.top{position:sticky;top:0;z-index:5;background:var(--pico-background-color);border-bottom:1px solid var(--pico-muted-border-color);padding:0 1rem}
+nav.top ul{margin:0}nav.top li{padding:.4rem .2rem}
+nav.top a.tab{display:inline-block;padding:.6rem .9rem;min-height:44px;border-radius:6px;text-decoration:none;color:var(--pico-color)}
+nav.top a.tab[aria-current]{background:var(--pico-secondary-focus);font-weight:600}
+.brand{font-weight:700;margin-right:.5rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .6rem;border-radius:999px;font-size:.85rem;border:1px solid var(--pico-muted-border-color);min-height:28px;background:var(--pico-card-background-color)}
+.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn);border-color:var(--warn)}.chip.bad{color:var(--bad);border-color:var(--bad)}.chip.info{color:var(--info);border-color:var(--info)}
+.state{font-weight:600}.state.ok{color:var(--ok)}.state.bad{color:var(--bad)}.state.info{color:var(--info)}.state.warn{color:var(--warn)}
+section{display:none;padding-top:1rem}section.active{display:block}
+.grid3{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+article{margin-bottom:1rem;padding:1rem 1.2rem}
+article header{margin:-1rem -1.2rem 1rem;padding:.8rem 1.2rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+article header h3,article header h4{margin:0;font-size:1.05rem}
+.muted{color:var(--pico-muted-color);font-size:.9rem}
+.num{font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;font-size:.95rem}.kv dt{color:var(--pico-muted-color)}.kv dd{margin:0}
+button,input[type=file]::file-selector-button,[role=button]{min-height:44px}
+button.sm{min-height:36px;padding:.3rem .8rem;font-size:.9rem;width:auto;margin:0}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.classes{display:flex;flex-wrap:wrap;gap:.4rem}.classes label{display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .7rem;border:1px solid var(--pico-muted-border-color);border-radius:999px;min-height:40px;margin:0;font-size:.9rem;cursor:pointer}
+.classes label.on{border-color:var(--info);background:color-mix(in srgb,var(--info) 10%,transparent)}
+.classes input{margin:0;width:1rem;height:1rem}
+.classes details.more{width:100%;margin:.2rem 0 0}.classes details.more summary{font-size:.9rem;min-height:36px;display:flex;align-items:center}
+#live{position:relative;background:#111;border-radius:6px;overflow:hidden;min-height:240px;display:flex;justify-content:center}#live img{max-width:100%;max-height:75vh}
+.legend span{display:inline-flex;align-items:center;gap:.3rem;margin-right:.8rem}.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.events{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.ev{border:1px solid var(--pico-muted-border-color);border-radius:6px;overflow:hidden;cursor:pointer;background:var(--pico-card-background-color)}
+.ev img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;background:var(--pico-muted-border-color)}.ev div{padding:.4rem .6rem;font-size:.85rem}
+.ev .chip{min-height:22px;padding:0 .5rem;font-size:.78rem}
+.zone-canvas{width:100%;cursor:crosshair;border-radius:6px;background:#000;touch-action:none}
+dialog article{max-width:900px;width:95vw}
+.alert{border-left:4px solid var(--warn);padding:.6rem .9rem;margin:.4rem 0;background:var(--pico-card-background-color);border-radius:0 6px 6px 0}
+.alert.bad{border-color:var(--bad)}.alert.ok{border-color:var(--ok)}
+.alert b{display:block}.alert .act{font-size:.9rem;color:var(--pico-muted-color)}
+.msg{min-height:1.4rem;font-size:.95rem}.msg.bad{color:var(--bad)}.msg.good{color:var(--good)}
+table td,table th{padding:.35rem .5rem;font-size:.9rem}
+.empty{padding:1.5rem;text-align:center;color:var(--pico-muted-color);border:1px dashed var(--pico-muted-border-color);border-radius:6px}
+.bar{display:inline-block;height:8px;background:var(--info);vertical-align:middle;border-radius:2px}
+.seq button{min-width:44px}
+footer.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem -1.2rem -1rem;padding:.8rem 1.2rem;border-top:1px solid var(--pico-muted-border-color)}
+footer.actions button{width:auto;margin:0}
+@media (max-width:900px){nav.top a.tab{padding:.6rem .6rem}.brand small{display:none}}
+</style></head>
+<body>
+<nav class="top" aria-label="주 메뉴">
+ <ul><li><span class="brand">Wisecon Edge AI <small class="muted" id="host"></small></span></li></ul>
+ <ul id="tabs">
+  <li><a class="tab" href="#status" data-i18n="tab.status">상태</a></li>
+  <li><a class="tab" href="#live" data-i18n="tab.live">라이브</a></li>
+  <li><a class="tab" href="#models" data-i18n="tab.models">모델</a></li>
+  <li><a class="tab" href="#events" data-i18n="tab.events">이벤트</a></li>
+  <li><a class="tab" href="#maint" data-i18n="tab.maint">유지보수</a></li>
+ </ul>
+ <ul><li><span class="chip" id="healthchip">…</span></li><li><small class="muted num" id="updated"></small></li>
+  <li><button class="sm secondary outline" id="lang" onclick="setLang(LANG==='ko'?'en':'ko')">EN</button></li></ul>
+</nav>
+<main class="container-fluid">
+
+<section id="s-status">
+ <div class="grid3">
+  <article><header><h3 data-i18n="st.device">장치</h3></header><dl class="kv" id="dev"></dl></article>
+  <article><header><h3 data-i18n="st.source">영상 입력</h3></header><dl class="kv" id="src"></dl></article>
+  <article><header><h3 data-i18n="st.models">모델</h3></header><dl class="kv" id="mdl"></dl></article>
+ </div>
+ <article><header><h3 data-i18n="st.actions">조치 필요</h3><span class="muted" data-i18n="st.actions.help">정상인 항목은 여기 나오지 않습니다</span></header><div id="alerts"></div></article>
+</section>
+
+<section id="s-live">
+ <article>
+  <header><h3 data-i18n="live.title">라이브</h3>
+   <div class="row" style="margin-left:auto">
+    <label class="chip"><input type="checkbox" id="o-zones" checked onchange="liveUrl()"> <span data-i18n="live.zones">영역</span></label>
+    <label class="chip"><input type="checkbox" id="o-scores" onchange="liveUrl()"> <span data-i18n="live.scores">점수·속도 (디버그)</span></label>
+    <a class="chip" href="/snapshot.jpg" download data-i18n="live.snap">스냅샷 저장</a>
+   </div></header>
+  <div id="live"><img id="stream" alt="live"></div>
+  <p class="legend muted" id="legend"></p>
+ </article>
+</section>
+
+<section id="s-models">
+ <article>
+  <header><h3 data-i18n="up.title">모델 패키지 설치</h3></header>
+  <div class="row"><input type="file" id="f" accept=".wpk" style="margin:0;max-width:480px">
+   <span class="muted" data-i18n="up.help">파일 이름은 NNN_이름_버전_가로x세로.wpk. 같은 번호면 실행 중에 교체되고 이전 버전은 보관됩니다.</span></div>
+  <div class="msg" id="upmsg"></div>
+ </article>
+ <div id="models"></div>
+</section>
+
+<section id="s-events">
+ <article>
+  <header><h3 data-i18n="ev.title">검출 이벤트</h3>
+   <div class="row" style="margin-left:auto">
+    <select id="ev-model" class="sm" style="margin:0;width:auto;min-height:40px" onchange="loadEvents()"><option value="" data-i18n="ev.allmodels">모든 모델</option></select>
+    <select id="ev-label" class="sm" style="margin:0;width:auto;min-height:40px" onchange="loadEvents()"><option value="" data-i18n="ev.alllabels">모든 종류</option></select>
+    <label class="chip"><input type="checkbox" id="ev-test" checked onchange="loadEvents()"> <span data-i18n="ev.inctest">시험 포함</span></label>
+   </div></header>
+  <div class="events" id="evgrid"></div>
+  <p class="muted" data-i18n="ev.note">최근 300건을 카메라 메모리에 보관합니다. 재시작하면 사라집니다. 보관이 필요하면 /events 를 구독하는 시스템에서 저장하세요.</p>
+ </article>
+</section>
+
+<section id="s-maint">
+ <div class="grid3">
+  <article><header><h3 data-i18n="mt.report">지원 리포트</h3></header>
+   <p class="muted" data-i18n="mt.report.help">진단·설정·스냅샷·최근 이벤트를 한 파일로 받습니다. 로그는 재시작하면 사라지니 재시작 전에 받으세요.</p>
+   <a role="button" href="/api/report.zip" class="secondary" data-i18n="mt.report.btn">리포트 다운로드 (.zip)</a></article>
+  <article><header><h3 data-i18n="mt.versions">버전</h3></header><table id="versions"></table></article>
+  <article><header><h3 data-i18n="mt.errors">최근 오류</h3></header><div id="errors"></div></article>
+ </div>
+ <article id="fb">
+  <header><h3 data-i18n="fb.title">문제 신고</h3><span class="muted" data-i18n="fb.help">한 줄이면 됩니다. 재현에 필요한 정보는 아래 체크한 것만 함께 보냅니다.</span></header>
+  <div class="grid"><label data-i18n="fb.cat">종류<select id="fb-cat">
+    <option value="detection" data-i18n="fb.c1">오검출·미검출</option><option value="performance" data-i18n="fb.c2">느림·끊김</option>
+    <option value="install" data-i18n="fb.c3">설치·업로드 실패</option><option value="usability" data-i18n="fb.c4">화면·사용성</option><option value="other" data-i18n="fb.c5">기타</option></select></label>
+   <label data-i18n="fb.model">관련 모델<select id="fb-model"><option value="">-</option></select></label></div>
+  <label data-i18n="fb.comment">무엇이 불편했나요?<textarea id="fb-text" rows="3" placeholder="예: 밤에 차량을 사람으로 인식함"></textarea></label>
+  <details><summary data-i18n="fb.attach">함께 보내는 것 (열어서 확인·해제)</summary>
+   <label><input type="checkbox" id="at-diag" checked> <span data-i18n="fb.at1">진단 정보: 버전, 가동 시간, 모델 상태, 최근 오류 100건, 설정 (비밀 값 없음)</span></label>
+   <label><input type="checkbox" id="at-snap" checked> <span data-i18n="fb.at2">현재 화면 스냅샷 1장 (검출 박스 포함)</span></label>
+   <label><input type="checkbox" id="at-ev" checked> <span data-i18n="fb.at3">최근 검출 이벤트 50건 (좌표·라벨, 영상 없음)</span></label>
+  </details>
+  <div class="row"><button id="fb-send" style="width:auto" onclick="sendFeedback()" data-i18n="fb.send">신고 보내기</button><span class="msg" id="fbmsg"></span></div>
+  <div id="seq" hidden><p data-i18n="seq.q">방금 한 작업은 얼마나 쉬웠나요? (1 매우 어려움 · 7 매우 쉬움)</p>
+   <div class="row seq">${[1,2,3,4,5,6,7].map(n=>`<button class="sm secondary outline" onclick="sendSeq(${n})">${n}</button>`).join('')}</div></div>
+ </article>
+ <article><details><summary data-i18n="mt.raw">원시 메타데이터 스트림 (/events)</summary><pre id="log" style="max-height:40vh;font-size:.8rem"></pre></details></article>
+</section>
+</main>
+
+<dialog id="dlg"><article><header><h4 id="dlg-title"></h4></header><div id="dlg-body"></div><footer class="row" id="dlg-foot"></footer></article></dialog>
+
 <script>
-const $=s=>document.querySelector(s);
-async function refresh(){
-  const ms=await (await fetch('/api/models')).json();
-  $('#models').innerHTML=ms.map(m=>`<div class="m"><b>${m.name}</b> <small>${m.id}</small><br>
-   상태: <span class="${m.state==='running'?'s':m.state==='error'?'e':''}">${m.state}</span>
-   · ${m.input.width}×${m.input.height} · ${m.operation} · ${m.backend} · ${m.fps} fps 제한<br>
-   추론 ${m.stats.infer_ms} ms · 후처리 ${m.stats.post_ms} ms · ${m.stats.frames} 프레임
-   ${m.error?`<div class="e">${m.error}</div>`:''}
-   ${report(m)}
-   <div style="margin-top:6px">
-   ${m.state==='running'?`<button class="stop" onclick="act('${m.id}','stop')">정지</button>`:`<button onclick="act('${m.id}','start')">시작</button>`}
-   <button class="rm" onclick="act('${m.id}','remove')">삭제</button></div></div>`).join('')||'<small>설치된 모델 없음</small>';
-}
-function pct(v){return v==null?'-':(v*100).toFixed(1)+'%'}
-function grade(v){return v==null?'':v>=0.9?'ok':v>=0.75?'warn':'bad'}
-function report(m){
-  const c=m.compile; if(!c) return '<div class="rep"><small>컴파일 정보 없음 (오프라인 패키징)</small></div>';
-  const sig=m.signature?`서명 ${m.signature.key_id}`:'<span class="warn">서명 없음</span>';
-  let h=`<div class="rep"><b>컴파일</b> ${c.toolchain||''} · ${c.quantized?`INT8 (보정 ${c.calibration_images||0}장)`:'FP32'} · 대상 ${m.target||'-'} · ${sig}`;
-  const r=c.report;
-  if(r){
-    h+=`<div style="margin-top:4px">양자화 보고서 (평가 ${r.images}장, 기준 박스 ${r.ref_boxes}개)</div>
-    <table>
-    <tr><td>박스 일치율</td><td class="${grade(r.match_rate)}"><span class="bar" style="width:${(r.match_rate||0)*80}px"></span> ${pct(r.match_rate)}</td></tr>
-    <tr><td>평균 IoU</td><td class="${grade(r.mean_iou)}">${r.mean_iou??'-'}</td></tr>
-    <tr><td>점수 변화(평균)</td><td>${r.mean_score_delta==null?'-':(r.mean_score_delta>0?'+':'')+r.mean_score_delta}</td></tr>
-    <tr><td>놓침 / 추가</td><td>${r.missed} / ${r.extra}</td></tr>
-    <tr><td>PC 속도</td><td>FP32 ${r.ref_ms} ms → ${r.test_ms} ms</td></tr></table>`;
-    const pc=Object.entries(r.per_class||{}).sort((a,b)=>b[1].ref-a[1].ref).slice(0,8);
-    if(pc.length) h+=`<table>${pc.map(([k,v])=>`<tr><td>${k}</td><td>${v.matched}/${v.ref}</td><td class="${grade(v.rate)}">${pct(v.rate)}</td></tr>`).join('')}</table>`;
-  } else h+=`<div><small>보고서 없음 (컴파일 시 eval=1 필요)</small></div>`;
-  return h+'</div>';
-}
-async function act(id,a){const r=await fetch(`/api/models/${id}/${a}`,{method:'POST'});const j=await r.json();$('#msg').textContent=j.error||'';refresh();}
-$('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#msg').textContent='업로드 중…';
-  const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});const j=await r.json();
-  $('#msg').textContent=j.error?('오류: '+j.error):('설치됨: '+j.id);refresh();};
+// ---------- i18n (flat tables; English strings run ~25% longer, layout must flex)
+const T={ko:{
+ 'tab.status':'상태','tab.live':'라이브','tab.models':'모델','tab.events':'이벤트','tab.maint':'유지보수',
+ 'st.device':'장치','st.source':'영상 입력','st.models':'모델','st.actions':'조치 필요','st.actions.help':'정상인 항목은 여기 나오지 않습니다',
+ 'live.title':'라이브','live.zones':'영역','live.scores':'점수·속도 (디버그)','live.snap':'스냅샷 저장',
+ 'up.title':'모델 패키지 설치','up.help':'파일 이름은 NNN_이름_버전_가로x세로.wpk. 같은 번호면 실행 중에 교체되고 이전 버전은 보관됩니다.',
+ 'ev.title':'검출 이벤트','ev.allmodels':'모든 모델','ev.alllabels':'모든 종류','ev.inctest':'시험 포함',
+ 'ev.note':'최근 300건을 카메라 메모리에 보관합니다. 재시작하면 사라집니다. 보관이 필요하면 /events 를 구독하는 시스템에서 저장하세요.',
+ 'mt.report':'지원 리포트','mt.report.help':'진단·설정·스냅샷·최근 이벤트를 한 파일로 받습니다. 로그는 재시작하면 사라지니 재시작 전에 받으세요.','mt.report.btn':'리포트 다운로드 (.zip)',
+ 'mt.versions':'버전','mt.errors':'최근 오류','mt.raw':'원시 메타데이터 스트림 (/events)',
+ 'fb.title':'문제 신고','fb.help':'한 줄이면 됩니다. 재현에 필요한 정보는 아래 체크한 것만 함께 보냅니다.','fb.cat':'종류','fb.model':'관련 모델','fb.comment':'무엇이 불편했나요?',
+ 'fb.c1':'오검출·미검출','fb.c2':'느림·끊김','fb.c3':'설치·업로드 실패','fb.c4':'화면·사용성','fb.c5':'기타',
+ 'fb.attach':'함께 보내는 것 (열어서 확인·해제)','fb.at1':'진단 정보: 버전, 가동 시간, 모델 상태, 최근 오류 100건, 설정 (비밀 값 없음)','fb.at2':'현재 화면 스냅샷 1장 (검출 박스 포함)','fb.at3':'최근 검출 이벤트 50건 (좌표·라벨, 영상 없음)',
+ 'fb.send':'신고 보내기','seq.q':'방금 한 작업은 얼마나 쉬웠나요? (1 매우 어려움 · 7 매우 쉬움)',
+ running:'실행 중',stopped:'정지',error:'오류',test:'시험 모드',installed:'설치됨',ok:'정상',noframe:'영상 없음',stale:'지연',
+ 'd.version':'버전','d.target':'대상 / 백엔드','d.uptime':'가동','d.clock':'시계','d.clockbad':'미설정 (이벤트 시각이 틀립니다)','d.service':'컴파일 서비스','d.none':'연결 안 됨',
+ 's.kind':'입력','s.age':'마지막 프레임','s.ago':'초 전','s.state':'상태',
+ 'm.running':'실행 중','m.installed':'설치됨','m.errors':'오류 누적','m.detect':'최근 1초 검출',
+ 'a.none':'조치할 것이 없습니다.','a.noframe':'영상 입력이 없습니다','a.noframe.act':'센서·소스 연결과 입력 설정을 확인하세요. 모델은 프레임이 올 때까지 대기합니다.',
+ 'a.stale':'영상이 {n}초째 멈춰 있습니다','a.stale.act':'소스가 끊겼을 수 있습니다. 라이브 탭에서 확인하세요.',
+ 'a.err':'모델 {m}: 오류','a.err.act':'유지보수 탭에서 오류를 보고, 다시 시작하거나 이전 버전으로 롤백하세요.',
+ 'a.norun':'실행 중인 모델이 없습니다','a.norun.act':'모델 탭에서 시작을 누르세요. 검출 이벤트는 모델이 실행 중일 때만 나옵니다.',
+ 'a.clock':'시계가 설정되지 않았습니다','a.clock.act':'NTP 또는 수동으로 시각을 맞추세요. 이벤트·로그 시각이 틀립니다.',
+ 'a.unsigned':'모델 {m}: 서명 없음','a.unsigned.act':'출처가 확인되지 않은 패키지입니다. 운영 장비에서는 서명된 패키지만 쓰세요.',
+ 'a.test':'모델 {m}: 시험 모드','a.test.act':'이벤트에 시험 표시가 붙습니다. 확인이 끝나면 시험 모드를 끄세요.',
+ 'c.input':'입력','c.fps':'최대','c.infer':'추론','c.frames':'프레임','c.detect':'검출','c.raw':'필터 전',
+ 'c.classes':'검출할 종류','c.more':'다른 종류 {n}개 보기','c.all':'모두','c.none':'모두 해제','c.zones':'감지 영역','c.zones.help':'영역이 없으면 화면 전체. 객체 중심이 영역 안에 있을 때만 검출로 칩니다.','c.zone.add':'영역 그리기','c.zone.del':'삭제',
+ 'c.test':'시험 모드','c.test.help':'켜면 화면에는 그대로 그리고 이벤트에 시험 표시(test)가 붙습니다. 연동 시스템이 알람을 내지 않게 하고 확인할 때 씁니다.',
+ 'c.alarm':'시험 알람 보내기','c.alarm.help':'카메라 앞을 지나지 않아도 가짜 검출 1건을 모든 출력으로 보냅니다. 연동(VMS·릴레이)이 받는지 확인하세요.','c.alarm.done':'시험 알람 전송됨. 구독자 {n}개가 받았습니다.',
+ 'c.adv':'고급','c.minscore':'최소 점수 (패키지 기본값 이상만)','c.compile':'컴파일','c.report':'양자화 보고서','c.match':'박스 일치율','c.iou':'평균 IoU','c.scored':'점수 변화','c.missed':'놓침 / 추가','c.speed':'PC 속도','c.noreport':'보고서 없음 (오프라인 패키징 또는 eval=1 아님)','c.job':'컴파일 잡 페이지','c.sig':'서명','c.nosig':'서명 없음','c.installed':'설치 시각',
+ 'b.start':'시작','b.stop':'정지','b.rollback':'이전 버전으로','b.remove':'삭제','b.cancel':'취소','b.done':'완료','b.clear':'지우기','b.save':'저장',
+ 'rm.title':'{m} 삭제','rm.body':'모델 파일, 설정(종류·영역), 보관된 이전 버전까지 지웁니다. 되돌릴 수 없습니다. 실행 중이면 즉시 멈춥니다.','rm.btn':'삭제',
+ 'rb.body':'보관된 이전 버전으로 되돌립니다. 실행 중이면 바뀐 버전으로 다시 시작합니다.','rb.btn':'이전 버전으로',
+ 'z.title':'감지 영역 그리기','z.help':'화면을 눌러 꼭짓점을 찍으세요(3개 이상). 완료를 누르면 저장됩니다.','z.name':'영역 이름',
+ 'up.ing':'업로드 중…','up.ok':'설치됨: {id}. 실행 중이던 모델은 새 버전으로 바뀌었습니다.','up.bad':'설치 실패: {e}','up.badname':'파일 이름이 규칙과 다릅니다. NNN_이름_버전_가로x세로.wpk 형식이어야 합니다.',
+ 'e.none':'아직 검출 이벤트가 없습니다. 모델이 실행 중이고 화면에 사람·차량이 보이면 여기에 쌓입니다.','e.test':'시험','e.alarm':'시험 알람','e.zone':'영역',
+ 'v.model':'모델','v.installed':'설치','v.prev':'이전 버전','v.yes':'있음','v.no':'없음',
+ 'er.none':'기록된 오류가 없습니다.','fb.sent':'신고 저장됨 ({id}){fw}','fb.fw':' · 서비스로 전송됨','fb.local':' · 로컬 보관 (서비스 미연결)','fb.need':'내용을 한 줄 적어 주세요.','seq.thanks':'고맙습니다. 반영하겠습니다.',
+ 'h.ok':'정상','h.bad':'문제 있음','h.down':'응답 없음','updated':'갱신 {n}초 전','m.none':'설치된 모델이 없습니다. 위에서 .wpk 파일을 선택하면 바로 설치됩니다.'
+},en:{
+ 'tab.status':'Status','tab.live':'Live','tab.models':'Models','tab.events':'Events','tab.maint':'Maintenance',
+ 'st.device':'Device','st.source':'Video input','st.models':'Models','st.actions':'Needs action','st.actions.help':'Healthy items are not listed here',
+ 'live.title':'Live view','live.zones':'Zones','live.scores':'Scores & timing (debug)','live.snap':'Save snapshot',
+ 'up.title':'Install a model package','up.help':'File name NNN_Name_V_WxH.wpk. Same number replaces the running model; the previous version is kept.',
+ 'ev.title':'Detection events','ev.allmodels':'All models','ev.alllabels':'All classes','ev.inctest':'Include test',
+ 'ev.note':'The last 300 events are kept in camera memory and lost on restart. For retention, store them from a system that subscribes to /events.',
+ 'mt.report':'Support report','mt.report.help':'Diagnostics, settings, snapshot and recent events in one file. Logs are lost on restart, so download before restarting.','mt.report.btn':'Download report (.zip)',
+ 'mt.versions':'Versions','mt.errors':'Recent errors','mt.raw':'Raw metadata stream (/events)',
+ 'fb.title':'Report a problem','fb.help':'One line is enough. Only the checked items below are attached.','fb.cat':'Category','fb.model':'Related model','fb.comment':'What went wrong?',
+ 'fb.c1':'Wrong / missed detection','fb.c2':'Slow / choppy','fb.c3':'Install / upload failed','fb.c4':'Screen / usability','fb.c5':'Other',
+ 'fb.attach':'What is attached (open to review or untick)','fb.at1':'Diagnostics: version, uptime, model states, last 100 errors, settings (no secrets)','fb.at2':'One snapshot of the current view (with boxes)','fb.at3':'Last 50 detection events (boxes and labels, no video)',
+ 'fb.send':'Send report','seq.q':'How easy was the task you just did? (1 very hard · 7 very easy)',
+ running:'Running',stopped:'Stopped',error:'Error',test:'Test mode',installed:'Installed',ok:'OK',noframe:'No video',stale:'Stale',
+ 'd.version':'Version','d.target':'Target / backend','d.uptime':'Uptime','d.clock':'Clock','d.clockbad':'not set (event times are wrong)','d.service':'Compile service','d.none':'not connected',
+ 's.kind':'Input','s.age':'Last frame','s.ago':'s ago','s.state':'State',
+ 'm.running':'Running','m.installed':'Installed','m.errors':'Errors logged','m.detect':'Detections last 1 s',
+ 'a.none':'Nothing needs action.','a.noframe':'No video input','a.noframe.act':'Check the sensor or source connection and input settings. Models wait until frames arrive.',
+ 'a.stale':'Video has been frozen for {n} s','a.stale.act':'The source may have dropped. Check the Live tab.',
+ 'a.err':'Model {m}: error','a.err.act':'See the error under Maintenance, then start again or roll back to the previous version.',
+ 'a.norun':'No model is running','a.norun.act':'Press Start on the Models tab. Events are produced only while a model runs.',
+ 'a.clock':'Clock is not set','a.clock.act':'Set time by NTP or manually. Event and log times are wrong until then.',
+ 'a.unsigned':'Model {m}: unsigned','a.unsigned.act':'Origin not verified. Use signed packages on production devices.',
+ 'a.test':'Model {m}: test mode','a.test.act':'Events carry a test flag. Turn test mode off when done.',
+ 'c.input':'Input','c.fps':'max','c.infer':'Inference','c.frames':'frames','c.detect':'detections','c.raw':'before filters',
+ 'c.classes':'Classes to detect','c.more':'Show {n} more classes','c.all':'All','c.none':'None','c.zones':'Detection zones','c.zones.help':'No zones = whole view. An object counts only when its centre is inside a zone.','c.zone.add':'Draw zone','c.zone.del':'Delete',
+ 'c.test':'Test mode','c.test.help':'Boxes are still drawn, but events carry a test flag so integrations do not alarm while you verify.',
+ 'c.alarm':'Send test alarm','c.alarm.help':'Sends one synthetic detection through every output without anyone walking past. Check that the VMS or relay receives it.','c.alarm.done':'Test alarm sent. {n} subscriber(s) received it.',
+ 'c.adv':'Advanced','c.minscore':'Minimum score (above the package default only)','c.compile':'Compile','c.report':'Quantisation report','c.match':'Box match rate','c.iou':'Mean IoU','c.scored':'Score delta','c.missed':'Missed / extra','c.speed':'PC speed','c.noreport':'No report (offline packaging or eval not requested)','c.job':'Compile job page','c.sig':'Signature','c.nosig':'unsigned','c.installed':'Installed at',
+ 'b.start':'Start','b.stop':'Stop','b.rollback':'Roll back','b.remove':'Remove','b.cancel':'Cancel','b.done':'Done','b.clear':'Clear','b.save':'Save',
+ 'rm.title':'Remove {m}','rm.body':'Deletes the model files, its settings (classes, zones) and the kept previous version. This cannot be undone. A running model stops immediately.','rm.btn':'Remove',
+ 'rb.body':'Restores the kept previous version. A running model restarts on it.','rb.btn':'Roll back',
+ 'z.title':'Draw a detection zone','z.help':'Tap the image to place corners (3 or more). Done saves it.','z.name':'Zone name',
+ 'up.ing':'Uploading…','up.ok':'Installed: {id}. A running model switched to the new version.','up.bad':'Install failed: {e}','up.badname':'The file name does not follow the rule. It must be NNN_Name_V_WxH.wpk.',
+ 'e.none':'No detection events yet. They appear here while a model runs and people or vehicles are in view.','e.test':'test','e.alarm':'test alarm','e.zone':'zone',
+ 'v.model':'Model','v.installed':'Installed','v.prev':'Previous version','v.yes':'kept','v.no':'none',
+ 'er.none':'No errors recorded.','fb.sent':'Report saved ({id}){fw}','fb.fw':' · forwarded to the service','fb.local':' · kept locally (service not connected)','fb.need':'Please write one line.','seq.thanks':'Thank you. We will act on it.',
+ 'h.ok':'OK','h.bad':'Problem','h.down':'No response','updated':'updated {n} s ago','m.none':'No models installed. Pick a .wpk file above to install one.'
+}};
+let LANG=localStorage.getItem('lang')||'ko';
+const t=(k,v={})=>((T[LANG][k]??T.ko[k]??k)+'').replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+function setLang(l){LANG=l;localStorage.setItem('lang',l);document.documentElement.lang=l;document.getElementById('lang').textContent=l==='ko'?'EN':'한';
+  document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.dataset.i18n;const txt=t(k);
+    if(e.tagName==='LABEL'&&e.firstChild&&e.firstChild.nodeType===3)e.firstChild.nodeValue=txt;else if(e.children.length===0)e.textContent=txt;});
+  render();}
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtTime=ts=>new Intl.DateTimeFormat(LANG==='ko'?'ko-KR':'en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(ts*1000));
+const fmtDur=s=>s<3600?`${Math.floor(s/60)}m ${s%60}s`:`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`;
+const PAL=['#0072b2','#e69f00','#009e73','#d55e00'];
+
+// ---------- tabs (hash routing)
+function showTab(){const h=(location.hash||'#status').slice(1);document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id==='s-'+h));
+  document.querySelectorAll('nav a.tab').forEach(a=>a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(h==='live')liveUrl();else $('#stream').removeAttribute('src');if(h==='events')loadEvents();}
+addEventListener('hashchange',showTab);
+
+// ---------- data
+let H=null,M=[],lastOk=0;
+async function pull(){try{const [h,m]=await Promise.all([fetch('/api/health').then(r=>r.json()),fetch('/api/models').then(r=>r.json())]);H=h;M=m;lastOk=Date.now();}catch(e){H=null;}render();}
+function render(){renderHealth();renderStatus();renderModels();renderLegend();renderMaint();}
+function renderHealth(){const c=$('#healthchip');if(!H){c.className='chip bad';c.textContent='⚠ '+t('h.down');return;}
+  c.className='chip '+(H.ok?'ok':'bad');c.textContent=(H.ok?'● ':'⚠ ')+(H.ok?t('h.ok'):t('h.bad'))+` · v${H.version}`;$('#host').textContent=H.host||'';}
+function stateOf(m){if(m.state==='error')return['bad','⚠ '+t('error')];if(m.state==='running'&&m.settings?.test)return['info','◐ '+t('test')];if(m.state==='running')return['ok','● '+t('running')];return['ok','○ '+t('stopped')];}
+function renderStatus(){if(!H){$('#dev').innerHTML=`<dt>—</dt><dd class="state bad">${t('h.down')}</dd>`;return;}
+  const age=H.source.frame_age_s;
+  $('#dev').innerHTML=`<dt>${t('d.version')}</dt><dd class="num">aid ${esc(H.version)}</dd><dt>${t('d.target')}</dt><dd>${esc(H.target)} / ${esc(H.backend)}</dd>
+   <dt>${t('d.uptime')}</dt><dd class="num">${fmtDur(H.uptime_s)}</dd><dt>${t('d.clock')}</dt><dd class="num ${H.clock_ok?'':'state bad'}">${H.clock_ok?esc(H.time):t('d.clockbad')}</dd>
+   <dt>${t('d.service')}</dt><dd>${H.service_url?esc(H.service_url):'<span class="muted">'+t('d.none')+'</span>'}</dd>`;
+  const sstate=age==null?['bad',t('noframe')]:age>2?['warn',t('stale')]:['ok',t('ok')];
+  $('#src').innerHTML=`<dt>${t('s.kind')}</dt><dd>${esc(H.source.kind)}</dd><dt>${t('s.age')}</dt><dd class="num">${age==null?'—':age+' '+t('s.ago')}</dd><dt>${t('s.state')}</dt><dd class="state ${sstate[0]}">${sstate[1]}</dd>`;
+  const det=M.filter(m=>m.state==='running').reduce((a,m)=>a+(m.objects?.length||0),0);
+  $('#mdl').innerHTML=`<dt>${t('m.running')}</dt><dd class="num">${H.running} / ${M.length}</dd><dt>${t('m.errors')}</dt><dd class="num ${H.errors?'state warn':''}">${H.errors}</dd>`;
+  const al=[];
+  if(age==null)al.push(['bad',t('a.noframe'),t('a.noframe.act')]);else if(age>2)al.push(['warn',t('a.stale',{n:age}),t('a.stale.act')]);
+  M.filter(m=>m.state==='error').forEach(m=>al.push(['bad',t('a.err',{m:m.name}),esc(m.error)+' — '+t('a.err.act')]));
+  if(M.length&&!H.running)al.push(['warn',t('a.norun'),t('a.norun.act')]);
+  if(!H.clock_ok)al.push(['warn',t('a.clock'),t('a.clock.act')]);
+  M.filter(m=>!m.signature).forEach(m=>al.push(['warn',t('a.unsigned',{m:m.name}),t('a.unsigned.act')]));
+  M.filter(m=>m.settings?.test&&m.state==='running').forEach(m=>al.push(['ok',t('a.test',{m:m.name}),t('a.test.act')]));
+  $('#alerts').innerHTML=al.length?al.map(([c,h,a])=>`<div class="alert ${c}"><b>${h}</b><span class="act">${a}</span></div>`).join(''):`<p class="muted">${t('a.none')}</p>`;}
+
+// ---------- live
+function liveUrl(){const q=`?zones=${$('#o-zones').checked?1:0}&scores=${$('#o-scores').checked?1:0}`;$('#stream').src='/stream.mjpg'+q;}
+function renderLegend(){const run=M.filter(m=>m.state==='running');$('#legend').innerHTML=run.map((m,i)=>`<span><i style="background:${PAL[i%4]}"></i>${esc(m.name)}${m.settings?.test?' ('+t('test')+')':''}</span>`).join('')||'';}
+
+// ---------- models
+function pct(v){return v==null?'—':(v*100).toFixed(1)+'%'}
+function grade(v){return v==null?'':v>=0.9?'state ok':v>=0.75?'state warn':'state bad'}
+function renderModels(){const el=$('#models');if(!M.length){el.innerHTML=`<div class="empty">${t('m.none')}</div>`;return;}
+  const open=new Set([...el.querySelectorAll('details[open]')].map(d=>d.id));
+  el.innerHTML=M.map(m=>{const [sc,st]=stateOf(m);const s=m.settings||{};const cls=s.classes;const labels=m.classes||[];
+    const chip=l=>{const on=cls===null||cls===undefined||cls.includes(l);return `<label class="${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="toggleClass('${m.id}','${esc(l)}',this.checked)">${esc(l)}</label>`};
+    const COMMON=['person','bicycle','car','motorcycle','bus','truck','dog','cat','bird'];
+    const first=labels.length>14?labels.filter(l=>COMMON.includes(l)||(Array.isArray(cls)&&cls.includes(l))):labels;const rest=labels.filter(l=>!first.includes(l));
+    const nOn=cls==null?labels.length:cls.length;
+    const chips=first.map(chip).join('')+(rest.length?`<details class="more" ${open.has('more-'+m.id)?'open':''} id="more-${m.id}"><summary class="muted">${t('c.more',{n:rest.length})}</summary><div class="classes">${rest.map(chip).join('')}</div></details>`:'');
+    const zones=(s.zones||[]).map((z,i)=>`<span class="chip">${esc(z.name)} <button class="sm outline secondary" style="min-height:26px;padding:0 .5rem;border:0" title="${t('c.zone.del')}" onclick="delZone('${m.id}',${i})">✕</button></span>`).join('');
+    const c=m.compile;const r=c?.report;const job=c?.job&&H?.service_url?`<a href="${esc(H.service_url)}/jobs/${esc(c.job)}" target="_blank">${t('c.job')} ${esc(c.job)}</a>`:'';
+    return `<article id="m-${m.id}"><header><h3>${esc(m.name)}</h3><span class="state ${sc}">${st}</span><span class="muted">${esc(m.id)}</span>
+     <span class="muted num" style="margin-left:auto">${m.input.width}×${m.input.height} · ${esc(m.operation)} · ${esc(m.backend)} · ${t('c.fps')} ${m.fps} fps</span></header>
+     <p class="num muted">${t('c.infer')} ${m.stats.infer_ms} ms · ${m.stats.frames} ${t('c.frames')} · ${t('c.detect')} ${m.raw_count??0} ${t('c.raw')}</p>
+     ${m.error?`<div class="alert bad"><b>${t('error')}</b>${esc(m.error)}</div>`:''}
+     <h4 style="font-size:1rem;margin:.6rem 0 .3rem">${t('c.classes')} <span class="muted num" style="font-weight:400">${nOn}/${labels.length}</span> <button class="sm secondary outline" onclick="setClasses('${m.id}',null)">${t('c.all')}</button> <button class="sm secondary outline" onclick="setClasses('${m.id}',[])">${t('c.none')}</button></h4>
+     <div class="classes">${chips}</div>
+     <h4 style="font-size:1rem;margin:.8rem 0 .3rem">${t('c.zones')}</h4><p class="muted" style="margin:0 0 .4rem">${t('c.zones.help')}</p>
+     <div class="row">${zones}<button class="sm secondary" onclick="drawZone('${m.id}')">${t('c.zone.add')}</button></div>
+     <div class="grid" style="margin-top:.8rem"><label><input type="checkbox" role="switch" ${s.test?'checked':''} onchange="setTest('${m.id}',this.checked)"> ${t('c.test')}<br><small class="muted">${t('c.test.help')}</small></label>
+      <div><button class="sm secondary" onclick="testAlarm('${m.id}')">${t('c.alarm')}</button><br><small class="muted">${t('c.alarm.help')}</small></div></div>
+     <details id="adv-${m.id}" ${open.has('adv-'+m.id)?'open':''}><summary>${t('c.adv')}</summary>
+      <label>${t('c.minscore')}: <output class="num">${s.min_score??'—'}</output><input type="range" min="0" max="1" step="0.05" value="${s.min_score??0}" onchange="setMin('${m.id}',this.value)"></label>
+      <dl class="kv"><dt>${t('c.compile')}</dt><dd>${c?`${esc(c.toolchain||'')} · ${c.quantized?'INT8':'FP32'} · ${esc(m.target||'')} ${c.verdict?`· <span class="${c.verdict.level==='PASS'?'state ok':c.verdict.level==='WARN'?'state warn':c.verdict.level==='FAIL'?'state bad':'muted'}">${esc(c.verdict.level)}</span>`:''} ${job}`:'<span class="muted">—</span>'}</dd>
+       <dt>${t('c.sig')}</dt><dd>${m.signature?esc(m.signature.key_id):'<span class="state warn">'+t('c.nosig')+'</span>'}</dd><dt>${t('c.installed')}</dt><dd class="num">${esc(m.installed_at||'')}</dd></dl>
+      ${r?`<table><tr><td>${t('c.match')}</td><td class="${grade(r.match_rate)} num"><span class="bar" style="width:${(r.match_rate||0)*80}px"></span> ${pct(r.match_rate)}</td></tr>
+       <tr><td>${t('c.iou')}</td><td class="${grade(r.mean_iou)} num">${r.mean_iou??'—'}</td></tr><tr><td>${t('c.scored')}</td><td class="num">${r.mean_score_delta==null?'—':(r.mean_score_delta>0?'+':'')+r.mean_score_delta}</td></tr>
+       <tr><td>${t('c.missed')}</td><td class="num">${r.missed} / ${r.extra}</td></tr><tr><td>${t('c.speed')}</td><td class="num">FP32 ${r.ref_ms} ms → ${r.test_ms} ms</td></tr></table>`:`<p class="muted">${t('c.noreport')}</p>`}
+     </details>
+     <footer class="actions">${m.state==='running'?`<button class="secondary" onclick="act('${m.id}','stop')">${t('b.stop')}</button>`:`<button onclick="act('${m.id}','start')">${t('b.start')}</button>`}
+      ${m.has_prev?`<button class="secondary outline" onclick="confirmRollback('${m.id}','${esc(m.name)}')">${t('b.rollback')}</button>`:''}
+      <button class="outline contrast" style="margin-left:auto" onclick="confirmRemove('${m.id}','${esc(m.name)}')">${t('b.remove')}</button></footer></article>`}).join('');
+  const sel=$('#fb-model');const cur=sel.value;sel.innerHTML='<option value="">-</option>'+M.map(m=>`<option value="${m.id}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('');}
+async function post(url,body){const r=await fetch(url,{method:'POST',body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j;}
+async function act(id,a){try{await post(`/api/models/${id}/${a}`);}catch(e){toast(e.message,'bad');}pull();}
+async function settings(id,s){try{await post(`/api/models/${id}/settings`,s);}catch(e){toast(e.message,'bad');}pull();}
+function setClasses(id,c){settings(id,{classes:c});}
+function toggleClass(id,l,on){const m=M.find(x=>x.id===id);let c=m.settings.classes===null||m.settings.classes===undefined?[...m.classes]:[...m.settings.classes];c=on?[...new Set([...c,l])]:c.filter(x=>x!==l);settings(id,{classes:c.length===m.classes.length?null:c});}
+function setTest(id,v){settings(id,{test:v});}
+function setMin(id,v){settings(id,{min_score:+v>0?+v:null});}
+function delZone(id,i){const m=M.find(x=>x.id===id);settings(id,{zones:m.settings.zones.filter((_,k)=>k!==i)});}
+async function testAlarm(id){try{const r=await post(`/api/models/${id}/test-alarm`);toast(t('c.alarm.done',{n:r.subscribers}),'good');}catch(e){toast(e.message,'bad');}}
+function toast(msg,cls){const el=$('#upmsg');el.className='msg '+(cls||'');el.textContent=msg;}
+$('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!/^\d{3}_[A-Za-z0-9]+_\d+_\d+x\d+\.wpk$/.test(f.name)){toast(t('up.badname'),'bad');return;}
+  toast(t('up.ing'));try{const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});const j=await r.json();
+  if(j.error)toast(t('up.bad',{e:j.error}),'bad');else toast(t('up.ok',{id:j.id}),'good');}catch(err){toast(t('up.bad',{e:err.message}),'bad');}e.target.value='';pull();};
+
+// ---------- dialogs
+function dialog(title,body,buttons){$('#dlg-title').textContent=title;$('#dlg-body').innerHTML=body;$('#dlg-foot').innerHTML='';
+  buttons.forEach(([label,cls,fn])=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.style.width='auto';b.onclick=()=>{fn&&fn();};$('#dlg-foot').appendChild(b);});$('#dlg').showModal();}
+const close=()=>$('#dlg').close();
+function confirmRemove(id,name){dialog(t('rm.title',{m:name}),`<p>${t('rm.body')}</p>`,[[t('b.cancel'),'secondary',close],[t('rm.btn'),'contrast',()=>{close();act(id,'remove');}]]);}
+function confirmRollback(id,name){dialog(t('b.rollback')+' · '+name,`<p>${t('rb.body')}</p>`,[[t('b.cancel'),'secondary',close],[t('rb.btn'),'',()=>{close();act(id,'rollback');}]]);}
+function drawZone(id){const m=M.find(x=>x.id===id);let pts=[];
+  dialog(t('z.title')+' · '+m.name,`<p class="muted">${t('z.help')}</p><canvas class="zone-canvas" id="zc"></canvas><label>${t('z.name')}<input id="zname" value="zone${(m.settings.zones||[]).length+1}" maxlength="40"></label>`,
+    [[t('b.cancel'),'secondary',close],[t('b.clear'),'secondary outline',()=>{pts=[];draw();}],[t('b.done'),'',()=>{if(pts.length<3)return;close();settings(id,{zones:[...(m.settings.zones||[]),{name:$('#zname').value||'zone',points:pts}]});}]]);
+  const cv=$('#zc'),ctx=cv.getContext('2d'),img=new Image();img.src='/snapshot.jpg?scores=0&names=0&t='+Date.now();
+  function draw(){ctx.drawImage(img,0,0,cv.width,cv.height);(m.settings.zones||[]).forEach(z=>poly(z.points,'#9ca3af'));if(pts.length)poly(pts,'#0072b2',true);}
+  function poly(p,col,open){ctx.strokeStyle=col;ctx.fillStyle=col+'33';ctx.lineWidth=2;ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x*cv.width,y*cv.height):ctx.moveTo(x*cv.width,y*cv.height));if(!open||p.length>2)ctx.closePath();ctx.fill();ctx.stroke();p.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x*cv.width,y*cv.height,5,0,7);ctx.fillStyle=col;ctx.fill();});}
+  img.onload=()=>{cv.width=img.naturalWidth;cv.height=img.naturalHeight;draw();};
+  cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();pts.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);draw();};}
+
+// ---------- events
+async function loadEvents(){const q=new URLSearchParams({limit:60});if($('#ev-model').value)q.set('model',$('#ev-model').value);if($('#ev-label').value)q.set('label',$('#ev-label').value);if(!$('#ev-test').checked)q.set('test','0');
+  let evs=[];try{evs=await (await fetch('/api/events?'+q)).json();}catch(e){}
+  const ms=$('#ev-model'),ls=$('#ev-label');const mv=ms.value,lv=ls.value;
+  ms.innerHTML=`<option value="">${t('ev.allmodels')}</option>`+M.map(m=>`<option value="${m.id}" ${m.id===mv?'selected':''}>${esc(m.name)}</option>`).join('');
+  const labels=[...new Set(M.flatMap(m=>m.classes||[]))];ls.innerHTML=`<option value="">${t('ev.alllabels')}</option>`+labels.map(l=>`<option ${l===lv?'selected':''}>${esc(l)}</option>`).join('');
+  $('#evgrid').innerHTML=evs.length?evs.map(e=>`<div class="ev" onclick="showEvent('${e.id}')"><img loading="lazy" src="/api/events/${e.id}.jpg" alt=""><div><span class="num">${fmtTime(e.ts)}</span> · ${esc(e.name)}<br>
+    ${e.labels.map(l=>`<span class="chip">${esc(l)}</span>`).join(' ')} ${e.zones.map(z=>`<span class="chip info">${t('e.zone')} ${esc(z)}</span>`).join(' ')} ${e.alarm?`<span class="chip info">${t('e.alarm')}</span>`:e.test?`<span class="chip info">${t('e.test')}</span>`:''} <span class="muted num">×${e.count}</span></div></div>`).join(''):`<div class="empty" style="grid-column:1/-1">${t('e.none')}</div>`;}
+function showEvent(id){dialog('',`<img src="/api/events/${id}.jpg" style="width:100%;border-radius:6px">`,[[t('b.done'),'secondary',close]]);}
+
+// ---------- maintenance
+function renderMaint(){$('#versions').innerHTML=`<tr><th>${t('v.model')}</th><th>${t('v.installed')}</th><th>${t('v.prev')}</th></tr>`+M.map(m=>`<tr><td>${esc(m.name)}<br><small class="muted">${esc(m.id)}</small></td><td class="num">${esc(m.installed_at||'')}</td>
+   <td>${m.has_prev?`<button class="sm secondary outline" onclick="confirmRollback('${m.id}','${esc(m.name)}')">${t('b.rollback')}</button>`:`<span class="muted">${t('v.no')}</span>`}</td></tr>`).join('');}
+async function loadErrors(){try{const d=await (await fetch('/api/diag')).json();const er=d.errors.slice(-20).reverse();
+  $('#errors').innerHTML=er.length?`<table>${er.map(e=>`<tr><td class="num muted">${fmtTime(e.ts)}</td><td>${esc(e.where)}</td><td>${esc(e.message)}</td></tr>`).join('')}</table>`:`<p class="muted">${t('er.none')}</p>`;}catch(e){}}
+async function sendFeedback(){const c=$('#fb-text').value.trim();if(!c){$('#fbmsg').className='msg bad';$('#fbmsg').textContent=t('fb.need');return;}
+  $('#fb-send').setAttribute('aria-busy','true');
+  try{const r=await post('/api/feedback',{comment:c,category:$('#fb-cat').value,model:$('#fb-model').value||null,attach:{diag:$('#at-diag').checked,snapshot:$('#at-snap').checked,events:$('#at-ev').checked}});
+   $('#fbmsg').className='msg good';$('#fbmsg').textContent=t('fb.sent',{id:r.id,fw:r.forwarded?t('fb.fw'):t('fb.local')});$('#fb-text').value='';$('#seq').hidden=false;}
+  catch(e){$('#fbmsg').className='msg bad';$('#fbmsg').textContent=e.message;}
+  $('#fb-send').removeAttribute('aria-busy');}
+async function sendSeq(n){try{await post('/api/feedback',{comment:'SEQ',category:'seq',seq:n,attach:{diag:false,snapshot:false,events:false}});}catch(e){}$('#seq').innerHTML=`<p class="muted">${t('seq.thanks')}</p>`;}
+
+// ---------- streams & timers
 const log=$('#log');let n=0;
-new EventSource('/events').onmessage=e=>{const ev=JSON.parse(e.data);
-  const line=`${new Date(ev.ts*1000).toLocaleTimeString()} ${ev.name} ${ev.infer_ms}ms `+ev.objects.map(o=>`${o.label}:${o.score}`).join(' ');
-  log.textContent=(line+'\n'+log.textContent).split('\n').slice(0,200).join('\n');if(++n%10===0)refresh();};
-async function health(){try{const h=await (await fetch('/api/health')).json();
-  $('#health').textContent=`aid v${h.version} · ${h.target}/${h.backend} · 가동 ${Math.floor(h.uptime_s/60)}분 · 프레임 ${h.source.frame_age_s}s 전 · 오류 ${h.errors}`;
-  $('#health').style.color=h.ok?'#9f9':'#f88';}catch(e){$('#health').textContent='데몬 응답 없음';$('#health').style.color='#f88';}}
-async function feedback(){
-  const cat=prompt('종류를 고르세요: 1 오검출/미검출  2 느림  3 설치/업로드 실패  4 화면/사용성  5 기타','1'); if(cat===null)return;
-  const names={1:'detection',2:'performance',3:'install',4:'usability',5:'other'};
-  const c=prompt('무엇이 불편했나요? (현재 화면·모델 상태·최근 이벤트가 함께 첨부됩니다)'); if(!c)return;
-  const r=await (await fetch('/api/feedback',{method:'POST',body:JSON.stringify({comment:c,category:names[cat]||'other'})})).json();
-  $('#msg').textContent=r.error?('오류: '+r.error):`신고 저장됨 ${r.id}${r.forwarded?' · 서비스로 전송됨':' · 로컬 보관(서비스 미연결)'}`;}
-refresh();health();setInterval(refresh,5000);setInterval(health,5000);
+function sse(){const es=new EventSource('/events');es.onmessage=e=>{const ev=JSON.parse(e.data);
+  const line=`${fmtTime(ev.ts)} ${ev.name}${ev.test?' [test]':''} ${ev.infer_ms}ms `+ev.objects.map(o=>`${o.label}:${o.score}${o.zone?'@'+o.zone:''}`).join(' ');
+  log.textContent=(line+'\n'+log.textContent).split('\n').slice(0,200).join('\n');
+  const m=M.find(x=>x.id===ev.model);if(m)m.objects=ev.objects;
+  if(++n%20===0&&location.hash==='#events')loadEvents();};es.onerror=()=>{es.close();setTimeout(sse,3000);};}
+setInterval(()=>{const s=Math.round((Date.now()-lastOk)/1000);$('#updated').textContent=lastOk?t('updated',{n:s}):'';$('#updated').style.color=s>15?'var(--warn)':'';},1000);
+setInterval(pull,4000);setInterval(loadErrors,10000);
+// SEQ buttons are generated here (template literal in HTML is not evaluated)
+$('#seq .seq').innerHTML=[1,2,3,4,5,6,7].map(k=>`<button class="sm secondary outline" onclick="sendSeq(${k})">${k}</button>`).join('');
+setLang(LANG);showTab();pull();loadErrors();sse();
 </script></body></html>
