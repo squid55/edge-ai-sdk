@@ -10,7 +10,7 @@ def exp(model, dst, **kw):
 # a user-trained model: 1 epoch on coco8, exported with opset 12 (what an older recipe gives)
 YOLO('yolov8n.pt').train(data='coco8.yaml', epochs=1, imgsz=640, device='cpu', project='runs', name='t', exist_ok=True, verbose=False, plots=False)
 exp('runs/t/weights/best.pt', 'mymodel.onnx', imgsz=[384, 640], opset=12)
-# a 1-class model ("사람만")
+# a 1-class model (person only)
 YOLO('yolov8n.pt').train(data='coco8.yaml', epochs=1, imgsz=640, device='cpu', project='runs', name='one', exist_ok=True, verbose=False, plots=False, single_cls=True)
 exp('runs/one/weights/best.pt', 'oneclass.onnx', imgsz=[384, 640], opset=13)
 open('one_label.txt', 'w').write('person\n')

@@ -22,8 +22,11 @@ wisecon make ... --calib ./site-photos
 ## What happens without them
 
 ```
-│ 판정 WARN · FP32로 냈습니다: 보정 이미지가 없어 INT8 대신 FP32로 만들었습니다
-│ FP32 · 서명 없음 (시험용)
+┌─ Package created, check the note ──────────────────────────────────────────────────────────┐
+│ ~/hardhat/out/020_HardHat_1_640x384.wpk  10.0 MB                                           │
+│ Verdict WARN: built as FP32: no calibration images, so the package is FP32 instead of INT8 │
+│ FP32, unsigned (test only)                                                                 │
+└────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 The package is built at full precision and marked WARN. It is accurate and it runs on the simulator. On a real camera it will be slow or will not run on the AI processor at all. Treat this as "not finished", not as an error.
@@ -46,7 +49,7 @@ In order of how often it helps:
 
 1. Add more photos, and more varied ones. A folder of near-identical frames calibrates badly.
 2. Use photos from the real site instead of the training set.
-3. Re-export with `opset=13` if you used an older one. The tool says so: `opset 12: 채널별 양자화 불가`.
+3. Re-export with `opset=13` if you used an older one. The tool says so: `opset 12: per-channel quantisation is not possible`.
 4. Build with `--no-quantize` to confirm the model itself is fine, then come back to 1.
 
 See [Reading the Result](result.md) for what the numbers mean.

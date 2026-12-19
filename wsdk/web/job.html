@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>컴파일 잡 · Wisecon Edge AI</title><link rel="stylesheet" href="/pico.min.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build record · Wisecon Edge AI</title><link rel="stylesheet" href="/pico.min.css">
 <style>
 :root{--pico-font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;--warn:#e69f00;--bad:#d55e00;--good:#009e73;--info:#0072b2}
 body{word-break:keep-all}.num{font-variant-numeric:tabular-nums}
@@ -13,37 +13,37 @@ table td,table th{padding:.35rem .5rem;font-size:.9rem}.g-ok{color:#6b7280}.g-wa
 code.blk{display:block;white-space:pre-wrap;padding:.6rem .8rem;font-size:.85rem}
 .fix{border-left:4px solid var(--info);padding:.5rem .9rem;background:var(--pico-card-background-color)}
 </style></head><body><main class="container">
-<nav><ul><li><strong>Wisecon Edge AI · 컴파일 서비스</strong></li></ul><ul><li><a href="javascript:history.back()">← 뒤로</a></li></ul></nav>
+<nav><ul><li><strong>Wisecon Edge AI · Build record</strong></li></ul><ul><li><a href="javascript:history.back()">← Back</a></li></ul></nav>
 <div id="root"></div>
 <script>
 const J=__JOB__;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=v=>v==null?'—':(v*100).toFixed(1)+'%',g=v=>v==null?'':v>=0.9?'g-ok':v>=0.75?'g-warn':'g-bad';
 const c=J.manifest?.compile||{},r=c.report,v=c.verdict||{},ops=c.ops,pf=J.preflight;
-let h=`<p class="muted num">잡 <strong>${esc(J.id)}</strong> · ${esc(J.ts)} · 고객 ${esc(J.customer||'-')} · 서비스 v${esc(J.service_version)} · ${J.seconds??'-'} s · <a href="/jobs/${esc(J.id)}.json">JSON</a></p>`;
+let h=`<p class="muted num">Record <strong>${esc(J.id)}</strong> · ${esc(J.ts)} · customer ${esc(J.customer||'-')} · v${esc(J.service_version)} · ${J.seconds??'-'} s · <a href="/jobs/${esc(J.id)}.json">JSON</a></p>`;
 if(J.status==='failed'){const e=J.error||{};
  h+=`<div class="banner FAILED"><h2>FAILED · ${esc(e.what)}</h2><p>${esc(e.why)}</p></div>
- <div class="fix"><strong>해결</strong><p>${esc(e.fix)}</p>${e.doc?`<a href="${esc(e.doc)}">${esc(e.doc)}</a>`:''}</div>
- <p class="muted" style="margin-top:1rem">이 페이지 주소나 잡 ID <code>${esc(J.id)}</code>를 함께 알려 주시면 바로 추적됩니다.</p>`;
- if(pf)h+=`<h4>사전 점검 결과</h4><dl class="kv"><dt>opset</dt><dd>${pf.opset}</dd><dt>입력</dt><dd class="num">${esc(pf.input.name)} ${JSON.stringify(pf.input.shape)}</dd><dt>노드</dt><dd>${pf.nodes}</dd></dl>`;
+ <div class="fix"><strong>Fix</strong><p>${esc(e.fix)}</p>${e.doc?`<a href="${esc(e.doc)}">${esc(e.doc)}</a>`:''}</div>
+ <p class="muted" style="margin-top:1rem">Send this page address or the record ID <code>${esc(J.id)}</code> when you ask for help.</p>`;
+ if(pf)h+=`<h4>Check result</h4><dl class="kv"><dt>opset</dt><dd>${pf.opset}</dd><dt>Input</dt><dd class="num">${esc(pf.input.name)} ${JSON.stringify(pf.input.shape)}</dd><dt>Operations</dt><dd>${pf.nodes}</dd></dl>`;
 }else{
  const req=J.request||{};const lvl=v.level||'NOEVAL';
- h+=`<div class="banner ${lvl}"><h2>${lvl==='PASS'?'PASS · 바로 배포 가능':lvl==='WARN'?'WARN · 배포 전 현장 확인':lvl==='FAIL'?'FAIL · 배포하지 마세요':'평가 없음 · 정확도 미확인'}</h2><p>${esc(v.reason||'')}</p></div>
- <div class="grid"><article><h4>패키지</h4><dl class="kv"><dt>파일</dt><dd class="num">${esc(J.package)} <span class="muted">(${(J.size/1048576).toFixed(1)} MB)</span></dd>
-  <dt>대상</dt><dd>${esc(J.manifest.target)} · ${esc(c.toolchain)} · ${c.quantized?'INT8':'FP32'}${c.quantized?` (보정 ${c.calibration_images||0}장)`:''}</dd>
-  <dt>입력</dt><dd class="num">${pf?esc(pf.input.name)+' '+JSON.stringify(pf.input.shape):''} · opset ${c.opset??pf?.opset??'-'}</dd>
-  <dt>서명</dt><dd>${J.manifest.signature?esc(J.manifest.signature.key_id):'<span class="g-warn">없음</span>'}</dd>
-  <dt>라벨</dt><dd>${J.labels??'-'}개</dd></dl></article>
- <article><h4>정확도 (FP32 대비 INT8, 평가 이미지 ${r?r.images:0}장)</h4>${r?`
-  <div class="grid"><div><div class="big num ${g(r.match_rate)}">${pct(r.match_rate)}</div><small class="muted">박스 일치율 (IoU≥0.5, 같은 클래스)</small></div>
-  <div><div class="big num ${g(r.mean_iou)}">${r.mean_iou??'—'}</div><small class="muted">평균 IoU</small></div>
-  <div><div class="big num">${r.mean_score_delta==null?'—':(r.mean_score_delta>0?'+':'')+r.mean_score_delta.toFixed(3)}</div><small class="muted">점수 변화</small></div></div>
-  <p class="muted num">놓침 ${r.missed} · 추가 ${r.extra} · 기준 박스 ${r.ref_boxes}개</p>`:'<p class="muted">eval=1로 요청하면 FP32 기준 모델과 박스 단위로 비교합니다.</p>'}</article></div>
- ${r?`<article><h4>속도 (서비스 PC, onnxruntime CPU — 장치 지연은 보드 CI가 측정)</h4><p class="num">FP32 ${r.ref_ms} ms → ${r.test_ms} ms / 이미지</p>
-  ${r.per_class&&Object.keys(r.per_class).length?`<details><summary>클래스별 일치율</summary><table><tr><th>클래스</th><th>일치/기준</th><th>비율</th></tr>${Object.entries(r.per_class).sort((a,b)=>b[1].ref-a[1].ref).map(([k,x])=>`<tr><td>${esc(k)}</td><td class="num">${x.matched}/${x.ref}</td><td class="num ${g(x.rate)}">${pct(x.rate)}</td></tr>`).join('')}</table></details>`:''}</article>`:''}
- ${ops?`<article><h4>연산 배치 · INT8 ${ops.int8} / FP32 ${ops.fp32} (전체 ${ops.total})</h4><p class="muted">FP32로 남긴 연산이 먼저 나옵니다. 이유 없이 남기는 연산은 없습니다.</p>
-  <details ${ops.fp32?'open':''}><summary>연산별 표</summary><table><tr><th>연산</th><th>개수</th><th>정밀도</th><th>이유</th></tr>${ops.rows.map(o=>`<tr><td>${esc(o.op)}</td><td class="num">${o.count}</td><td class="${o.precision==='INT8'?'g-ok':'g-warn'}">${o.precision}</td><td>${esc(o.reason)}</td></tr>`).join('')}</table></details></article>`:''}
- <article><h4>다음 단계</h4><ol><li>받은 <code>${esc(J.package)}</code>를 카메라 관리 화면 → 모델 → 설치에 올립니다.</li><li>시험 모드를 켜고 라이브에서 박스를 확인한 뒤, 시험 알람으로 연동을 확인합니다.</li><li>이상 없으면 시험 모드를 끕니다.</li></ol>
- <details><summary>요청 그대로 (curl)</summary><code class="blk">curl -H "X-Api-Key: &lt;key&gt;" -F onnx=@model.onnx -F cfg=@model.cfg -F labels=@labels.txt ${Object.entries(req).map(([k,x])=>`-F ${k}=${esc(x)}`).join(' ')} ${location.origin}/compile -o ${esc(J.package)}</code></details></article>`;}
+ h+=`<div class="banner ${lvl}"><h2>${lvl==='PASS'?'PASS · ready to deploy':lvl==='WARN'?'WARN · check on site before deploying':lvl==='FAIL'?'FAIL · do not deploy':'Not verified · accuracy unknown'}</h2><p>${esc(v.reason||'')}</p></div>
+ <div class="grid"><article><h4>Package</h4><dl class="kv"><dt>File</dt><dd class="num">${esc(J.package)} <span class="muted">(${(J.size/1048576).toFixed(1)} MB)</span></dd>
+  <dt>Target</dt><dd>${esc(J.manifest.target)} · ${esc(c.toolchain)} · ${c.quantized?'INT8':'FP32'}${c.quantized?` (${c.calibration_images||0} calibration images)`:''}</dd>
+  <dt>Input</dt><dd class="num">${pf?esc(pf.input.name)+' '+JSON.stringify(pf.input.shape):''} · opset ${c.opset??pf?.opset??'-'}</dd>
+  <dt>Signature</dt><dd>${J.manifest.signature?esc(J.manifest.signature.key_id):'<span class="g-warn">none (test only)</span>'}</dd>
+  <dt>Classes</dt><dd>${J.labels??'-'}</dd></dl></article>
+ <article><h4>Accuracy (INT8 against FP32, ${r?r.images:0} verification images)</h4>${r?`
+  <div class="grid"><div><div class="big num ${g(r.match_rate)}">${pct(r.match_rate)}</div><small class="muted">box match (IoU ≥ 0.5, same class)</small></div>
+  <div><div class="big num ${g(r.mean_iou)}">${r.mean_iou??'—'}</div><small class="muted">mean IoU</small></div>
+  <div><div class="big num">${r.mean_score_delta==null?'—':(r.mean_score_delta>0?'+':'')+r.mean_score_delta.toFixed(3)}</div><small class="muted">score change</small></div></div>
+  <p class="muted num">missed ${r.missed} · extra ${r.extra} · ${r.ref_boxes} reference boxes</p>`:'<p class="muted">With verification images, the converted model is compared box by box with the original.</p>'}</article></div>
+ ${r?`<article><h4>Speed (this PC, onnxruntime CPU; not the speed on a camera)</h4><p class="num">FP32 ${r.ref_ms} ms → ${r.test_ms} ms per image</p>
+  ${r.per_class&&Object.keys(r.per_class).length?`<details><summary>Box match per class</summary><table><tr><th>Class</th><th>Matched / reference</th><th>Rate</th></tr>${Object.entries(r.per_class).sort((a,b)=>b[1].ref-a[1].ref).map(([k,x])=>`<tr><td>${esc(k)}</td><td class="num">${x.matched}/${x.ref}</td><td class="num ${g(x.rate)}">${pct(x.rate)}</td></tr>`).join('')}</table></details>`:''}</article>`:''}
+ ${ops?`<article><h4>Operations · INT8 ${ops.int8} / FP32 ${ops.fp32} (${ops.total} in all)</h4><p class="muted">Operations kept in FP32 come first. Each one has a reason.</p>
+  <details ${ops.fp32?'open':''}><summary>Table per operation</summary><table><tr><th>Operation</th><th>Count</th><th>Precision</th><th>Reason</th></tr>${ops.rows.map(o=>`<tr><td>${esc(o.op)}</td><td class="num">${o.count}</td><td class="${o.precision==='INT8'?'g-ok':'g-warn'}">${o.precision}</td><td>${esc(o.reason)}</td></tr>`).join('')}</table></details></article>`:''}
+ <article><h4>Next</h4><ol><li>Upload <code>${esc(J.package)}</code> on the camera page, Models tab.</li><li>Open the Live tab and check the boxes.</li></ol>
+ <details><summary>The same request with curl</summary><code class="blk">curl -H "X-Api-Key: &lt;key&gt;" -F onnx=@model.onnx -F cfg=@model.cfg -F labels=@labels.txt ${Object.entries(req).map(([k,x])=>`-F ${k}=${esc(x)}`).join(' ')} ${location.origin}/compile -o ${esc(J.package)}</code></details></article>`;}
 $('#root').innerHTML=h;
 </script></main></body></html>

@@ -279,7 +279,7 @@ class Engine(threading.Thread):
             open(os.path.join(d, 'desired.json'), 'w').write(json.dumps({'run': was_running}))
         except Exception as e:  # noqa
             restore(e)
-            raise ValueError('설치 거부 / install refused: ' + str(e)[:200])
+            raise ValueError('install refused: ' + str(e)[:200])
         with self.lock:
             self.models[m.id] = m
         return m.info()
@@ -290,7 +290,7 @@ class Engine(threading.Thread):
         index = int(m.pkg.manifest.get('index', 0))
         prev = self._prev_dir(index)
         if not prev:
-            raise ValueError('이전 버전 없음 / no previous version for this slot')
+            raise ValueError('no previous version for this slot')
         with self.lock:
             running = m.state == 'running'; m.stop()
             shutil.rmtree(m.pkg.dir, ignore_errors=True); self.models.pop(mid, None)

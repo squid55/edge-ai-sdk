@@ -12,7 +12,7 @@ wisecon --version
 ```
 
 ```
-wisecon 0.5.8
+wisecon 0.6.0
 ```
 
 Other ways to install are on the [Download](download.md) page.
@@ -35,7 +35,7 @@ wisecon cameras
 ```
 
 ```
-http://192.168.1.20:8080     my-pc                    v0.5.5 pc 모델 0 실행 0
+http://192.168.1.20:8080     my-pc                    v0.6.0 pc models 0 running 0
 ```
 
 The columns are address, host name, version, target, models installed, models running. If nothing is printed, see [No camera found](troubleshooting.md#no-camera-is-found).
@@ -53,18 +53,20 @@ The tool asks its questions. Press Enter to accept the value in brackets. The qu
 ## 5. Look at the result
 
 ```
-[1/4] 검사             ✓  1.1s  opset 13, 입력 640×384, 2 클래스, 연산 263개
-[2/4] 변환 INT8        ✓ 23.4s  Conv/MatMul 64개를 INT8로, 199개는 FP32
-[3/4] 정확도 판정      ✓  5.5s  PASS  박스 일치율 98%, IoU 0.93  (40장, PC 57.7 → 62.7 ms)
-[4/4] 패키지           ✓  0.0s  서명 없음 (시험용)
-┌ 파일이 만들어졌습니다 ─────────────────────────────
-│ ~/hardhat/out/020_HardHat_1_640x384.wpk  2.5 MB
-│ 판정 PASS · 박스 일치율 98%, IoU 0.93
-│ INT8 · PC에서 62.7 ms (참고) · 서명 없음 (시험용)
-└────────────────────────────────────────────────────
-[1/2] 카메라 설치      ✓  0.4s  020_HardHat_1_640x384 실행 중
-[2/2] 첫 프레임 확인   ✓  1.0s  카메라가 처리 중: 5 프레임, 추론 53.6 ms
-완료  33.1s  · 라이브 http://192.168.1.20:8080/#live
+[1/4] Check            ✓  1.1s  opset 13, input 640x384, 2 classes, 263 operations
+[2/4] Convert INT8     ✓ 23.4s  64 Conv/MatMul to INT8, 199 operations stay FP32
+[3/4] Verify           ✓  5.5s  PASS  box match 98%, IoU 0.93  (40 images, on this PC 57.7 to 62.7 ms)
+[4/4] Package          ✓  0.0s  unsigned (test only)
+
+┌─ Package created ──────────────────────────────────────────────┐
+│ ~/hardhat/out/020_HardHat_1_640x384.wpk  2.5 MB                │
+│ Verdict PASS: box match 98%, IoU 0.93                          │
+│ INT8, 62.7 ms on this PC (for reference), unsigned (test only) │
+└────────────────────────────────────────────────────────────────┘
+[1/2] Install          ✓  0.4s  020_HardHat_1_640x384 running
+[2/2] First frames     ✓  1.0s  the camera is processing: 5 frames, inference 53.6 ms
+
+Done  33.1s   Live view http://192.168.1.20:8080/#live
 ```
 
-Open the address after `라이브` in a browser to watch the boxes. What every line means is in [Reading the Result](result.md).
+Open the address after `Live view` in a browser to watch the boxes. What every line means is in [Reading the Result](result.md).

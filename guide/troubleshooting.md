@@ -1,13 +1,13 @@
 # Troubleshooting
 
-Find the message you got. Every failure in the tool has the same shape: a title, `이유` (why), `조치` (what to do) and `기록` (the job record to send if you need help).
+Find the message you got. Every failure in the tool has the same shape: a title, `Why`, `Fix`, and `Record` (the job record to send if you need help).
 
 ```
-┌ 실패: <title> ───────────────────
-│ 이유  <why>
-│ 조치  <what to do>
-│ 기록  ~/.wisecon/jobs/<id>.json
-└──────────────────────────────────
+┌─ Failed: <title> ─────────────────┐
+│ Why     <what went wrong>         │
+│ Fix     <what to do>              │
+│ Record  ~/.wisecon/jobs/<id>.json │
+└───────────────────────────────────┘
 ```
 
 ## Before the build starts
@@ -24,14 +24,16 @@ export PATH="$HOME/.local/bin:$PATH"      # add to ~/.bashrc to keep it
 
 Another command, alias or shell function named `wisecon` exists on your machine. Check with `type wisecon`. Run the real one with `command wisecon make`, or rename the other.
 
-### `파일이 없음 / file not found`
+### `Failed: file not found`
 
 ```
-│ 이유  모델 파일 (--onnx): nope.onnx
-│ 조치  경로를 확인하세요. 지금 폴더는 ~/work
+┌─ Failed: file not found ─────────────────────────────┐
+│ Why     model file (--onnx): nope.onnx               │
+│ Fix     Check the path. The current folder is ~/work │
+└──────────────────────────────────────────────────────┘
 ```
 
-The path is wrong relative to the folder you are in, which the message prints. `cd` to the model's folder or give the full path. The same message appears for `--labels` and `--cfg`, and `폴더가 없음 / folder not found` for `--calib` and `--eval`.
+The path is wrong relative to the folder you are in, which the message prints. `cd` to the model's folder or give the full path. The same message appears for `--labels` and `--cfg`, and `Failed: folder not found` for `--calib` and `--eval`.
 
 ### `--onnx, --name, --index are required`
 
@@ -39,102 +41,117 @@ You ran `wisecon make` where it cannot ask questions (a script, a pipe, CI). Pas
 
 ## Before stage 1, a `.pt` file
 
-### `.pt를 변환할 도구가 없음 / Ultralytics not found`
+### `Failed: Ultralytics not found`
 
 A `.pt` file is exported with Ultralytics, and the tool found no Python on this PC that has it. Run `wisecon make` in the terminal where you train (same virtual environment or conda environment), or `pip install ultralytics`, or name the Python: `WSDK_PT_PYTHON=/path/to/python wisecon make ...`
 
-### `.pt를 열지 못함 / cannot load .pt`
+### `Failed: cannot load .pt`
 
-The file is not an Ultralytics model, or it is damaged. The `이유` line carries the loader's message. For a model from another framework, export it to ONNX yourself and give that.
+The file is not an Ultralytics model, or it is damaged. The `Why` line carries the loader's message. For a model from another framework, export it to ONNX yourself and give that.
 
-### `검출 모델이 아님 / not a detection model`
+### `Failed: not a detection model`
 
 The `.pt` is a segmentation, pose or classification model. This version takes detection models only.
 
-### `클래스 이름이 없음 / no class names`
+### `Failed: no class names`
 
 The model has no class names inside and no `labels.txt` was given. Write one: [Class names](prepare-model.md#class-names).
 
-### `주의 labels.txt(…)가 모델에 들어 있는 이름(…)과 다릅니다`
+### `Note  labels.txt (...) differs from the names stored in the model (...)`
 
 Your `labels.txt` and the names stored in the model disagree. If you did not mean to rename the classes, leave `--labels` out.
 
 ## Stage 1, the model is refused
 
-### `ONNX 파일을 읽지 못함 / cannot parse ONNX`
+### `Failed: cannot parse ONNX`
 
 The file is not a valid ONNX model. Usual causes: it is some other file renamed to `.onnx`, the download was cut short, or it is a Git LFS pointer of a few hundred bytes. Check the size with `ls -la`, then export again. See [Preparing Your Model](prepare-model.md).
 
-### `입력 크기가 동적 / dynamic input size`
+### `Failed: dynamic input size`
 
 ```
-│ 이유  shape ['batch', 3, 'height', 'width']
-│ 조치  export 시 imgsz=(384,640)로 고정하세요 (dynamic=False)
+┌─ Failed: dynamic input size ─────────────────────────────────────┐
+│ Why     shape ['batch', 3, 'height', 'width']                    │
+│ Fix     Export with a fixed size: imgsz=(384,640), dynamic=False │
+│ Record  ~/.wisecon/jobs/<id>.json                                │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
 The model was exported to accept any size. The camera needs one fixed size. Export again without `dynamic=True` and with an explicit `imgsz`.
 
-### `cfg와 입력 크기 불일치 / cfg size != model input`
+### `Failed: settings size differs from the model input`
 
 ```
-│ 이유  model 640x640, cfg 640x384
-│ 조치  --cfg를 빼면 모델 크기에 맞춰집니다. 또는 cfg의 WIDTH=640 HEIGHT=640로 맞추거나 모델을 다시 내보내세요
+┌─ Failed: settings size differs from the model input ──────────────────────────────────────┐
+│ Why     model 640x640, settings file 640x384                                              │
+│ Fix     Leave --cfg out and the settings follow the model. Or set WIDTH=640 HEIGHT=640 in │
+│         your file, or export the model again                                              │
+│ Record  ~/.wisecon/jobs/<id>.json                                                         │
+└───────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 You gave a settings file with `--cfg`, and its size disagrees with the model. Leave `--cfg` out and the settings follow the model, or correct `WIDTH` and `HEIGHT` in your file. See [Input size](prepare-model.md#input-size).
 
-### `주의 입력 640×640은 16:9 영상보다 세로가 길어 …`
+### `Note  input 640x640 is taller than 16:9 video ...`
 
 Not an error. The model is taller than camera video, so part of every frame is padding. It works; re-export at the size the message suggests to make it faster.
 
-### `라벨 수와 모델 클래스 수가 다름 / labels != model classes`
+### `Failed: class names do not match the model`
 
 ```
-│ 이유  labels.txt 80줄, 모델 출력은 2클래스
-│ 조치  학습에 쓴 data.yaml의 names 순서대로 labels.txt를 다시 만드세요 (한 줄에 하나)
+┌─ Failed: class names do not match the model ─────────────────────────────────────────────────┐
+│ Why     labels.txt has 80 lines, the model has 2 classes                                     │
+│ Fix     Write labels.txt again in the order of names in the data.yaml used for training, one │
+│         per line. Or leave --labels out if the model carries its names                       │
+│ Record  ~/.wisecon/jobs/<id>.json                                                            │
+└──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 `labels.txt` has a different number of lines than the model has classes. Most often it is the wrong file, for example the 80-class COCO list with a 2-class model. Blank lines are ignored, so a trailing empty line is not the cause.
 
-### `labels.txt가 비어 있음 / labels empty`
+### `Failed: labels.txt is empty`
 
 The file has no names in it. One class per line.
 
-### `모델 이름 규칙 위반 / bad name`
+### `Failed: bad name`
 
 ```
-│ 이유  "안전모": 영문·숫자만, 32자 이내 (파일 이름과 장치 슬롯에 쓰임)
+┌─ Failed: bad name ───────────────────────────────────────────────────────────────────────┐
+│ Why     "hard-hat": letters and digits only, up to 32 (it becomes part of the file name) │
+│ Fix     Use a name like HardHat or Vest2                                                 │
+│ Record  ~/.wisecon/jobs/<id>.json                                                        │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Names are letters and digits only: `HardHat`, `Vest2`. No spaces, dashes, underscores or Korean.
+Names are letters and digits only: `HardHat`, `Vest2`. No spaces, dashes or underscores.
 
-### `index/version 범위 밖 / out of range`
+### `Failed: slot or version out of range`
 
 The slot must be 0 to 999 and the version 1 or more.
 
 ## Stages 2 and 3, the result is not what you wanted
 
-### `판정 WARN · FP32로 냈습니다: 보정 이미지가 없어 …`
+### `Verdict WARN: built as FP32: no calibration images ...`
 
 You asked for INT8 but gave no site photos, so the package is full precision. Add `--calib DIR`. See [Site Photos and Accuracy](calibration.md).
 
-### `주의 보정 이미지 N장: 50장 이상 현장 사진 권장`
+### `Note  N calibration images: 50 or more site photos are recommended`
 
 The build worked with few photos. Accuracy on site may differ. Add photos when you can.
 
-### `주의 opset 12: 채널별 양자화 불가 …`
+### `Note  opset 12: per-channel quantisation is not possible ...`
 
 The model was exported with an opset older than 13, which forces a coarser conversion. Export again with `opset=13` for better accuracy.
 
-### `판정 FAIL`
+### `Verdict FAIL`
 
 The converted model disagrees with the original too much. The tool does not install it. Follow [If the verdict is WARN or FAIL](calibration.md#if-the-verdict-is-warn-or-fail).
 
-### `기준 모델이 판정 이미지에서 아무것도 찾지 못했습니다`
+### `the original model found nothing in the verification images`
 
 The **original** model found no objects in any verification image, so there is nothing to compare. Either the images do not contain your objects, or the settings file does not match how the model was trained. Try images you know contain the objects.
 
-### `판정 없음 · 판정 이미지가 없었습니다`
+### `No verdict: there were no images to verify on`
 
 No images were available for the comparison. Give `--calib` or `--eval`.
 
@@ -142,7 +159,7 @@ No images were available for the comparison. Give `--calib` or `--eval`.
 
 ### No camera is found
 
-`카메라 찾기 … 없음`, or `wisecon cameras` prints `같은 네트워크에서 카메라를 찾지 못했습니다`.
+`Find cameras ... none`, or `wisecon cameras` prints `No camera answered in this network`.
 
 Discovery is a broadcast on UDP port 18080, so it only reaches cameras on the same network segment.
 
@@ -155,7 +172,7 @@ Discovery is a broadcast on UDP port 18080, so it only reaches cameras on the sa
 
 Discovery is a convenience. You can always give the address: `--install http://192.168.1.20:8080`.
 
-### `카메라에 연결할 수 없음: http://… (No route to host)`
+### `Cannot reach the camera: http://... (No route to host)`
 
 The address does not answer. The package itself was built and is in the `--out` folder; fix the address and send it again, or upload it through the camera's web page. `Connection refused` instead means the machine is there but nothing is listening on that port: check the port number.
 
@@ -167,11 +184,11 @@ The camera requires a signed package and yours is test-only. See [Licence and Si
 
 The file was renamed. Use the name the tool gave it.
 
-### `모델을 열 수 없음 …`
+### `install refused: ...`
 
 The camera opened the model as a test and it failed, so the install was refused and the previous model in that slot was put back. The usual cause is a package built for a different target than this camera. Build again with this camera selected.
 
-### `20초 안에 프레임이 처리되지 않음`
+### `no frame processed in 20 s`
 
 The model is installed and started but no video is reaching it. This is about the camera's video input, not the model.
 
@@ -185,7 +202,7 @@ A package with the same slot number replaced it. Roll back: [Going back](deploy.
 
 ## Asking for help
 
-Send the job record named on the `기록` line, or a support bundle:
+Send the job record named on the `Record` line, or a support bundle:
 
 ```bash
 wisecon make ... --export-logs ./support

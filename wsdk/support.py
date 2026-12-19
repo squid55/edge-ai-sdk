@@ -56,7 +56,7 @@ def install_license(text):
     """Validate and store a licence file's text as the default licence. Returns the parsed licence."""
     parts = text.split()
     if len(parts) < 2 or not parts[0].isalnum() or len(parts[1]) < 8:
-        raise ValueError('라이선스 파일 형식: <고객ID> <서명키> / expected "<customer_id> <sign_key>"')
+        raise ValueError('licence file format: expected "<customer_id> <sign_key>" on one line')
     os.makedirs(os.path.dirname(LICENSE_DEFAULT), exist_ok=True)
     with open(LICENSE_DEFAULT, 'w') as f:
         f.write(f'{parts[0]} {parts[1]}\n')

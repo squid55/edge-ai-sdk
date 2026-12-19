@@ -7,7 +7,7 @@ Everything the questions do can be done with flags, so a build can run unattende
 Every interactive run ends by printing its own command:
 
 ```
-같은 설정으로 다시: wisecon make --onnx hardhat.onnx --labels labels.txt --name HardHat --index 20 --calib calib --install http://192.168.1.20:8080
+Run again with the same settings: wisecon make --onnx best.pt --name HardHat --index 20 --calib calib --install http://192.168.1.20:8080
 ```
 
 Paste that into a script. That is the whole method.

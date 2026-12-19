@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wisecon Edge AI Imager</title>
 <link rel="stylesheet" href="/pico.min.css">
 <style>
@@ -38,34 +38,34 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
 </style></head>
 <body><main>
 <h1>Wisecon Edge AI Imager</h1>
-<p class="sub">모델 파일을 고르고 만들기를 누르면 카메라용 패키지 파일이 만들어집니다. 모델은 이 PC 밖으로 나가지 않습니다.</p>
+<p class="sub">Choose your model and press Make. You get one package file for the camera. The model does not leave this PC.</p>
 
 <article class="step"><span class="n">1</span><div>
- <h3>모델</h3>
- <label>모델 파일 (.onnx 또는 Ultralytics .pt)<input type="file" id="onnx" accept=".onnx,.pt"></label>
- <label>클래스 이름 (labels.txt · 비워 두면 모델에 들어 있는 이름을 씁니다)<input type="file" id="labels" accept=".txt"></label>
+ <h3>Model</h3>
+ <label>Model file (.onnx or Ultralytics .pt)<input type="file" id="onnx" accept=".onnx,.pt"></label>
+ <label>Class names (labels.txt; leave empty to use the names stored in the model)<input type="file" id="labels" accept=".txt"></label>
  <div class="grid2">
-  <label>이름 (영문·숫자)<input id="name" placeholder="예: Helmet" maxlength="32"></label>
-  <label>슬롯 번호 (0–999)<input id="index" type="number" min="0" max="999" value="10"></label>
+  <label>Name (letters and digits)<input id="name" placeholder="Helmet" maxlength="32"></label>
+  <label>Slot number (0 to 999)<input id="index" type="number" min="0" max="999" value="10"></label>
  </div>
- <details class="more"><summary>고급: 입력 설정 파일, INT8 끄기</summary>
-  <label style="margin-top:.6rem">입력 설정 (.cfg, 비우면 YOLOv8 640×384)<input type="file" id="cfg" accept=".cfg,.txt"></label>
-  <label><input type="checkbox" id="noq"> INT8 양자화 하지 않음 (FP32, 느리지만 정확도 그대로)</label>
+ <details class="more"><summary>Advanced: settings file, turn INT8 off</summary>
+  <label style="margin-top:.6rem">Settings file (.cfg; leave empty and the settings follow the model)<input type="file" id="cfg" accept=".cfg,.txt"></label>
+  <label><input type="checkbox" id="noq"> No INT8 quantisation (FP32: slower, accuracy unchanged)</label>
  </details>
 </div></article>
 
 <article class="step"><span class="n">2</span><div>
- <h3>카메라</h3>
- <div class="row"><select id="camsel" style="flex:1;min-width:240px" onchange="camPicked()"><option value="">카메라를 찾는 중…</option></select><button class="secondary" onclick="findCams()">다시 찾기</button></div>
- <label style="margin-top:.9rem">대상 장치 <span class="muted" id="tgtnote"></span><select id="target" onchange="tgtNote()"></select></label>
+ <h3>Camera</h3>
+ <div class="row"><select id="camsel" style="flex:1;min-width:240px" onchange="camPicked()"><option value="">Looking for cameras...</option></select><button class="secondary" onclick="findCams()">Search again</button></div>
+ <label style="margin-top:.9rem">Target <span class="muted" id="tgtnote"></span><select id="target" onchange="tgtNote()"></select></label>
  <p class="muted" id="calibnote"></p>
- <div class="row" style="margin-top:.6rem"><span class="muted" id="licnote"></span><label style="margin:0"><input type="file" id="licfile" accept=".txt,.lic" onchange="uploadLicense()" style="display:none"><span role="button" class="secondary" style="min-height:40px;padding:.4rem 1rem;font-size:.9rem" onclick="$('#licfile').click()">라이선스 파일 선택</span></label></div>
+ <div class="row" style="margin-top:.6rem"><span class="muted" id="licnote"></span><label style="margin:0"><input type="file" id="licfile" accept=".txt,.lic" onchange="uploadLicense()" style="display:none"><span role="button" class="secondary" style="min-height:40px;padding:.4rem 1rem;font-size:.9rem" onclick="$('#licfile').click()">Choose licence file</span></label></div>
  <div class="msg" id="licmsg"></div>
 </div></article>
 
 <article class="step"><span class="n">3</span><div>
- <h3>만들기</h3>
- <button class="big" id="make" onclick="make()">파일 만들기</button>
+ <h3>Make</h3>
+ <button class="big" id="make" onclick="make()">Make package</button>
  <div id="prog" style="display:none"><progress id="bar"></progress><div class="muted" id="stage"></div></div>
  <ol class="steps" id="steps" style="display:none"></ol>
  <div class="msg" id="msg"></div>
@@ -75,17 +75,17 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
   <div class="tiles" id="tiles"></div>
   <div id="warns"></div>
   <p class="muted" id="joblink"></p>
-  <details class="more" id="cmdbox"><summary>이 설정을 명령줄·응답 파일로 (CI·공장 스크립트용)</summary><div class="file" id="cmd"></div><div class="row"><button class="secondary" onclick="copyCmd()">명령줄 복사</button><a id="respfile" class="secondary" role="button" href="#" download>응답 파일(.ini) 내려받기</a></div> <span class="msg" id="cmdmsg" style="display:inline"></span></details>
-  <div class="next"><h4>다음</h4>
+  <details class="more" id="cmdbox"><summary>These settings as a command or response file (for scripts and CI)</summary><div class="file" id="cmd"></div><div class="row"><button class="secondary" onclick="copyCmd()">Copy command</button><a id="respfile" class="secondary" role="button" href="#" download>Download response file (.ini)</a></div> <span class="msg" id="cmdmsg" style="display:inline"></span></details>
+  <div class="next"><h4>Next</h4>
    <div class="row">
-    <button class="secondary" onclick="openDir()">폴더 열기</button>
-    <button class="secondary" onclick="toggle('sendbox');loadCams()">카메라로 보내기</button>
-    <button class="secondary" onclick="toggle('cardbox');loadCards()">카드에 복사</button>
+    <button class="secondary" onclick="openDir()">Open folder</button>
+    <button class="secondary" onclick="toggle('sendbox');loadCams()">Send to camera</button>
+    <button class="secondary" onclick="toggle('cardbox');loadCards()">Copy to card</button>
    </div>
    <div id="sendbox" style="display:none;margin-top:.8rem">
-    <div class="row"><select id="cams" style="flex:1;min-width:240px" onchange="$('#camurl').value=this.value"></select><button class="secondary" onclick="loadCams()">다시 찾기</button></div>
-    <div class="row" style="margin-top:.5rem"><input id="camurl" placeholder="또는 주소 직접 입력, 예: 192.168.10.105:8080" style="flex:1;min-width:240px"><button onclick="send()">보내기</button></div><div class="msg" id="sendmsg"></div></div>
-   <div id="cardbox" style="display:none;margin-top:.8rem"><div class="row"><select id="cards" style="flex:1;min-width:240px"></select><button class="secondary" onclick="loadCards()">다시 찾기</button><button onclick="copyCard()">복사</button></div><div class="msg" id="cardmsg"></div></div>
+    <div class="row"><select id="cams" style="flex:1;min-width:240px" onchange="$('#camurl').value=this.value"></select><button class="secondary" onclick="loadCams()">Search again</button></div>
+    <div class="row" style="margin-top:.5rem"><input id="camurl" placeholder="or type an address, for example 192.168.10.105:8080" style="flex:1;min-width:240px"><button onclick="send()">Send</button></div><div class="msg" id="sendmsg"></div></div>
+   <div id="cardbox" style="display:none;margin-top:.8rem"><div class="row"><select id="cards" style="flex:1;min-width:240px"></select><button class="secondary" onclick="loadCards()">Search again</button><button onclick="copyCard()">Copy</button></div><div class="msg" id="cardmsg"></div></div>
   </div>
  </div>
 </div></article>
@@ -93,44 +93,44 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
 </main>
 <script>
 const $=s=>document.querySelector(s);let JOB=null,INFO=null;
-async function info(){INFO=await (await fetch('/api/info')).json();$('#foot').textContent=`v${INFO.version} · 저장 위치 ${INFO.out}${INFO.signed?' · 서명: '+INFO.customer:' · 서명 없음(시험용)'}`;
- $('#target').innerHTML=INFO.targets.map(t=>`<option value="${t.target}" ${t.ready?'':'disabled'}>${t.label}${t.ready?'':' — 툴체인 미설치'}</option>`).join('');findCams();
+async function info(){INFO=await (await fetch('/api/info')).json();$('#foot').textContent=`v${INFO.version} · packages in ${INFO.out}${INFO.signed?' · signed: '+INFO.customer:' · unsigned (test only)'}`;
+ $('#target').innerHTML=INFO.targets.map(t=>`<option value="${t.target}" ${t.ready?'':'disabled'}>${t.label}${t.ready?'':' (no toolchain)'}</option>`).join('');findCams();
  licNote();
- $('#calibnote').textContent=INFO.calib_count?`INT8 보정 이미지 ${INFO.calib_count}장 (${INFO.calib})`:'INT8 보정 이미지가 없어 FP32로 만들어집니다. 현장 사진 폴더를 --calib 로 지정하면 INT8이 됩니다.';
+ $('#calibnote').textContent=INFO.calib_count?`${INFO.calib_count} calibration images for INT8 (${INFO.calib})`:'No calibration images, so packages are FP32. Start with --calib and a folder of site photos to get INT8.';
  const last=JSON.parse(localStorage.getItem('imager')||'{}');if(last.name)$('#name').value=last.name;if(last.index)$('#index').value=last.index;if(last.target)$('#target').value=last.target;if(last.cam)$('#camurl').value=last.cam;tgtNote();}
 let CAMS=[];
-async function findCams(){$('#camsel').innerHTML='<option value="">카메라를 찾는 중…</option>';CAMS=await (await fetch('/api/cameras')).json();
- $('#camsel').innerHTML=(CAMS.length?CAMS.map(x=>`<option value="${x.url}">${x.host||''} · ${x.url} · ${x.target} · 모델 ${x.models}개</option>`).join(''):'')+`<option value="">${CAMS.length?'카메라 없이 파일만 만들기':'같은 네트워크에서 카메라를 찾지 못했습니다 — 파일만 만들기'}</option>`;
+async function findCams(){$('#camsel').innerHTML='<option value="">Looking for cameras...</option>';CAMS=await (await fetch('/api/cameras')).json();
+ $('#camsel').innerHTML=(CAMS.length?CAMS.map(x=>`<option value="${x.url}">${x.host||''} · ${x.url} · ${x.target} · ${x.models} models</option>`).join(''):'')+`<option value="">${CAMS.length?'No camera, only make the file':'No camera found in this network: only make the file'}</option>`;
  if(CAMS.length){$('#camsel').value=CAMS[0].url;camPicked();}}
 function camPicked(){const c=CAMS.find(x=>x.url===$('#camsel').value);if(c){if([...$('#target').options].some(o=>o.value===c.target))$('#target').value=c.target;$('#camurl').value=c.url;}tgtNote();licNote();}
-function licNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const s=INFO&&INFO.signed;$('#licnote').textContent=(s?`서명: ${INFO.customer} (${INFO.license_path})`:'서명 없음 — 시험용 패키지')+(c&&c.requires_signature&&!s?'  ⚠ 이 카메라는 서명된 패키지만 받습니다':'');}
-async function uploadLicense(){const f=$('#licfile').files[0];if(!f)return;const fd=new FormData();fd.append('license',f);const j=await (await fetch('/api/license',{method:'POST',body:fd})).json();if(j.error){say('#licmsg',j.error,'bad');return;}INFO.signed=true;INFO.customer=j.customer;INFO.license_path=j.path;say('#licmsg','라이선스 저장됨: '+j.customer,'good');licNote();$('#foot').textContent=$('#foot').textContent.replace(/· 서명.*$/,'· 서명: '+j.customer);}
-function tgtNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const t=INFO&&INFO.targets.find(x=>x.target===$('#target').value);$('#tgtnote').textContent=(c&&c.target!==$('#target').value)?'⚠ 고른 카메라('+c.target+')와 다릅니다 — 카메라가 설치를 거부합니다':(t?t.note:'');}
+function licNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const s=INFO&&INFO.signed;$('#licnote').textContent=(s?`Signed: ${INFO.customer} (${INFO.license_path})`:'Unsigned: test-only package')+(c&&c.requires_signature&&!s?'  ⚠ This camera accepts signed packages only':'');}
+async function uploadLicense(){const f=$('#licfile').files[0];if(!f)return;const fd=new FormData();fd.append('license',f);const j=await (await fetch('/api/license',{method:'POST',body:fd})).json();if(j.error){say('#licmsg',j.error,'bad');return;}INFO.signed=true;INFO.customer=j.customer;INFO.license_path=j.path;say('#licmsg','Licence saved: '+j.customer,'good');licNote();$('#foot').textContent=$('#foot').textContent.replace(/· (signed|unsigned).*$/,'· signed: '+j.customer);}
+function tgtNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const t=INFO&&INFO.targets.find(x=>x.target===$('#target').value);$('#tgtnote').textContent=(c&&c.target!==$('#target').value)?'⚠ Differs from the chosen camera ('+c.target+'): the camera will refuse the package':(t?t.note:'');}
 function toggle(id){const e=$('#'+id);e.style.display=e.style.display==='none'?'block':'none';}
 function say(el,txt,cls){const e=$(el);e.className='msg '+(cls||'');e.textContent=txt;}
-async function make(){const f=$('#onnx').files[0],l=$('#labels').files[0];if(!f){say('#msg','모델 파일(.onnx 또는 .pt)을 고르세요.','bad');return;}
- const name=$('#name').value.trim();if(!/^[A-Za-z0-9]{1,32}$/.test(name)){say('#msg','이름은 영문·숫자만, 32자 이내.','bad');return;}
+async function make(){const f=$('#onnx').files[0],l=$('#labels').files[0];if(!f){say('#msg','Choose a model file (.onnx or .pt).','bad');return;}
+ const name=$('#name').value.trim();if(!/^[A-Za-z0-9]{1,32}$/.test(name)){say('#msg','Name: letters and digits only, up to 32.','bad');return;}
  localStorage.setItem('imager',JSON.stringify({name,index:$('#index').value,target:$('#target').value,cam:$('#camurl').value}));
  const fd=new FormData();fd.append('onnx',f);if(l)fd.append('labels',l);if($('#cfg').files[0])fd.append('cfg',$('#cfg').files[0]);fd.append('onnx_name',f.name);if(l)fd.append('labels_name',l.name);if($('#cfg').files[0])fd.append('cfg_name',$('#cfg').files[0].name);fd.append('name',name);fd.append('index',$('#index').value);fd.append('target',$('#target').value);fd.append('quantize',$('#noq').checked?'0':'1');
- $('#make').disabled=true;$('#result').style.display='none';$('#prog').style.display='block';$('#steps').style.display='none';$('#steps').innerHTML='';say('#msg','');$('#stage').textContent='업로드 중…';
+ $('#make').disabled=true;$('#result').style.display='none';$('#prog').style.display='block';$('#steps').style.display='none';$('#steps').innerHTML='';say('#msg','');$('#stage').textContent='Uploading...';
  const r=await fetch('/api/make',{method:'POST',body:fd});const j=await r.json();if(j.error){fail(j.error);return;}JOB=j.job;poll();}
 function steps(j){if(!j.steps)return;$('#steps').style.display='block';$('#steps').innerHTML=j.steps.map(s=>`<li class="${s.status}"><span class="m">${{ok:'✓',bad:'✕',run:'',wait:'·'}[s.status]}</span><span>${s.name}<span class="d">${s.detail||''}</span></span><span class="s">${s.seconds!=null?s.seconds+'s':''}</span></li>`).join('');}
 async function poll(){const j=await (await fetch('/api/job/'+JOB)).json();$('#stage').textContent=j.stage||'';steps(j);if(j.status==='running'){setTimeout(poll,700);return;}
  $('#prog').style.display='none';$('#make').disabled=false;if(j.status==='failed'){fail(j.error,j.id);return;}show(j);}
-function fail(e,id){$('#prog').style.display='none';$('#make').disabled=false;$('#result').style.display='block';$('#vbox').className='verdict ERR';$('#vico').textContent='✕';$('#vtitle').textContent=e.what||'실패';$('#vreason').textContent=(e.why||'')+(e.fix?' — '+e.fix:'');$('#vfile').textContent='';$('#tiles').innerHTML='';$('#warns').innerHTML='';$('#joblink').innerHTML=id?`<a href="/jobs/${id}" target="_blank">자세한 기록</a> · <a href="/api/bundle/${id}.zip">지원용 로그 묶음 저장 (.zip, 모델 제외)</a>`:'';$('#cmdbox').style.display='none';document.querySelector('.next').style.display='none';}
+function fail(e,id){$('#prog').style.display='none';$('#make').disabled=false;$('#result').style.display='block';$('#vbox').className='verdict ERR';$('#vico').textContent='✕';$('#vtitle').textContent=e.what||'Failed';$('#vreason').textContent=(e.why||'')+(e.fix?'. '+e.fix:'');$('#vfile').textContent='';$('#tiles').innerHTML='';$('#warns').innerHTML='';$('#joblink').innerHTML=id?`<a href="/jobs/${id}" target="_blank">Full record</a> · <a href="/api/bundle/${id}.zip">Save support bundle (.zip, without the model)</a>`:'';$('#cmdbox').style.display='none';document.querySelector('.next').style.display='none';}
 function show(j){const v=j.verdict||{level:'NOEVAL',reason:''};$('#result').style.display='block';document.querySelector('.next').style.display='block';
  $('#vbox').className='verdict '+v.level;$('#vico').textContent={PASS:'✓',WARN:'!',FAIL:'✕',NOEVAL:'·'}[v.level]||'·';
- $('#vtitle').textContent={PASS:'파일이 만들어졌습니다',WARN:'파일이 만들어졌습니다 — 확인 필요',FAIL:'만들어졌지만 쓰지 마세요',NOEVAL:'파일이 만들어졌습니다 (정확도 미평가)'}[v.level]||'파일이 만들어졌습니다';
+ $('#vtitle').textContent={PASS:'Package created',WARN:'Package created, check the note',FAIL:'Package created, do not use it',NOEVAL:'Package created (accuracy not verified)'}[v.level]||'Package created';
  $('#vreason').textContent=v.reason||'';$('#vfile').textContent=j.file+` (${Math.round(j.size/1024)} KB, ${j.seconds}s)`;
- const r=j.report||{},c=j.manifest.compile||{};$('#tiles').innerHTML=`<span><b>${j.manifest.signature?j.manifest.signature.key_id:'시험용'}</b>${j.manifest.signature?'서명':'서명 없음'}</span><span><b>${c.quantized?'INT8':'FP32'}</b>정밀도</span><span><b>${r.match_rate!=null?Math.round(r.match_rate*100)+'%':'–'}</b>박스 일치율</span><span><b>${r.test_ms!=null?r.test_ms+' ms':'–'}</b>PC 추론 (참고)</span>`;
- $('#warns').innerHTML=(j.warnings||[]).map(w=>`<div class="warn">⚠ ${w}</div>`).join('');$('#joblink').innerHTML=`<a href="/jobs/${j.id}" target="_blank">자세한 기록 (연산별 정밀도, 속도)</a> · <a href="/api/bundle/${j.id}.zip">지원용 로그 묶음 저장 (.zip, 모델 제외)</a>`;$('#cmdbox').style.display='block';$('#cmd').textContent=j.command||'';$('#respfile').href='/api/response/'+j.id+'.ini';}
-async function copyCmd(){try{await navigator.clipboard.writeText($('#cmd').textContent);say('#cmdmsg','복사됨','good');}catch(e){say('#cmdmsg','선택해서 복사하세요','bad');}}
-async function openDir(){const j=await (await fetch('/api/open',{method:'POST',body:JSON.stringify({job:JOB})})).json();if(!j.ok)say('#msg','폴더: '+j.path);}
-async function loadCams(){$('#cams').innerHTML='<option value="">카메라를 찾는 중…</option>';const c=await (await fetch('/api/cameras')).json();
- $('#cams').innerHTML=c.length?c.map(x=>`<option value="${x.url}">${x.host||''} · ${x.url} · v${x.version} · 모델 ${x.models}개</option>`).join(''):'<option value="">같은 네트워크에서 카메라를 찾지 못했습니다 — 아래에 주소 입력</option>';if(c.length&&!$('#camurl').value)$('#camurl').value=c[0].url;}
-async function loadCards(){const c=await (await fetch('/api/cards')).json();$('#cards').innerHTML=c.length?c.map(x=>`<option value="${x.path}">${x.label} · ${x.size||''} · ${x.path}</option>`).join(''):'<option value="">카드를 찾지 못했습니다 — 꽂고 다시 찾기</option>';}
-async function copyCard(){const card=$('#cards').value;if(!card)return;const j=await (await fetch('/api/copy',{method:'POST',body:JSON.stringify({job:JOB,card})})).json();say('#cardmsg',j.ok?'복사됨: '+j.path+' — 카드를 카메라에 꽂으면 설치됩니다':(j.error||'실패'),j.ok?'good':'bad');}
-async function send(){const url=$('#camurl').value.trim();if(!url){say('#sendmsg','카메라 주소를 넣으세요.','bad');return;}localStorage.setItem('imager',JSON.stringify({...JSON.parse(localStorage.getItem('imager')||'{}'),cam:url}));say('#sendmsg','보내는 중…');
- const j=await (await fetch('/api/send',{method:'POST',body:JSON.stringify({job:JOB,url})})).json();say('#sendmsg',j.ok?(j.frames?`카메라가 처리 중: ${j.id} — ${j.frames.frames} 프레임, 추론 ${j.frames.infer_ms} ms`:(j.error?`${j.id} 오류 — ${j.error}`:`${j.id} 실행됐지만 20초 안에 프레임이 처리되지 않음 — 카메라 영상 입력을 확인하세요`)):(j.error||'실패'),j.ok&&j.frames?'good':'bad');if(j.ok)$('#sendmsg').innerHTML+=` <a href="${j.live}" target="_blank">라이브 보기</a>`;}
+ const r=j.report||{},c=j.manifest.compile||{};$('#tiles').innerHTML=`<span><b>${j.manifest.signature?j.manifest.signature.key_id:'test only'}</b>${j.manifest.signature?'signed':'unsigned'}</span><span><b>${c.quantized?'INT8':'FP32'}</b>precision</span><span><b>${r.match_rate!=null?Math.round(r.match_rate*100)+'%':'–'}</b>box match</span><span><b>${r.test_ms!=null?r.test_ms+' ms':'–'}</b>on this PC (reference)</span>`;
+ $('#warns').innerHTML=(j.warnings||[]).map(w=>`<div class="warn">⚠ ${w}</div>`).join('');$('#joblink').innerHTML=`<a href="/jobs/${j.id}" target="_blank">Full record (precision per operation, speed)</a> · <a href="/api/bundle/${j.id}.zip">Save support bundle (.zip, without the model)</a>`;$('#cmdbox').style.display='block';$('#cmd').textContent=j.command||'';$('#respfile').href='/api/response/'+j.id+'.ini';}
+async function copyCmd(){try{await navigator.clipboard.writeText($('#cmd').textContent);say('#cmdmsg','Copied','good');}catch(e){say('#cmdmsg','Select the text and copy it','bad');}}
+async function openDir(){const j=await (await fetch('/api/open',{method:'POST',body:JSON.stringify({job:JOB})})).json();if(!j.ok)say('#msg','Folder: '+j.path);}
+async function loadCams(){$('#cams').innerHTML='<option value="">Looking for cameras...</option>';const c=await (await fetch('/api/cameras')).json();
+ $('#cams').innerHTML=c.length?c.map(x=>`<option value="${x.url}">${x.host||''} · ${x.url} · v${x.version} · ${x.models} models</option>`).join(''):'<option value="">No camera found in this network: type the address below</option>';if(c.length&&!$('#camurl').value)$('#camurl').value=c[0].url;}
+async function loadCards(){const c=await (await fetch('/api/cards')).json();$('#cards').innerHTML=c.length?c.map(x=>`<option value="${x.path}">${x.label} · ${x.size||''} · ${x.path}</option>`).join(''):'<option value="">No card found: insert one and search again</option>';}
+async function copyCard(){const card=$('#cards').value;if(!card)return;const j=await (await fetch('/api/copy',{method:'POST',body:JSON.stringify({job:JOB,card})})).json();say('#cardmsg',j.ok?'Copied: '+j.path+'. Put the card in the camera to install it':(j.error||'Failed'),j.ok?'good':'bad');}
+async function send(){const url=$('#camurl').value.trim();if(!url){say('#sendmsg','Type the camera address.','bad');return;}localStorage.setItem('imager',JSON.stringify({...JSON.parse(localStorage.getItem('imager')||'{}'),cam:url}));say('#sendmsg','Sending...');
+ const j=await (await fetch('/api/send',{method:'POST',body:JSON.stringify({job:JOB,url})})).json();say('#sendmsg',j.ok?(j.frames?`The camera is processing ${j.id}: ${j.frames.frames} frames, inference ${j.frames.infer_ms} ms`:(j.error?`${j.id} error: ${j.error}`:`${j.id} is running but no frame was processed in 20 s: check the video input of the camera`)):(j.error||'Failed'),j.ok&&j.frames?'good':'bad');if(j.ok)$('#sendmsg').innerHTML+=` <a href="${j.live}" target="_blank">Live view</a>`;}
 info();
 </script></body></html>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wisecon Edge AI · 카메라 관리</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wisecon Edge AI · Camera</title>
 <link rel="stylesheet" href="/pico.min.css">
 <style>
 :root{--pico-font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif;--pico-font-size:16px;
@@ -161,91 +161,90 @@ section.active>*:nth-child(2){animation-delay:.06s}section.active>*:nth-child(3)
 @media (max-width:640px){#s-status>p.row{margin:0 0 1rem}#models article>p.num{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
-<nav class="top" aria-label="주 메뉴">
+<nav class="top" aria-label="Main menu">
  <ul><li><span class="brand">Wisecon Edge AI <small class="muted" id="host"></small></span></li></ul>
  <ul id="tabs">
-  <li><a class="tab" href="#status" data-i18n="tab.status">상태</a></li>
-  <li><a class="tab" href="#live" data-i18n="tab.live">라이브</a></li>
-  <li><a class="tab" href="#models" data-i18n="tab.models">모델</a></li>
-  <li><a class="tab" href="#events" data-i18n="tab.events">이벤트</a></li>
-  <li><a class="tab" href="#maint" data-i18n="tab.maint">유지보수</a></li>
+  <li><a class="tab" href="#status" data-i18n="tab.status">Status</a></li>
+  <li><a class="tab" href="#live" data-i18n="tab.live">Live</a></li>
+  <li><a class="tab" href="#models" data-i18n="tab.models">Models</a></li>
+  <li><a class="tab" href="#events" data-i18n="tab.events">Events</a></li>
+  <li><a class="tab" href="#maint" data-i18n="tab.maint">Maintenance</a></li>
  </ul>
- <ul><li><span class="chip" id="healthchip">…</span></li><li><small class="muted num" id="updated"></small></li>
-  <li><button class="sm secondary outline" id="lang" onclick="setLang(LANG==='ko'?'en':'ko')">EN</button></li></ul>
+ <ul><li><span class="chip" id="healthchip">…</span></li><li><small class="muted num" id="updated"></small></li></ul>
 </nav>
 <main class="container-fluid">
 
-<section id="s-status" data-title="상태" data-sub="장치, 영상 입력, 모델이 지금 어떻게 돌고 있는지 한눈에 봅니다." data-title-en="Status" data-sub-en="How the device, video input and models are doing right now.">
- <p class="row" style="justify-content:flex-end;margin:0 0 .5rem"><button class="sm secondary outline" onclick="wizard()" data-i18n="wz.open">첫 설정 마법사</button></p>
+<section id="s-status" data-title="Status" data-sub="How the device, video input and models are doing right now." data-title-en="Status" data-sub-en="How the device, video input and models are doing right now.">
+ <p class="row" style="justify-content:flex-end;margin:0 0 .5rem"><button class="sm secondary outline" onclick="wizard()" data-i18n="wz.open">Setup wizard</button></p>
  <div class="grid3">
-  <article><header><h3 data-i18n="st.device">장치</h3></header><dl class="kv" id="dev"></dl></article>
-  <article><header><h3 data-i18n="st.source">영상 입력</h3></header><dl class="kv" id="src"></dl></article>
-  <article><header><h3 data-i18n="st.models">모델</h3></header><dl class="kv" id="mdl"></dl></article>
+  <article><header><h3 data-i18n="st.device">Device</h3></header><dl class="kv" id="dev"></dl></article>
+  <article><header><h3 data-i18n="st.source">Video input</h3></header><dl class="kv" id="src"></dl></article>
+  <article><header><h3 data-i18n="st.models">Models</h3></header><dl class="kv" id="mdl"></dl></article>
  </div>
- <article><header><h3 data-i18n="st.actions">조치 필요</h3><span class="muted" data-i18n="st.actions.help">정상인 항목은 여기 나오지 않습니다</span></header><div id="alerts"></div></article>
+ <article><header><h3 data-i18n="st.actions">Needs action</h3><span class="muted" data-i18n="st.actions.help">Healthy items are not listed here</span></header><div id="alerts"></div></article>
 </section>
 
-<section id="s-live" data-title="라이브" data-sub="검출 박스와 감지 영역을 실시간으로 봅니다." data-title-en="Live" data-sub-en="Detection boxes and zones on the live view.">
+<section id="s-live" data-title="Live" data-sub="Detection boxes and zones on the live view." data-title-en="Live" data-sub-en="Detection boxes and zones on the live view.">
  <article>
-  <header><h3 data-i18n="live.title">라이브</h3>
+  <header><h3 data-i18n="live.title">Live view</h3>
    <div class="row" style="margin-left:auto">
-    <label class="chip"><input type="checkbox" id="o-zones" checked onchange="liveUrl()"> <span data-i18n="live.zones">영역</span></label>
-    <label class="chip"><input type="checkbox" id="o-scores" onchange="liveUrl()"> <span data-i18n="live.scores">점수·속도 (디버그)</span></label>
-    <a class="chip" href="/snapshot.jpg" download data-i18n="live.snap">스냅샷 저장</a>
+    <label class="chip"><input type="checkbox" id="o-zones" checked onchange="liveUrl()"> <span data-i18n="live.zones">Zones</span></label>
+    <label class="chip"><input type="checkbox" id="o-scores" onchange="liveUrl()"> <span data-i18n="live.scores">Scores & timing (debug)</span></label>
+    <a class="chip" href="/snapshot.jpg" download data-i18n="live.snap">Save snapshot</a>
    </div></header>
   <div id="live"><img id="stream" alt="live"></div>
   <p class="legend muted" id="legend"></p>
  </article>
 </section>
 
-<section id="s-models" data-title="모델" data-sub="패키지를 설치하고 무엇을, 어디서 검출할지 정합니다." data-title-en="Models" data-sub-en="Install packages and decide what to detect, and where.">
+<section id="s-models" data-title="Models" data-sub="Install packages and decide what to detect, and where." data-title-en="Models" data-sub-en="Install packages and decide what to detect, and where.">
  <article>
-  <header><h3 data-i18n="up.title">모델 패키지 설치</h3></header>
+  <header><h3 data-i18n="up.title">Install a model package</h3></header>
   <div class="row"><input type="file" id="f" accept=".wpk" style="margin:0;max-width:480px">
-   <span class="muted" data-i18n="up.help">파일 이름은 NNN_이름_버전_가로x세로.wpk. 같은 번호면 실행 중에 교체되고 이전 버전은 보관됩니다.</span></div>
+   <span class="muted" data-i18n="up.help">File name NNN_Name_V_WxH.wpk. Same number replaces the running model; the previous version is kept.</span></div>
   <div class="msg" id="upmsg"></div>
  </article>
  <div id="models"></div>
 </section>
 
-<section id="s-events" data-title="이벤트" data-sub="최근 검출을 썸네일로 훑어봅니다." data-title-en="Events" data-sub-en="Browse recent detections as thumbnails.">
+<section id="s-events" data-title="Events" data-sub="Browse recent detections as thumbnails." data-title-en="Events" data-sub-en="Browse recent detections as thumbnails.">
  <article>
-  <header><h3 data-i18n="ev.title">검출 이벤트</h3>
+  <header><h3 data-i18n="ev.title">Detection events</h3>
    <div class="row" style="margin-left:auto">
-    <select id="ev-model" class="sm" style="margin:0;width:auto;min-height:40px" onchange="loadEvents()"><option value="" data-i18n="ev.allmodels">모든 모델</option></select>
-    <select id="ev-label" class="sm" style="margin:0;width:auto;min-height:40px" onchange="loadEvents()"><option value="" data-i18n="ev.alllabels">모든 종류</option></select>
-    <label class="chip"><input type="checkbox" id="ev-test" checked onchange="loadEvents()"> <span data-i18n="ev.inctest">시험 포함</span></label>
+    <select id="ev-model" class="sm" style="margin:0;width:auto;min-height:40px" onchange="loadEvents()"><option value="" data-i18n="ev.allmodels">All models</option></select>
+    <select id="ev-label" class="sm" style="margin:0;width:auto;min-height:40px" onchange="loadEvents()"><option value="" data-i18n="ev.alllabels">All classes</option></select>
+    <label class="chip"><input type="checkbox" id="ev-test" checked onchange="loadEvents()"> <span data-i18n="ev.inctest">Include test</span></label>
    </div></header>
   <div class="events" id="evgrid"></div>
-  <p class="muted" data-i18n="ev.note">최근 300건을 카메라 메모리에 보관합니다. 재시작하면 사라집니다. 보관이 필요하면 /events 를 구독하는 시스템에서 저장하세요.</p>
+  <p class="muted" data-i18n="ev.note">The last 300 events are kept in camera memory and lost on restart. For retention, store them from a system that subscribes to /events.</p>
  </article>
 </section>
 
-<section id="s-maint" data-title="유지보수" data-sub="버전, 리포트, 오류, 그리고 문제 신고." data-title-en="Maintenance" data-sub-en="Versions, support report, errors, and problem reports.">
+<section id="s-maint" data-title="Maintenance" data-sub="Versions, support report, errors, and problem reports." data-title-en="Maintenance" data-sub-en="Versions, support report, errors, and problem reports.">
  <div class="grid3">
-  <article><header><h3 data-i18n="mt.report">지원 리포트</h3></header>
-   <p class="muted" data-i18n="mt.report.help">진단·설정·스냅샷·최근 이벤트를 한 파일로 받습니다. 로그는 재시작하면 사라지니 재시작 전에 받으세요.</p>
-   <a role="button" href="/api/report.zip" class="secondary" data-i18n="mt.report.btn">리포트 다운로드 (.zip)</a></article>
-  <article><header><h3 data-i18n="mt.versions">버전</h3></header><table id="versions"></table></article>
-  <article><header><h3 data-i18n="mt.errors">최근 오류</h3></header><div id="errors"></div></article>
+  <article><header><h3 data-i18n="mt.report">Support report</h3></header>
+   <p class="muted" data-i18n="mt.report.help">Diagnostics, settings, snapshot and recent events in one file. Logs are lost on restart, so download before restarting.</p>
+   <a role="button" href="/api/report.zip" class="secondary" data-i18n="mt.report.btn">Download report (.zip)</a></article>
+  <article><header><h3 data-i18n="mt.versions">Versions</h3></header><table id="versions"></table></article>
+  <article><header><h3 data-i18n="mt.errors">Recent errors</h3></header><div id="errors"></div></article>
  </div>
  <article id="fb">
-  <header><h3 data-i18n="fb.title">문제 신고</h3><span class="muted" data-i18n="fb.help">한 줄이면 됩니다. 재현에 필요한 정보는 아래 체크한 것만 함께 보냅니다.</span></header>
-  <div class="grid"><label data-i18n="fb.cat">종류<select id="fb-cat">
-    <option value="detection" data-i18n="fb.c1">오검출·미검출</option><option value="performance" data-i18n="fb.c2">느림·끊김</option>
-    <option value="install" data-i18n="fb.c3">설치·업로드 실패</option><option value="usability" data-i18n="fb.c4">화면·사용성</option><option value="other" data-i18n="fb.c5">기타</option></select></label>
-   <label data-i18n="fb.model">관련 모델<select id="fb-model"><option value="">-</option></select></label></div>
-  <label data-i18n="fb.comment">무엇이 불편했나요?<textarea id="fb-text" rows="3" placeholder="예: 밤에 차량을 사람으로 인식함"></textarea></label>
-  <details><summary data-i18n="fb.attach">함께 보내는 것 (열어서 확인·해제)</summary>
-   <label><input type="checkbox" id="at-diag" checked> <span data-i18n="fb.at1">진단 정보: 버전, 가동 시간, 모델 상태, 최근 오류 100건, 설정 (비밀 값 없음)</span></label>
-   <label><input type="checkbox" id="at-snap" checked> <span data-i18n="fb.at2">현재 화면 스냅샷 1장 (검출 박스 포함)</span></label>
-   <label><input type="checkbox" id="at-ev" checked> <span data-i18n="fb.at3">최근 검출 이벤트 50건 (좌표·라벨, 영상 없음)</span></label>
+  <header><h3 data-i18n="fb.title">Report a problem</h3><span class="muted" data-i18n="fb.help">One line is enough. Only the checked items below are attached.</span></header>
+  <div class="grid"><label data-i18n="fb.cat">Category<select id="fb-cat">
+    <option value="detection" data-i18n="fb.c1">Wrong / missed detection</option><option value="performance" data-i18n="fb.c2">Slow / choppy</option>
+    <option value="install" data-i18n="fb.c3">Install / upload failed</option><option value="usability" data-i18n="fb.c4">Screen / usability</option><option value="other" data-i18n="fb.c5">Other</option></select></label>
+   <label data-i18n="fb.model">Related model<select id="fb-model"><option value="">-</option></select></label></div>
+  <label data-i18n="fb.comment">What went wrong?<textarea id="fb-text" rows="3" placeholder="For example: at night a car is detected as a person"></textarea></label>
+  <details><summary data-i18n="fb.attach">What is attached (open to review or untick)</summary>
+   <label><input type="checkbox" id="at-diag" checked> <span data-i18n="fb.at1">Diagnostics: version, uptime, model states, last 100 errors, settings (no secrets)</span></label>
+   <label><input type="checkbox" id="at-snap" checked> <span data-i18n="fb.at2">One snapshot of the current view (with boxes)</span></label>
+   <label><input type="checkbox" id="at-ev" checked> <span data-i18n="fb.at3">Last 50 detection events (boxes and labels, no video)</span></label>
   </details>
-  <div class="row"><button id="fb-send" style="width:auto" onclick="sendFeedback()" data-i18n="fb.send">신고 보내기</button><span class="msg" id="fbmsg"></span></div>
-  <div id="seq" hidden><p data-i18n="seq.q">방금 한 작업은 얼마나 쉬웠나요? (1 매우 어려움 · 7 매우 쉬움)</p>
+  <div class="row"><button id="fb-send" style="width:auto" onclick="sendFeedback()" data-i18n="fb.send">Send report</button><span class="msg" id="fbmsg"></span></div>
+  <div id="seq" hidden><p data-i18n="seq.q">How easy was the task you just did? (1 very hard · 7 very easy)</p>
    <div class="row seq">${[1,2,3,4,5,6,7].map(n=>`<button class="sm secondary outline" onclick="sendSeq(${n})">${n}</button>`).join('')}</div></div>
  </article>
- <article><details><summary data-i18n="mt.raw">원시 메타데이터 스트림 (/events)</summary><pre id="log" style="max-height:40vh;font-size:.8rem"></pre></details></article>
+ <article><details><summary data-i18n="mt.raw">Raw metadata stream (/events)</summary><pre id="log" style="max-height:40vh;font-size:.8rem"></pre></details></article>
 </section>
 </main>
 
@@ -255,54 +254,7 @@ section.active>*:nth-child(2){animation-delay:.06s}section.active>*:nth-child(3)
 
 <script>
 // ---------- i18n (flat tables; English strings run ~25% longer, layout must flex)
-const T={ko:{
- 'tab.status':'상태','tab.live':'라이브','tab.models':'모델','tab.events':'이벤트','tab.maint':'유지보수',
- 'st.device':'장치','st.source':'영상 입력','st.models':'모델','st.actions':'조치 필요','st.actions.help':'정상인 항목은 여기 나오지 않습니다',
- 'live.title':'라이브','live.zones':'영역','live.scores':'점수·속도 (디버그)','live.snap':'스냅샷 저장',
- 'up.title':'모델 패키지 설치','up.help':'파일 이름은 NNN_이름_버전_가로x세로.wpk. 같은 번호면 실행 중에 교체되고 이전 버전은 보관됩니다.',
- 'ev.title':'검출 이벤트','ev.allmodels':'모든 모델','ev.alllabels':'모든 종류','ev.inctest':'시험 포함',
- 'ev.note':'최근 300건을 카메라 메모리에 보관합니다. 재시작하면 사라집니다. 보관이 필요하면 /events 를 구독하는 시스템에서 저장하세요.',
- 'mt.report':'지원 리포트','mt.report.help':'진단·설정·스냅샷·최근 이벤트를 한 파일로 받습니다. 로그는 재시작하면 사라지니 재시작 전에 받으세요.','mt.report.btn':'리포트 다운로드 (.zip)',
- 'mt.versions':'버전','mt.errors':'최근 오류','mt.raw':'원시 메타데이터 스트림 (/events)',
- 'fb.title':'문제 신고','fb.help':'한 줄이면 됩니다. 재현에 필요한 정보는 아래 체크한 것만 함께 보냅니다.','fb.cat':'종류','fb.model':'관련 모델','fb.comment':'무엇이 불편했나요?',
- 'fb.c1':'오검출·미검출','fb.c2':'느림·끊김','fb.c3':'설치·업로드 실패','fb.c4':'화면·사용성','fb.c5':'기타',
- 'fb.attach':'함께 보내는 것 (열어서 확인·해제)','fb.at1':'진단 정보: 버전, 가동 시간, 모델 상태, 최근 오류 100건, 설정 (비밀 값 없음)','fb.at2':'현재 화면 스냅샷 1장 (검출 박스 포함)','fb.at3':'최근 검출 이벤트 50건 (좌표·라벨, 영상 없음)',
- 'fb.send':'신고 보내기','seq.q':'방금 한 작업은 얼마나 쉬웠나요? (1 매우 어려움 · 7 매우 쉬움)',
- running:'실행 중',stopped:'정지',error:'오류',test:'시험 모드',installed:'설치됨',ok:'정상',noframe:'영상 없음',stale:'지연',
- 'd.version':'버전','d.target':'대상 / 백엔드','d.uptime':'가동','d.clock':'시계','d.clockbad':'미설정 (이벤트 시각이 틀립니다)','d.service':'컴파일 서비스','d.none':'연결 안 됨',
- 's.kind':'입력','s.age':'마지막 프레임','s.ago':'초 전','s.state':'상태',
- 'm.running':'실행 중','m.installed':'설치됨','m.errors':'오류 누적','m.detect':'최근 1초 검출',
- 'a.none':'조치할 것이 없습니다.','a.noframe':'영상 입력이 없습니다','a.noframe.act':'센서·소스 연결과 입력 설정을 확인하세요. 모델은 프레임이 올 때까지 대기합니다.',
- 'a.stale':'영상이 {n}초째 멈춰 있습니다','a.stale.act':'소스가 끊겼을 수 있습니다. 라이브 탭에서 확인하세요.',
- 'a.err':'모델 {m}: 오류','a.err.act':'유지보수 탭에서 오류를 보고, 다시 시작하거나 이전 버전으로 롤백하세요.',
- 'a.norun':'실행 중인 모델이 없습니다','a.norun.act':'모델 탭에서 시작을 누르세요. 검출 이벤트는 모델이 실행 중일 때만 나옵니다.',
- 'a.clock':'시계가 설정되지 않았습니다','a.clock.act':'NTP 또는 수동으로 시각을 맞추세요. 이벤트·로그 시각이 틀립니다.',
- 'a.unsigned':'모델 {m}: 서명 없음','a.unsigned.act':'출처가 확인되지 않은 패키지입니다. 운영 장비에서는 서명된 패키지만 쓰세요.',
- 'a.test':'모델 {m}: 시험 모드','a.test.act':'이벤트에 시험 표시가 붙습니다. 확인이 끝나면 시험 모드를 끄세요.',
- 'c.input':'입력','c.fps':'최대','c.infer':'추론','c.frames':'프레임','c.detect':'검출','c.raw':'필터 전',
- 'c.classes':'검출할 종류','c.more':'다른 종류 {n}개 보기','c.all':'모두','c.none':'모두 해제','c.zones':'감지 영역','c.zones.help':'영역이 없으면 화면 전체. 객체 중심이 영역 안에 있을 때만 검출로 칩니다.','c.zone.add':'영역 그리기','c.zone.del':'삭제',
- 'c.test':'시험 모드','c.test.help':'켜면 화면에는 그대로 그리고 이벤트에 시험 표시(test)가 붙습니다. 연동 시스템이 알람을 내지 않게 하고 확인할 때 씁니다.',
- 'c.alarm':'시험 알람 보내기','c.alarm.help':'카메라 앞을 지나지 않아도 가짜 검출 1건을 모든 출력으로 보냅니다. 연동(VMS·릴레이)이 받는지 확인하세요.','c.alarm.done':'시험 알람 전송됨. 구독자 {n}개가 받았습니다.',
- 'c.adv':'고급','c.minscore':'최소 점수 (패키지 기본값 이상만)','c.compile':'컴파일','c.report':'양자화 보고서','c.match':'박스 일치율','c.iou':'평균 IoU','c.scored':'점수 변화','c.missed':'놓침 / 추가','c.speed':'PC 속도','c.noreport':'보고서 없음 (오프라인 패키징 또는 eval=1 아님)','c.job':'컴파일 잡 페이지','c.sig':'서명','c.nosig':'서명 없음','c.installed':'설치 시각',
- 'b.start':'시작','b.stop':'정지','b.rollback':'이전 버전으로','b.remove':'삭제','b.cancel':'취소','b.done':'완료','b.clear':'지우기','b.save':'저장',
- 'rm.title':'{m} 삭제','rm.body':'모델 파일, 설정(종류·영역), 보관된 이전 버전까지 지웁니다. 되돌릴 수 없습니다. 실행 중이면 즉시 멈춥니다.','rm.btn':'삭제',
- 'rb.body':'보관된 이전 버전으로 되돌립니다. 실행 중이면 바뀐 버전으로 다시 시작합니다.','rb.btn':'이전 버전으로',
- 'z.title':'감지 영역 그리기','z.help':'화면을 눌러 꼭짓점을 찍으세요(3개 이상). 완료를 누르면 저장됩니다.','z.name':'영역 이름',
- 'up.ing':'업로드 중…','up.ok':'설치됨: {id}. 실행 중이던 모델은 새 버전으로 바뀌었습니다.','up.bad':'설치 실패: {e}','up.badname':'파일 이름이 규칙과 다릅니다. NNN_이름_버전_가로x세로.wpk 형식이어야 합니다.',
- 'e.none':'아직 검출 이벤트가 없습니다. 모델이 실행 중이고 화면에 사람·차량이 보이면 여기에 쌓입니다.','e.test':'시험','e.alarm':'시험 알람','e.zone':'영역',
- 'v.model':'모델','v.installed':'설치','v.prev':'이전 버전','v.yes':'있음','v.no':'없음',
- 'er.none':'기록된 오류가 없습니다.','fb.sent':'신고 저장됨 ({id}){fw}','fb.fw':' · 서비스로 전송됨','fb.local':' · 로컬 보관 (서비스 미연결)','fb.need':'내용을 한 줄 적어 주세요.','seq.thanks':'고맙습니다. 반영하겠습니다.',
- 'wz.open':'첫 설정 마법사','wz.t1':'시작하기','wz.t2':'모델 설치','wz.t3':'검출할 종류','wz.t4':'감지 영역','wz.t5':'확인','wz.step':'{n} / 5',
- 'wz.intro':'5단계로 첫 검출까지 갑니다. 보통 3분이면 끝납니다. 언제든 닫고 나중에 상태 탭에서 다시 열 수 있습니다.','wz.lang':'언어','wz.check':'장치 점검',
- 'wz.ck.video':'영상 입력','wz.ck.clock':'시계','wz.ck.service':'컴파일 서비스','wz.ck.ok':'정상','wz.ck.bad':'문제','wz.ck.videobad':'프레임이 없습니다. 센서·소스를 먼저 연결하세요. 다음으로 넘어갈 수는 있지만 검출은 되지 않습니다.',
- 'wz.m.pick':'설치된 모델을 쓰거나 새 패키지를 올리세요.','wz.m.have':'설치된 모델','wz.m.new':'새 패키지(.wpk) 올리기','wz.m.need':'모델을 하나 고르거나 올려야 다음으로 갑니다.','wz.m.verdict':'컴파일 판정',
- 'wz.c.help':'필요한 종류만 켜 두면 오탐이 줄고 이벤트가 깨끗해집니다. 나중에 모델 탭에서 바꿀 수 있습니다.',
- 'wz.z.help':'관심 구역만 보려면 화면을 눌러 꼭짓점을 찍으세요(3개 이상). 전체 화면을 볼 거면 건너뛰어도 됩니다.','wz.z.skip':'건너뛰기 (전체 화면)','wz.z.saved':'영역 저장됨: {n}',
- 'wz.v.help':'시험 모드로 모델을 켰습니다. 아래 화면에 박스가 보이면 성공입니다. 연동 시스템에는 시험 표시가 붙어 알람이 울리지 않습니다.','wz.v.wait':'첫 검출을 기다리는 중…','wz.v.got':'첫 검출까지 {s}초. 화면에 박스가 보입니다.','wz.v.none':'30초 동안 검출이 없습니다. 카메라 앞에 사람·차량이 있는지, 검출 종류가 켜져 있는지 확인하세요.',
- 'wz.v.alarm':'시험 알람 보내기','wz.v.alarmdone':'구독자 {n}개가 받았습니다.','wz.v.live':'시험 모드를 끄고 실운영 시작','wz.v.keep':'시험 모드로 두고 마치기','wz.done':'설정이 끝났습니다.',
- 'b.next':'다음','b.back':'이전','b.close':'닫기',
- 'h.ok':'정상','h.bad':'문제 있음','h.down':'응답 없음','updated':'갱신 {n}초 전','m.none':'설치된 모델이 없습니다. 위에서 .wpk 파일을 선택하면 바로 설치됩니다.'
-},en:{
+const T={en:{
  'tab.status':'Status','tab.live':'Live','tab.models':'Models','tab.events':'Events','tab.maint':'Maintenance',
  'st.device':'Device','st.source':'Video input','st.models':'Models','st.actions':'Needs action','st.actions.help':'Healthy items are not listed here',
  'live.title':'Live view','live.zones':'Zones','live.scores':'Scores & timing (debug)','live.snap':'Save snapshot',
@@ -350,9 +302,9 @@ const T={ko:{
  'b.next':'Next','b.back':'Back','b.close':'Close',
  'h.ok':'OK','h.bad':'Problem','h.down':'No response','updated':'updated {n} s ago','m.none':'No models installed. Pick a .wpk file above to install one.'
 }};
-let LANG=localStorage.getItem('lang')||'ko';
-const t=(k,v={})=>((T[LANG][k]??T.ko[k]??k)+'').replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
-function setLang(l){LANG=l;localStorage.setItem('lang',l);document.documentElement.lang=l;document.getElementById('lang').textContent=l==='ko'?'EN':'한';
+const LANG='en';
+const t=(k,v={})=>((T[LANG][k]??k)+'').replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+function setLang(l){document.documentElement.lang='en';
   document.querySelectorAll('[data-i18n]').forEach(e=>{const k=e.dataset.i18n;const txt=t(k);
     if(e.tagName==='LABEL'&&e.firstChild&&e.firstChild.nodeType===3)e.firstChild.nodeValue=txt;else if(e.children.length===0)e.textContent=txt;});
   render();}
@@ -490,7 +442,7 @@ const wzClose=()=>{clearInterval(W.timer);$('#wz').close();pull();};
 function wzFoot(btns){$('#wz-foot').innerHTML='';btns.forEach(([l,cls,fn,dis])=>{const b=document.createElement('button');b.textContent=l;b.className=cls;b.style.width='auto';b.disabled=!!dis;b.onclick=fn;$('#wz-foot').appendChild(b);});}
 async function wzRender(){const s=W.step;$('#wz-title').textContent=t('wz.t'+s);$('#wz-step').textContent=t('wz.step',{n:s});$('#wz-prog').value=s;const B=$('#wz-body');clearInterval(W.timer);
  if(s===1){await pull();const age=H?.source?.frame_age_s;const ok=(c)=>`<span class="state ${c?'ok':'bad'}">${c?'● '+t('wz.ck.ok'):'⚠ '+t('wz.ck.bad')}</span>`;
-  B.innerHTML=`<p>${t('wz.intro')}</p><label>${t('wz.lang')}<select onchange="setLang(this.value);wzRender()"><option value="ko" ${LANG==='ko'?'selected':''}>한국어</option><option value="en" ${LANG==='en'?'selected':''}>English</option></select></label>
+  B.innerHTML=`<p>${t('wz.intro')}</p>
    <h5>${t('wz.check')}</h5><dl class="kv"><dt>${t('wz.ck.video')}</dt><dd>${ok(age!=null&&age<2)} ${age!=null&&age>=2?'':''}</dd><dt>${t('wz.ck.clock')}</dt><dd>${ok(H?.clock_ok)}</dd><dt>${t('wz.ck.service')}</dt><dd>${H?.service_url?ok(true)+' '+esc(H.service_url):'<span class="muted">'+t('d.none')+'</span>'}</dd></dl>
    ${age==null||age>=2?`<div class="alert bad"><b>${t('a.noframe')}</b><span class="act">${t('wz.ck.videobad')}</span></div>`:''}`;
   wzFoot([[t('b.close'),'secondary',wzClose],[t('b.next'),'',()=>{W.step=2;wzRender();}]]);}

@@ -19,7 +19,7 @@ wisecon make ... --install http://192.168.1.20:8080      # this camera
 
 With `auto` and more than one camera, the tool uses the first and prints all of them. Name the camera to be sure.
 
-The tool uploads the file, starts the model, and then waits up to 20 seconds for the camera to report processed frames. Only then does it say `완료`.
+The tool uploads the file, starts the model, and then waits up to 20 seconds for the camera to report processed frames. Only then does it say `Done`.
 
 ## Camera web page
 

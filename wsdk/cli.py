@@ -33,15 +33,15 @@ def main(argv=None):
         except Exception: pass   # no desktop: the address is printed
         return 0
     if sub not in SUBS:
-        print(f"wisecon: '{sub}'는 없는 명령입니다 / unknown command. 가능한 것: {' '.join(SUBS)}", file=sys.stderr); return 2
+        print(f"wisecon: unknown command '{sub}'. Commands: {' '.join(SUBS)} docs", file=sys.stderr); return 2
     sys.argv = ['wisecon ' + sub] + argv[1:]
     if sub == 'cameras':
         from .discover import find
         cams = find()
         if not cams:
-            print('같은 네트워크에서 카메라를 찾지 못했습니다 / no camera answered'); return 1
+            print('No camera answered in this network'); return 1
         for c in cams:
-            print(f"{c['url']:28} {c.get('host','')[:24]:24} v{c.get('version')} {c.get('target')} 모델 {c.get('models')} 실행 {c.get('running')}")
+            print(f"{c['url']:28} {c.get('host','')[:24]:24} v{c.get('version')} {c.get('target')} models {c.get('models')} running {c.get('running')}")
         return 0
     return importlib.import_module(SUBS[sub]).main() or 0
 

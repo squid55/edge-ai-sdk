@@ -70,8 +70,8 @@ def export_pt(pt_bytes, width, height):
     manual = MANUAL.format(h=height, w=width)
     py = find_python()
     if not py:
-        raise CompileError('.pt를 변환할 도구가 없음 / Ultralytics not found', 'Ultralytics가 설치된 파이썬을 이 PC에서 찾지 못했습니다',
-                           f'모델을 학습한 환경(venv·conda)을 켠 터미널에서 다시 실행하거나 pip install ultralytics. 직접 내보내려면: {manual}')
+        raise CompileError('Ultralytics not found', 'A .pt file is exported with Ultralytics, and no Python on this PC has it',
+                           f'Run this in the terminal where you train (same venv or conda environment), or pip install ultralytics. To export by hand: {manual}')
     work = tempfile.mkdtemp(prefix='wisecon-pt-'); code = tempfile.mkdtemp(prefix='wisecon-ptx-')
     try:
         pt = os.path.join(work, 'model.pt'); meta = os.path.join(work, 'meta.json'); script = os.path.join(code, 'export.py')
@@ -79,17 +79,17 @@ def export_pt(pt_bytes, width, height):
         try:
             r = subprocess.run([py, script, pt, meta, str(height), str(width)], cwd=work, env=_env(), capture_output=True, timeout=900)
         except subprocess.TimeoutExpired:
-            raise CompileError('.pt 변환 시간 초과 / export timed out', '15분 안에 끝나지 않았습니다', f'직접 내보낸 뒤 .onnx를 주세요: {manual}')
+            raise CompileError('export timed out', 'It did not finish in 15 minutes', f'Export by hand and give the .onnx: {manual}')
         if r.returncode != 0 or not os.path.isfile(meta):
-            lines = r.stderr.decode(errors='replace').strip().splitlines() or ['(출력 없음)']
+            lines = r.stderr.decode(errors='replace').strip().splitlines() or ['(no output)']
             errs = [l for l in lines if l.split(':')[0].strip().endswith(('Error', 'Exception'))]
             tail = (errs or lines)[-1].strip()[:200]
-            raise CompileError('.pt를 열지 못함 / cannot load .pt', tail,
-                               f'Ultralytics로 학습한 .pt인지 확인하세요. 다른 프레임워크면 ONNX로 내보낸 파일을 주세요 ({manual})')
+            raise CompileError('cannot load .pt', tail,
+                               f'Check that the .pt was trained with Ultralytics. For another framework, give a file exported to ONNX ({manual})')
         info = json.load(open(meta))
         if info.get('task') != 'detect':
-            raise CompileError('검출 모델이 아님 / not a detection model', f"이 모델의 종류: {info.get('task')}",
-                               '이 버전은 객체 검출(detect) 모델만 받습니다')
+            raise CompileError('not a detection model', f"This model's task is {info.get('task')}",
+                               'This version takes object detection models only')
         return open(info['onnx'], 'rb').read(), info['names'], {'ultralytics': info.get('ultralytics'), 'python': py}
     finally:
         shutil.rmtree(work, ignore_errors=True); shutil.rmtree(code, ignore_errors=True)
@@ -154,14 +154,16 @@ def prepare(model_bytes, labels_bytes, cfg_text, cfg_auto=False):
         if size != (int(cfg.get('WIDTH', 0)), int(cfg.get('HEIGHT', 0))):
             info['cfg_fitted'] = size
             if w * 9 < h * 16 * 0.9:      # clearly taller than camera video (16:9)
-                info['cfg_note'] = f'입력 {w}×{h}은 16:9 영상보다 세로가 길어 약 {round((1 - (w * 9 / 16) / h) * 100)}%가 여백입니다. imgsz={int(round(w * 9 / 16 / 32 + 0.49)) * 32},{w}로 내보내면 더 빠릅니다'
+                info['cfg_note'] = f'input {w}x{h} is taller than 16:9 video, so about {round((1 - (w * 9 / 16) / h) * 100)}% of it is padding. Exporting with imgsz={int(round(w * 9 / 16 / 32 + 0.49)) * 32},{w} is faster'
     given = [l.strip() for l in labels_bytes.decode(errors='replace').splitlines() if l.strip()] if labels_bytes else []
+    if labels_bytes is not None and not given:
+        raise CompileError('labels.txt is empty', 'It has no class name in it', 'One class per line, in the order of names in the training data.yaml. Or leave --labels out to use the names stored in the model')
     if not given:
         if not names:
-            raise CompileError('클래스 이름이 없음 / no class names', '모델 안에 클래스 이름이 없고 labels.txt도 주지 않았습니다',
-                               '학습 data.yaml의 names 순서대로 한 줄에 하나씩 적은 labels.txt를 주세요 (--labels)')
+            raise CompileError('no class names', 'The model carries no class names and no labels.txt was given',
+                               'Give a labels.txt with one name per line, in the order of names in the training data.yaml (--labels)')
         labels_bytes = ('\n'.join(names) + '\n').encode(); info['labels_from'] = 'model'; given = names
     elif names and len(names) == len(given) and [n.lower() for n in names] != [g.lower() for g in given]:
-        info['warning'] = f"labels.txt({', '.join(given[:4])}…)가 모델에 들어 있는 이름({', '.join(names[:4])}…)과 다릅니다. 순서를 확인하세요"
+        info['warning'] = f"labels.txt ({', '.join(given[:4])}{', ...' if len(given) > 4 else ''}) differs from the names stored in the model ({', '.join(names[:4])}{', ...' if len(names) > 4 else ''}). Check the order"
     info['names'] = given
     return model_bytes, labels_bytes, info

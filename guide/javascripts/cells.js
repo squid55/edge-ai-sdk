@@ -1,5 +1,5 @@
-// Terminal samples mix Korean and box-drawing characters. Browser fonts do not give Korean exactly two cells,
-// so columns and box edges drift. Put every non-ASCII character in a fixed cell: wide ones 2ch, the rest 1ch.
+// Terminal samples use box-drawing characters and marks that browser fonts may not give exactly one cell,
+// so box edges drift. Put every non-ASCII character in a fixed cell: wide ones 2ch, the rest 1ch.
 (function () {
   function wide(c) {
     return (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) ||

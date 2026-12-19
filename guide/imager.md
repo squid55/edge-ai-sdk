@@ -28,8 +28,8 @@ A checklist ticks through the four stages. When it finishes you get a card with 
 
 ## Getting a repeatable command
 
-Under the result, open "이 설정을 명령줄·응답 파일로". It shows the `wisecon make` command equal to what you just did, with a copy button, and offers a response file to download. Use either in a script. See [Scripts and CI](automation.md).
+Under the result, open "These settings as a command or response file". It shows the `wisecon make` command equal to what you just did, with a copy button, and offers a response file to download. Use either in a script. See [Scripts and CI](automation.md).
 
 ## When something fails
 
-The failed stage is marked in the checklist and the card says what, why and how to fix. The link "지원용 로그 묶음 저장" downloads a zip to send to support. It contains the job record and your tool versions. It does not contain your model.
+The failed stage is marked in the checklist and the card says what, why and how to fix. The link "Save support bundle" downloads a zip to send to support. It contains the job record and your tool versions. It does not contain your model.

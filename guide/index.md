@@ -49,15 +49,17 @@ curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh
 
 ```
 $ wisecon make
-[1/4] 검사             ✓  1.1s  opset 13, 입력 640×384, 2 클래스, 연산 263개
-[2/4] 변환 INT8        ✓ 23.4s  Conv/MatMul 64개를 INT8로, 199개는 FP32
-[3/4] 정확도 판정      ✓  5.5s  PASS  박스 일치율 98%, IoU 0.93
-[4/4] 패키지           ✓  0.0s  서명 demo
-┌ 파일이 만들어졌습니다 ───────────────────────────
-│ ~/hardhat/out/020_HardHat_1_640x384.wpk  2.5 MB
-└──────────────────────────────────────────────────
-[1/2] 카메라 설치      ✓  0.4s  020_HardHat_1_640x384 실행 중
-[2/2] 첫 프레임 확인   ✓  1.0s  카메라가 처리 중: 5 프레임, 추론 53.6 ms
+[1/4] Check            ✓  1.1s  opset 13, input 640x384, 2 classes, 263 operations
+[2/4] Convert INT8     ✓ 23.4s  64 Conv/MatMul to INT8, 199 operations stay FP32
+[3/4] Verify           ✓  5.5s  PASS  box match 98%, IoU 0.93
+[4/4] Package          ✓  0.0s  signed, demo
+
+┌─ Package created ───────────────────────────────┐
+│ ~/hardhat/out/020_HardHat_1_640x384.wpk  2.5 MB │
+│ Verdict PASS: box match 98%, IoU 0.93           │
+└─────────────────────────────────────────────────┘
+[1/2] Install          ✓  0.4s  020_HardHat_1_640x384 running
+[2/2] First frames     ✓  1.0s  the camera is processing: 5 frames, inference 53.6 ms
 ```
 
 ## Documentation

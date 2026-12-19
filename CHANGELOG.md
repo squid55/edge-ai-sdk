@@ -1,101 +1,109 @@
 # Changelog
 
-## 0.5.8 — 2026-12-20 (설정 자동 맞춤)
-- `--cfg`를 주지 않으면 설정이 모델 입력 크기를 따라감: 640×640 등 기본(640×384)과 다른 모델도 그대로 통과 (터미널·Imager)
-- 자동 설정에서는 클래스별 임계값(`C000_TH`)을 빼서 다른 모델에 COCO용 값이 섞이지 않게 함
-- 16:9보다 세로가 긴 입력은 여백 비율과 권장 `imgsz`를 알려 줌
-- `--cfg`를 직접 준 경우는 그대로 엄격 검사, 불일치 안내에 "--cfg를 빼면 맞춰집니다" 추가
-- 단위 23
+## 0.6.0 - 2026-12-20 (English only)
+- Every message of the tool is English: terminal, Imager page, camera page, record page, errors and verdicts. The Korean/English switch on the camera page is gone
+- The result and failure boxes are closed rectangles, and long lines wrap inside them
+- All documentation is English: guide, docs/, this changelog
+- An empty labels.txt is refused instead of silently falling back to the names in the model
+- The result box no longer repeats a note that the verdict line already gives
+- Scenario runner uses the service as designed (--server), 46 cases; smoke, unit 23, Imager 32, camera page 27
 
-## 0.5.7 — 2026-12-20 (.pt 직접 받기)
-- `wisecon make`와 Imager가 Ultralytics `.pt`를 그대로 받음: 이 PC에서 ONNX로 내보낸 뒤 같은 4단계 (`--model`은 `--onnx`의 다른 이름)
-- 클래스 이름은 모델에서 읽음 → `labels.txt`는 선택. 준 `labels.txt`가 모델 속 이름과 순서가 다르면 경고
-- 내보내기는 Ultralytics가 있는 파이썬(학습 환경)을 찾아 별도 프로세스로 실행, `WSDK_PT_PYTHON`으로 지정 가능. 없으면 이유·조치 안내
-- 호스팅 서비스는 `.pt`를 받지 않고 이유를 알려 줌
-- 가이드: 터미널 예시의 열·상자 정렬(한글·상자 문자를 고정 칸으로)
-- 단위 20, smoke 4f
+## 0.5.8 - 2026-12-20 (settings fit the model)
+- Without `--cfg`, the settings follow the model input size: models such as 640×640 that differ from the default (640×384) pass as they are (terminal and Imager)
+- Automatic settings leave out the per-class thresholds (`C000_TH`), so COCO values do not leak into other models
+- For inputs taller than 16:9, it reports the padding ratio and a recommended `imgsz`
+- When `--cfg` is given, the strict check stays, and the mismatch message adds "leave out --cfg and it will fit"
+- Unit 23
 
-## 0.5.6 — 2026-12-20 (개발자 사이트·설치 스크립트)
-- 개발자 사이트(홈, Download, Developer Guide 14쪽, Reference): `guide/` → GitHub Pages
-- 한 줄 설치 `curl -fsSL …/install.sh | sh`: 릴리스의 단일 실행 파일을 받아 SHA-256 확인 뒤 `~/.local/bin/wisecon`에 설치
-- 태그 `v*` → 릴리스 워크플로가 실행 파일을 빌드·검사·게시하고 설치 스크립트로 다시 받아 확인
-- `wisecon docs`: 개발자 가이드 열기. 도움말 끝에 가이드 주소
-- 없는 파일·폴더는 이유·조치 상자로, 이름·슬롯 규칙은 모든 진입점에서 같은 검사, 시뮬레이터 설치 폴더는 `~/.wisecon/installed`
+## 0.5.7 - 2026-12-20 (.pt accepted directly)
+- `wisecon make` and Imager accept an Ultralytics `.pt` as it is: it is exported to ONNX on this PC, then the same 4 stages run (`--model` is another name for `--onnx`)
+- Class names are read from the model, so `labels.txt` is optional. A warning is shown if the given `labels.txt` differs from the names in the model in order
+- The export finds a Python with Ultralytics (the training environment) and runs it as a separate process. `WSDK_PT_PYTHON` can set it. If none is found, it shows Why and Fix
+- The hosted service does not accept `.pt` and says why
+- Guide: column and box alignment in the terminal examples (Korean and box characters in fixed cells)
+- Unit 20, smoke 4f
 
-## 0.5.5 — 2026-12-19 (터미널 도구 완성도)
-- 대화형 흐름을 4구역(모델 → 카메라 → 옵션 → 만든 뒤)으로. 카메라를 고르면 대상 장치는 자동, 질문 수 줄임
-- 카메라 찾기 스피너, 선택지 기본값은 번호로 표시, INT8은 Y/n, 보정 이미지 장수 표시(50장 미만 경고)
-- 판정 이미지가 없으면 **보정 이미지 20장으로 판정** → 판정 없는 패키지가 거의 안 나옴
-- 요약 한 줄 → 4단계 → 결과 상자(경로 `~`, MB, 판정·정밀도·서명) → 설치 [1/2]·[2/2] → "완료 · 라이브 · 기록" → "같은 설정으로 다시:" 명령은 맨 끝에
-- 단계 라벨 정렬(동아시아 폭), 판정·경고 문구를 짧은 한국어로 통일, 대상 목록에서 환경변수 이름 숨김
+## 0.5.6 - 2026-12-20 (developer site, install script)
+- Developer site (Home, Download, Developer Guide 14 pages, Reference): `guide/` → GitHub Pages
+- One-line install `curl -fsSL …/install.sh | sh`: downloads the single executable from the release, checks SHA-256, then installs to `~/.local/bin/wisecon`
+- Tag `v*` → the release workflow builds, checks and publishes the executable, then downloads it again with the install script to confirm
+- `wisecon docs`: opens the developer guide. The guide address is at the end of the help text
+- Missing files and folders show a Why and Fix box, name and slot rules use the same check at every entry point, the simulator install folder is `~/.wisecon/installed`
 
-## 0.5.4 — 2026-12-19 (SDK Manager식 완성도 4/4: 배포 묶음)
-- `pyproject.toml`, 패키지 이름 `wisecon-edge`, 명령 `wisecon make|imager|cameras|daemon|serve|pack`, `--version`
-- 웹 파일과 기본 cfg를 패키지 안으로(`wsdk/web`, `wsdk/defaults`), 설치본이 체크아웃 밖에서 동작
-- `make exe`: PyInstaller 단일 실행 파일(`dist/wisecon`), make·설치·첫 프레임 확인·imager 모두 확인
-- 출력되는 명령줄·응답 파일 머리글이 설치 상태에 맞춰 `wisecon make` 또는 `python -m wsdk.compile`
-- CI: `pip install .` 뒤 `wisecon` 명령으로 패키지 생성, 휠 아티팩트
-- 잡 기록 위치: 체크아웃이면 `jobs/`, 설치본·실행 파일이면 `~/.wisecon/jobs` (PyInstaller 임시 폴더에 쓰던 버그 수정)
+## 0.5.5 - 2026-12-19 (terminal tool polish)
+- The interactive flow has 4 sections (model → camera → options → after making). Picking a camera sets the target device automatically, with fewer questions
+- Find cameras spinner, default choices shown by number, INT8 is Y/n, the calibration image count is shown (warning below 50)
+- With no verification images, **the verdict uses 20 calibration images**, so packages without a verdict are now rare
+- One summary line → 4 stages → result box (path with `~`, MB, verdict, precision, signature) → install [1/2] and [2/2] → "Done · Live · Record" → the "Run again with the same settings:" command comes last
+- Stage labels aligned (East Asian width), verdict and warning wording unified in short Korean, environment variable names hidden in the target list
 
-## 0.5.3 — 2026-12-19 (SDK Manager식 완성도 3/4: 라이선스 단계)
-- 기본 라이선스 파일 `~/.wisecon/license.txt`(`<고객ID> <서명키>`, 0600). 터미널·Imager 모두 같은 로더(`wsdk.support.load_license`)
-- Imager 2단계에 "라이선스 파일 선택"(업로드 → 저장, 형식 오류는 즉시 거부). 결과 타일 첫 칸이 서명 키 ID 또는 "시험용"
-- 터미널 대화형에 라이선스 질문. 카메라가 서명 필수(`requires_signature`, 탐지 응답에 추가)인데 라이선스가 없으면 미리 경고, 설치 거부 시 해결 방법 한 줄
-- 터미널이 카메라의 4xx 응답(`{"error":…}`)을 연결 실패가 아니라 메시지로 보여 줌
-- smoke 4e: 서명 패키지는 서명 필수 카메라에 설치·검증, 미서명은 거부 + 안내. Imager 검사 32
+## 0.5.4 - 2026-12-19 (SDK Manager style polish 4/4: distribution bundle)
+- `pyproject.toml`, package name `wisecon-edge`, commands `wisecon make|imager|cameras|daemon|serve|pack`, `--version`
+- Web files and the default cfg moved into the package (`wsdk/web`, `wsdk/defaults`), so an installed copy works outside the checkout
+- `make exe`: PyInstaller single executable (`dist/wisecon`), with make, install, first-frame check and imager all confirmed
+- The printed command line and the response file header show `wisecon make` or `python -m wsdk.compile`, depending on how it is installed
+- CI: after `pip install .`, the `wisecon` command creates a package, wheel artifact
+- Job record location: `jobs/` in a checkout, `~/.wisecon/jobs` for an installed copy or executable (fixes a bug that wrote to the PyInstaller temporary folder)
 
-## 0.5.2 — 2026-12-19 (SDK Manager식 완성도 2/4: 요약 단계·재현성, ~/nvidia 조사 반영)
-- Imager: 단계 체크 목록(검사/변환/판정/패키지, 실패 단계 표시), "명령줄 복사", 응답 파일(.ini) 내려받기, 지원용 로그 묶음(zip, 모델 제외; 실패 화면에도)
-- 카메라 먼저: Imager 2단계와 터미널 질문에서 LAN 카메라를 고르면 대상 장치가 따라오고, 다르면 경고
-- 설치 뒤 **첫 프레임 처리 확인**이 돼야 완료(터미널 `[2/2] 첫 프레임 확인`, Imager 메시지)
-- 터미널: `--export-response-file`, `.ini` `--response-file`, `--export-logs DIR`, `--list-cameras`
-- 대상 목록은 `toolchains.TARGET_INFO` 한 곳. 벤더 툴체인 stdout/stderr를 `jobs/<id>.log`로 보존
-- `docs/DESIGN-FROM-SDKMANAGER.md`: 조사 보고서의 7원칙 대응표
+## 0.5.3 - 2026-12-19 (SDK Manager style polish 3/4: licence step)
+- Default licence file `~/.wisecon/license.txt` (`<customer ID> <signing key>`, 0600). The terminal and Imager use the same loader (`wsdk.support.load_license`)
+- Imager step 2 has "Choose licence file" (upload → save, format errors rejected at once). The first result tile shows the signing key ID or "test only"
+- The interactive terminal asks about the licence. If the camera requires a signature (`requires_signature`, added to the discovery reply) and there is no licence, it warns in advance, and when install is refused it shows one line on how to fix it
+- The terminal shows a camera 4xx reply (`{"error":…}`) as a message, not as a connection failure
+- smoke 4e: a signed package installs and verifies on a signature-required camera, an unsigned one is refused with guidance. Imager checks 32
 
-## 0.5.1 — 2026-12-19 (SDK Manager식 완성도 1/4: 카메라 자동 감지)
-- `wsdk/discover.py`: UDP 18080 브로드캐스트로 같은 네트워크의 카메라를 찾음(표준 라이브러리만). 데몬이 응답(`--no-discovery`로 끔), 한 카메라의 loopback/LAN 중복 응답은 LAN 주소로 합침
-- 터미널: "카메라로 보내서 실행"에서 찾은 카메라를 번호로 고름, `--install auto`
-- Imager: 보내기 상자에 카메라 목록 + 다시 찾기, 주소 직접 입력은 예비
-- smoke 4c(감지), imager.js 17
+## 0.5.2 - 2026-12-19 (SDK Manager style polish 2/4: summary step, reproducibility, ~/nvidia research applied)
+- Imager: stage checklist (check/convert/verify/package, failed stage marked), "Copy command line", response file (.ini) download, support bundle (zip, model excluded; also on the failure screen)
+- Camera first: picking a LAN camera in Imager step 2 or the terminal questions sets the target device, with a warning if it differs
+- After install, it is Done only when **the first frame is confirmed as processed** (terminal `[2/2] First frames`, Imager message)
+- Terminal: `--export-response-file`, `.ini` `--response-file`, `--export-logs DIR`, `--list-cameras`
+- The target list lives in one place, `toolchains.TARGET_INFO`. Vendor toolchain stdout/stderr is kept in `jobs/<id>.log`
+- `docs/DESIGN-FROM-SDKMANAGER.md`: mapping table for the 7 principles of the research report
 
-## 0.5.0 — 2026-12-19 (딸깍: 파일이 만들어졌습니다)
-- `python -m wsdk.compile`: 기본이 **PC 로컬 컴파일**(모델이 밖으로 안 나감). 인자 없이 실행하면 SDK Manager `--cli`처럼 차례로 묻고, 실행한 명령을 보여 주고(`~/.wisecon/last.json`, `--response-file`로 무인 재실행), 4단계 진행 표시와 결과 상자. `--install`/`--sd`로 바로 전달
-- `python -m wsdk.imager`: 라즈베리파이 Imager식 한 화면(모델 → 카메라 → 만들기 → "파일이 만들어졌습니다" → 폴더 열기/카메라로 보내기/카드에 복사). 로컬 서버 127.0.0.1, `--license`로 서명
-- 데몬 `--sd DIR`: 메모리 카드 감시 설치. 카드의 `.wpk`를 한 번 설치·실행하고 `<이름>.result.txt`와 `wisecon-results.log`에 결과. 거부는 화면 배너에도
-- 컴파일 파이프라인 progress 훅, CI에 터미널·Imager 검증, `tests/ui/imager.js`(16), smoke 4b(카드)
+## 0.5.1 - 2026-12-19 (SDK Manager style polish 1/4: camera auto-discovery)
+- `wsdk/discover.py`: finds cameras on the same network with a UDP 18080 broadcast (standard library only). The daemon replies (`--no-discovery` turns it off), and duplicate loopback/LAN replies from one camera are merged into the LAN address
+- Terminal: in "send to camera and run", pick a found camera by number, `--install auto`
+- Imager: the send box has a camera list and a search-again button, typing the address is the fallback
+- smoke 4c (discovery), imager.js 17
 
-## 0.4.1 — 2026-12-19 (dogfooding: 학습 → 컴파일 → 설치 한 바퀴 + 상황 시뮬레이션 43건)
-- 컴파일 거부: 라벨 수 ≠ 모델 클래스 수, 빈 라벨, 이름 규칙(영문·숫자 32자), index 0~999
-- 장치: 파일 이름 ≠ 패키지 내용 거부. **인덱스 = 슬롯**: 새 버전/다른 이름을 같은 인덱스에 올리면 교체하고 이전 것을 `_prev/<index>/`에 보관, 롤백은 원래 id로 복원. 재시작 시 정지해 둔 모델은 정지 유지(`desired.json`)
-- `tests/scenarios/` 시나리오 러너 + 자산 생성기, `docs/DOGFOOD-2026-12-19.md`
-- **버그**: opset 12 모델을 INT8로 양자화하면 로드되지 않는 패키지가 나왔고 서비스는 성공으로 넘겼다(DequantizeLinear `axis`는 opset 13부터). 이제 opset < 13은 텐서별 양자화, 양자화 결과를 열어 보고 실패하면 FP32로 대체 + WARN. 보정 이미지가 없을 때도 조용히 FP32로 나가던 것을 WARN으로
-- 데몬 설치 시 로드 확인: 열리지 않는 모델은 설치 단계에서 거부(시작 눌러서야 오류 나던 것)
-- `python -m wsdk.compile` 클라이언트: 이름 규칙·키·판정·잡 URL·장치 설치를 한 줄로. 오류 본문이 .wpk로 저장되던 README curl 교정
-- `eval` 기본 1(판정 없는 패키지가 기본이던 것), `X-Job-Url` 절대 URL
-- `~/novatek-npu/data/calib`가 비어 있었음 → COCO 샘플 120장
+## 0.5.0 - 2026-12-19 (one click: Package created)
+- `python -m wsdk.compile`: the default is **local compile on the PC** (the model does not leave). Run without arguments, it asks in turn like SDK Manager `--cli`, shows the command it ran (`~/.wisecon/last.json`, unattended re-run with `--response-file`), and shows 4-stage progress and a result box. `--install`/`--sd` deliver straight away
+- `python -m wsdk.imager`: one screen in the style of Raspberry Pi Imager (model → camera → make → "Package created" → open folder/send to camera/copy to card). Local server on 127.0.0.1, signing with `--license`
+- Daemon `--sd DIR`: memory card watch install. It installs and runs a `.wpk` on the card once, and writes the result to `<name>.result.txt` and `wisecon-results.log`. A refusal also shows in the on-screen banner
+- Compile pipeline progress hook, terminal and Imager checks in CI, `tests/ui/imager.js` (16), smoke 4b (card)
 
-## 0.4.0 — 2026-12-19
-- 관리 화면을 핵심만 남김: **라이브, 모델, 문제 신고**. 모델 카드는 상태·통계 3개·시작/정지·삭제. 조치 배너는 문제가 있을 때만
-- 상태·이벤트·유지보수 탭, 검출 종류·영역·시험 모드·시험 알람·고급, 첫 설정 마법사는 `web/index.full.html`로 보관(API는 유지). 필요가 확인되면 하나씩 복귀
-- iOS 느낌 테마(theme-ios) 유지
+## 0.4.1 - 2026-12-19 (dogfooding: one round of train → compile → install, plus 43 simulated situations)
+- Compile refuses: label count ≠ model class count, empty labels, name rule (letters and digits, 32 characters), index 0 to 999
+- Device: refuses a file name ≠ package content. **Index = slot**: a new version or a different name at the same index replaces the old one and keeps it in `_prev/<index>/`, and rollback restores it with its original id. On restart, a model that was stopped stays stopped (`desired.json`)
+- `tests/scenarios/` scenario runner and asset generator, `docs/DOGFOOD-2026-12-19.md`
+- **Bug**: quantising an opset 12 model to INT8 produced a package that would not load, and the service passed it as a success (DequantizeLinear `axis` starts at opset 13). Now opset < 13 uses per-tensor quantisation, the quantised result is opened, and on failure it falls back to FP32 with a WARN. The silent FP32 output when there were no calibration images is now a WARN too
+- Load check at daemon install: a model that does not open is refused at the install step (the error used to appear only after pressing Start)
+- `python -m wsdk.compile` client: name rule, key, verdict, job URL and device install in one line. Fixed the README curl that saved the error body as a .wpk
+- `eval` defaults to 1 (a package without a verdict used to be the default), `X-Job-Url` is an absolute URL
+- `~/novatek-npu/data/calib` was empty → 120 COCO sample images
 
-## 0.3.0 — 2026-12-19
-- 첫 설정 마법사 5단계(시작·장치 점검 → 모델 선택/업로드 → 검출 종류 → 감지 영역 → 시험 모드 확인·시험 알람 → 실운영 전환). 첫 검출까지 시간을 재서 `/api/setup`과 피드백(`onboarding`)에 기록. 설정 전에는 자동으로 열리고 상태 탭에서 다시 열 수 있음
-- 관리 화면 v2 (docs/UX-RESEARCH.md 결정 반영): Pico.css 단일 파일, 메뉴 5개(상태·라이브·모델·이벤트·유지보수), 한/영 전환, 밝은 테마 기본, 44px 터치
-- 상태 탭: 상태는 색 대신 단어+아이콘(정상은 회색), 갱신 시각, "조치 필요" 목록은 항목마다 조치 문장
-- 모델 → 시나리오 카드: 검출 종류 선택, 감지 영역 그리기(캔버스 다각형), 시험 모드, 시험 알람, 고급(최소 점수·컴파일·보고서·잡 링크)
-- 삭제·롤백은 대상과 결과를 적은 확인창
-- 이벤트 탭: 썸네일 + 클래스 칩 + 영역 + 필터 (메모리 300건)
-- 유지보수 탭: 지원 리포트 .zip 한 번에, 버전·롤백 표, 최근 오류, 신고 폼(첨부 항목 확인·해제, 신고 후 SEQ 한 문항)
-- 데몬 API: `settings`, `test-alarm`, `/api/events`, `/api/report.zip`, 오버레이 `scores/zones/names` 파라미터, 이벤트 `zone`·`test`
-- 컴파일 서비스: 잡 ID·URL과 잡 페이지(판정 배너 → 정확도 → 속도 → 연산 배치 표), 사전 점검, 고정 형식 오류(무엇이/왜/어떻게/문서)
-- 수정: 보관된 `.prev` 디렉터리가 모델로 로드되던 문제
+## 0.4.0 - 2026-12-19
+- The admin page keeps only the core: **Live, Models, Report a problem**. A model card has status, 3 statistics, start/stop and delete. The action banner shows only when there is a problem
+- The Status, Events and Maintenance tabs, detection types, zones, test mode, test alarm, advanced settings and the first-setup wizard are kept in `web/index.full.html` (the API stays). Each returns once a need is confirmed
+- The iOS-like theme (theme-ios) stays
 
-## 0.2.0 — 2026-12-19
-- 운영 고리: `/api/health`, `/api/diag`, 설치 시 이전 버전 보관과 `rollback`, 오류 기록
-- 피드백: 관리 화면 "문제 신고" → 카메라 `feedback/` 보관 → 서비스 `/feedback` 수신함
-- 관리 화면에 컴파일 정보·서명·양자화 보고서 표시
-- INT8 양자화를 Conv/MatMul로 한정(YOLO 출력 텐서 양자화로 점수가 0이 되던 문제)
+## 0.3.0 - 2026-12-19
+- First-setup wizard in 5 steps (start and device check → choose/upload model → detection types → detection zone → test mode check and test alarm → switch to live operation). The time to first detection is measured and recorded in `/api/setup` and in feedback (`onboarding`). It opens automatically before setup and can be reopened from the Status tab
+- Admin page v2 (applies the decisions in docs/UX-RESEARCH.md): Pico.css single file, 5 menus (Status, Live, Models, Events, Maintenance), Korean/English switch, light theme by default, 44px touch targets
+- Status tab: status is a word plus an icon, not a colour (normal is grey), update time, and each item in the "Action needed" list has an action sentence
+- Model → scenario card: choose detection types, draw the detection zone (canvas polygon), test mode, test alarm, advanced (minimum score, compile, report, job link)
+- Delete and rollback use a confirmation dialog that states the target and the result
+- Events tab: thumbnail + class chip + zone + filter (300 in memory)
+- Maintenance tab: support report .zip in one step, version and rollback table, recent errors, report form (check or uncheck attachments, one SEQ question after reporting)
+- Daemon API: `settings`, `test-alarm`, `/api/events`, `/api/report.zip`, overlay parameters `scores/zones/names`, event `zone` and `test`
+- Compile service: job ID and URL with a job page (verdict banner → accuracy → speed → operator placement table), preflight check, fixed-format errors (what/why/how/doc)
+- Fix: the kept `.prev` directory was loaded as a model
 
-## 0.1.0 — 2026-12-19
-- 첫 프로토타입: `.wpk` 규격, 컴파일 서비스(onnx 툴체인, API 키, 서명, 평가 보고서), PC 데몬, C 데몬 골격, 문서
+## 0.2.0 - 2026-12-19
+- Operations loop: `/api/health`, `/api/diag`, keeping the previous version at install with `rollback`, error log
+- Feedback: admin page "Report a problem" → kept in camera `feedback/` → service `/feedback` inbox
+- The admin page shows compile information, signature and the quantisation report
+- INT8 quantisation limited to Conv/MatMul (quantising the YOLO output tensor made the scores 0)
+
+## 0.1.0 - 2026-12-19
+- First prototype: `.wpk` spec, compile service (onnx toolchain, API key, signing, evaluation report), PC daemon, C daemon skeleton, documents

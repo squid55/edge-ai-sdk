@@ -8,9 +8,9 @@ OUT=${WSDK_SCEN_OUT:-/tmp/wsdk-scen}; rm -rf $OUT; mkdir -p $OUT
 row(){ printf '%-4s| %-5s| %s\n' "$1" "$2" "$(echo "$3" | tr '\n' ' ' | cut -c1-170)"; }
 comp(){ # id, expect(ok|err), args...
   local id=$1 exp=$2; shift 2
-  local o; o=$($PY -m wsdk.compile --key $K --out $OUT/$id "$@" 2>&1); local rc=$?
+  local o; o=$($PY -m wsdk.compile --server $S --key $K --out $OUT/$id "$@" 2>&1); local rc=$?
   local got=ok; [ $rc -ne 0 ] && got=err
-  local v=$(echo "$o" | grep -E "^판정|^실패" | head -1); local w=$(echo "$o" | grep -E "^주의|이유" | head -2 | tr '\n' ' ')
+  local v=$(echo "$o" | grep -E "Verdict |Failed|No verdict" | head -1); local w=$(echo "$o" | grep -E "Note |Why " | head -2 | tr '\n' ' ')
   row "$id" "$([ "$got" = "$exp" ] && echo PASS || echo "FAIL($got)")" "$v $w"
 }
 up(){ # id expect file name
@@ -21,14 +21,15 @@ echo "== compile side =="
 comp C01 ok  --onnx $T/mymodel.onnx   --labels $L --name Base   --index 20
 comp C02 err --onnx $T/mymodel.onnx   --labels $L --name Base   --index 20 --key wrongkey
 comp C03 err --onnx $T/bad.onnx       --labels $L --name Base   --index 20
-comp C04 err --onnx $T/square640.onnx --labels $L --name Square --index 21          # 640x640 model, 640x384 cfg
+comp C04 ok  --onnx $T/square640.onnx --labels $L --name Square --index 21          # 640x640 model, no --cfg: settings follow the model
+comp C04b err --onnx $T/square640.onnx --labels $L --name Square --index 21 --cfg examples/yolov8n_coco.cfg   # given 640x384 settings: refused
 comp C05 err --onnx $T/dynamic.onnx   --labels $L --name Dyn    --index 22          # dynamic shape
 comp C06 err --onnx $T/oneclass.onnx  --labels $L --name One    --index 23          # 1-class model, 80 labels -> must be caught
 comp C07 err --onnx $T/oneclass.onnx  --labels $T/one_label.txt --name One --index 23       # weak 1-epoch model: INT8 FAIL is legitimate
 comp C07b ok --onnx $T/oneclass.onnx  --labels $T/one_label.txt --name One --index 23 --no-quantize
 comp C08 ok  --onnx $T/yolo11.onnx    --labels $L --name Y11    --index 24
 comp C09 ok  --onnx $T/yolov5u.onnx   --labels $L --name Y5u    --index 25
-comp C10 err --onnx $T/mymodel.onnx   --labels $L --name "내 모델" --index 26        # non-ascii name
+comp C10 err --onnx $T/mymodel.onnx   --labels $L --name "my model" --index 26        # non-ascii name
 comp C11 err --onnx $T/mymodel.onnx   --labels $L --name Base   --index 20 --server http://localhost:8099   # service down
 comp C12 err --onnx $T/mymodel.onnx   --labels $L --name Base   --index 27 --install http://localhost:8099  # device down
 comp C13 err --onnx $T/mymodel.onnx   --labels $L --name Base   --index 28 --target nt98566                 # no toolchain

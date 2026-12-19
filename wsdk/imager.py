@@ -43,7 +43,7 @@ def cards():
     return out
 
 
-STEP_NAMES = [('preflight', '검사'), ('compile', '변환'), ('eval', '정확도 판정'), ('sign', '패키지')]
+STEP_NAMES = [('preflight', 'Check'), ('compile', 'Convert'), ('eval', 'Verify'), ('sign', 'Package')]
 
 
 def command_for(fields, names):
@@ -63,27 +63,27 @@ def run_job(job, fields, files):
     t = {}
     def step(key): return next(x for x in steps if x['key'] == key)
     def progress(stage, **kw):
-        if stage == 'preflight': step('preflight')['status'] = 'run'; t['preflight'] = time.time(); job['stage'] = '검사 중 / checking'
+        if stage == 'preflight': step('preflight')['status'] = 'run'; t['preflight'] = time.time(); job['stage'] = 'Checking'
         elif stage == 'preflight.done':
             f = kw['facts']; sh = f['input']['shape']
-            step('preflight').update(status='ok', detail=f"opset {f['opset']}, 입력 {sh[3]}×{sh[2]}, {kw['labels']} 클래스, 연산 {f['nodes']}개", seconds=round(time.time() - t['preflight'], 1))
+            step('preflight').update(status='ok', detail=f"opset {f['opset']}, input {sh[3]}x{sh[2]}, {kw['labels']} classes, {f['nodes']} operations", seconds=round(time.time() - t['preflight'], 1))
         elif stage == 'compile':
-            step('compile').update(status='run', name='변환 (INT8)' if kw['quantize'] else '변환 (FP32)'); t['compile'] = time.time(); job['stage'] = '변환 중 / compiling'
+            step('compile').update(status='run', name='Convert INT8' if kw['quantize'] else 'Convert FP32'); t['compile'] = time.time(); job['stage'] = 'Converting'
         elif stage == 'compile.done':
             i = kw['info']; o = i.get('ops') or {}
             step('compile').update(status='ok', seconds=round(time.time() - t['compile'], 1),
-                                   detail=(f"Conv/MatMul {o.get('int8', 0)}개 INT8, {o.get('fp32', 0)}개 FP32" if i.get('quantized') else 'FP32 그대로') + (f"  · 주의 {len(i['warnings'])}" if i.get('warnings') else ''))
-        elif stage == 'eval': step('eval')['status'] = 'run'; t['eval'] = time.time(); job['stage'] = '정확도 판정 중 / evaluating'
+                                   detail=(f"{o.get('int8', 0)} Conv/MatMul to INT8, {o.get('fp32', 0)} operations stay FP32" if i.get('quantized') else 'kept as FP32') + (f"  {len(i['warnings'])} note(s)" if i.get('warnings') else ''))
+        elif stage == 'eval': step('eval')['status'] = 'run'; t['eval'] = time.time(); job['stage'] = 'Verifying'
         elif stage == 'eval.done':
             v = kw['verdict']; r = kw.get('report') or {}
             step('eval').update(status='ok' if v['level'] != 'FAIL' else 'bad', seconds=round(time.time() - t.get('eval', time.time()), 1),
-                                detail=f"{v['level']}  {v['reason']}" + (f"  ({r.get('ref_ms')} → {r.get('test_ms')} ms, PC 기준)" if r.get('test_ms') else ''))
+                                detail=f"{v['level']}  {v['reason']}" + (f"  ({r.get('ref_ms')} to {r.get('test_ms')} ms on this PC)" if r.get('test_ms') else ''))
         elif stage == 'sign':
-            step('sign').update(status='ok', seconds=0.0, detail='서명: ' + (LICENSE['customer'] if LICENSE else '없음 (시험용)'))
+            step('sign').update(status='ok', seconds=0.0, detail=('signed, ' + LICENSE['customer']) if LICENSE else 'unsigned (test only)')
     try:
         job['command'] = command_for(fields, job.get('names', {}))
         from .ptexport import prepare, is_pt
-        if is_pt(files['onnx']): job['stage'] = '.pt를 ONNX로 내보내는 중 / exporting .pt'
+        if is_pt(files['onnx']): job['stage'] = 'Exporting .pt to ONNX'
         files['onnx'], files['labels'], prep = prepare(files['onnx'], files.get('labels'), files['cfg'].decode(), cfg_auto=job.get('cfg_auto', False))
         files['cfg'] = prep['cfg']
         fn = pkg.package_name(int(fields['index']), fields['name'], int(fields.get('version', 1)), int(cs.pkg.parse_cfg(files['cfg'].decode())['WIDTH']),
@@ -92,15 +92,15 @@ def run_job(job, fields, files):
         manifest = cs.compile_request(fields, files, out, LICENSE, job, progress)
         job.update(status='done', file=out, size=os.path.getsize(out), manifest=manifest,
                    verdict=manifest['compile'].get('verdict'), warnings=manifest['compile'].get('warnings', []),
-                   report=manifest['compile'].get('report'), stage='완료 / done')
-        notes = ([prep['warning']] if prep['warning'] else []) + (['클래스 이름은 모델에서 읽었습니다: ' + ', '.join(prep['names'][:6])] if prep['labels_from'] == 'model' else [])
+                   report=manifest['compile'].get('report'), stage='Done')
+        notes = ([prep['warning']] if prep['warning'] else []) + (['Class names were read from the model: ' + ', '.join(prep['names'][:6])] if prep['labels_from'] == 'model' else [])
         job['warnings'] = (notes[:1] if prep['warning'] else []) + ([prep['cfg_note']] if prep['cfg_note'] else []) + list(job['warnings'])
         if prep['cfg_fitted']: job['cfg_fitted'] = list(prep['cfg_fitted'])
         job['labels_from'] = prep['labels_from']; job['class_names'] = prep['names'][:20]
     except cs.CompileError as e:
-        job.update(status='failed', error=e.body, stage='실패 / failed')
+        job.update(status='failed', error=e.body, stage='Failed')
     except Exception as e:  # noqa
-        job.update(status='failed', error={'what': '내부 오류 / internal error', 'why': str(e)[:300], 'fix': '모델 파일과 설정을 확인하고, 반복되면 신고해 주세요'}, stage='실패 / failed')
+        job.update(status='failed', error={'what': 'internal error', 'why': str(e)[:300], 'fix': 'Check the model file and settings. If it happens again, report it'}, stage='Failed')
     if job['status'] == 'failed':
         for x in steps:
             if x['status'] == 'run': x.update(status='bad', detail=job['error'].get('what', ''))
@@ -180,9 +180,9 @@ class H(BaseHTTPRequestHandler):
             name = fields.get('name', '').strip(); fields['name'] = name
             names = {k: fields.pop(k + '_name') for k in ('onnx', 'labels', 'cfg') if k + '_name' in fields}
             if not name or not name.isalnum():
-                return self._send(400, {'error': {'what': '모델 이름', 'why': '영문·숫자만', 'fix': '예: Helmet, Fire2'}})
+                return self._send(400, {'error': {'what': 'bad name', 'why': 'letters and digits only', 'fix': 'For example Helmet or Fire2'}})
             jid = cs.secrets.token_hex(6)
-            job = {'id': jid, 'status': 'running', 'stage': '대기 / queued', 't0': time.time(), 'ts': time.strftime('%Y-%m-%dT%H:%M:%S'),
+            job = {'id': jid, 'status': 'running', 'stage': 'Queued', 't0': time.time(), 'ts': time.strftime('%Y-%m-%dT%H:%M:%S'),
                    'request': {k: fields[k] for k in ('name', 'index', 'target', 'quantize') if k in fields}, 'package': None, 'names': names, 'cfg_auto': cfg_auto}
             JOBS[jid] = job
             threading.Thread(target=run_job, args=(job, fields, files), daemon=True).start()
@@ -190,7 +190,7 @@ class H(BaseHTTPRequestHandler):
         d = json.loads(body or b'{}')
         j = JOBS.get(d.get('job', ''))
         if not j or j.get('status') != 'done':
-            return self._send(400, {'error': '먼저 파일을 만드세요 / make the file first'})
+            return self._send(400, {'error': 'Make the package first'})
         if p == '/api/open':
             cmd = {'linux': ['xdg-open', OUT], 'darwin': ['open', OUT]}.get(sys.platform.split('-')[0]) if os.name != 'nt' else ['explorer', OUT]
             try:
@@ -201,7 +201,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/copy':
             card = d.get('card', '')
             if not os.path.isdir(card):
-                return self._send(400, {'error': f'카드를 찾을 수 없음 / card not found: {card}'})
+                return self._send(400, {'error': f'card not found: {card}'})
             fn = os.path.basename(j['file'])
             for old in os.listdir(card):   # one package per slot on the card
                 if old.endswith('.wpk') and old.split('_')[0] == fn.split('_')[0] and old != fn:
@@ -232,7 +232,7 @@ class H(BaseHTTPRequestHandler):
                         if frames is None: time.sleep(1)
                 return self._send(200, {'ok': True, 'id': m['id'], 'state': s.get('state'), 'error': s.get('error'), 'live': f'{dev}/#live', 'frames': frames})
             except Exception as e:  # noqa
-                return self._send(400, {'error': f'카메라에 연결할 수 없음 / cannot reach camera: {getattr(e, "reason", e)}'})
+                return self._send(400, {'error': f'cannot reach the camera: {getattr(e, "reason", e)}'})
         self._send(404, {'error': 'not found'})
 
 

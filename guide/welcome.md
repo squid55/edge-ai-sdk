@@ -38,6 +38,3 @@ You have a trained object detection model, or a dataset and the means to train o
 | `en683`, `en675` | Cameras with an Eyenix processor | Waiting for the vendor converter |
 
 Everything in this guide can be tried today with the `pc` target. See [Working Without a Camera](simulator.md).
-
-!!! note "Language of the tool"
-    The tool currently prints its messages in Korean, with a short English phrase in error titles. This guide quotes the messages exactly as printed and explains them in English.

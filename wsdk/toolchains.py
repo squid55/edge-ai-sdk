@@ -43,7 +43,7 @@ class ToolchainOnnx(Toolchain):
         info = {'toolchain': 'onnxruntime', 'quantized': False, 'warnings': []}
         imgs = sorted(glob.glob(os.path.join(self.calib_dir, '*.jpg')))[:200] if self.calib_dir else []
         if quantize and not imgs:
-            info['warnings'].append('보정 이미지가 없어 INT8 대신 FP32로 만들었습니다')
+            info['warnings'].append('no calibration images, so the package is FP32 instead of INT8')
         if quantize and imgs:
             from onnxruntime.quantization import quantize_static, CalibrationDataReader, QuantType, QuantFormat
             from .postproc import Pre
@@ -63,7 +63,7 @@ class ToolchainOnnx(Toolchain):
             # Per-channel DequantizeLinear needs the `axis` attribute, which only exists from opset 13.
             per_channel = opset >= 13
             if not per_channel:
-                info['warnings'].append(f'opset {opset}: 채널별 양자화 불가, 텐서별로 양자화함(정확도 약간 손해). export 시 opset=13 권장 / per-tensor quantisation only')
+                info['warnings'].append(f'opset {opset}: per-channel quantisation is not possible, per-tensor was used (slightly less accurate). Export with opset=13')
             import logging; logging.getLogger().setLevel(logging.ERROR)   # onnxruntime's generic pre-processing advice is noise here
             quantize_static(onnx_path, out, Reader(), quant_format=QuantFormat.QDQ,
                             activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=per_channel,
@@ -72,10 +72,10 @@ class ToolchainOnnx(Toolchain):
                 ort.InferenceSession(out, providers=['CPUExecutionProvider'])
                 info.update(quantized=True, calibration_images=len(imgs))
                 if len(imgs) < 50:
-                    info['warnings'].append(f'보정 이미지 {len(imgs)}장: 50장 이상 현장 사진 권장 / few calibration images')
+                    info['warnings'].append(f'{len(imgs)} calibration images: 50 or more site photos are recommended')
             except Exception as e:  # noqa
                 shutil.copy(onnx_path, out)
-                info['warnings'].append('INT8 결과가 로드되지 않아 FP32로 만들었습니다: ' + str(e)[:160])
+                info['warnings'].append('the INT8 result could not be loaded, so the package is FP32: ' + str(e)[:160])
         else:
             shutil.copy(onnx_path, out)
         return out, info
@@ -121,11 +121,11 @@ REGISTRY = {t.target: t for t in (ToolchainOnnx, ToolchainNovatek, ToolchainNova
 
 # One table drives every chooser (terminal, Imager), like SDK Manager's hwdata JSON drives its menus.
 TARGET_INFO = {
-    'pc':      {'label': 'PC 시뮬레이터 (onnx)',      'note': '카메라 없이 이 PC에서 시험. 속도는 참고용'},
-    'nt98566': {'label': 'Wisecon 카메라 NT98566',   'note': 'Novatek NPU, INT8. 툴체인: WSDK_TC_NT98566'},
-    'nt9869x': {'label': 'Wisecon 카메라 NT9869x',   'note': 'Novatek AI3. 툴체인: WSDK_TC_NT9869X'},
-    'en683':   {'label': 'EN683',                   'note': 'Eyenix NPU. 툴체인: WSDK_TC_EN683'},
-    'en675':   {'label': 'EN675',                   'note': 'Eyenix. 툴체인: WSDK_TC_EN675'},
+    'pc':      {'label': 'PC simulator (onnx)',       'note': 'Try it on this PC without a camera. Speed is for reference only'},
+    'nt98566': {'label': 'Wisecon camera NT98566',   'note': 'Novatek NPU, INT8. Toolchain: WSDK_TC_NT98566'},
+    'nt9869x': {'label': 'Wisecon camera NT9869x',   'note': 'Novatek AI3. Toolchain: WSDK_TC_NT9869X'},
+    'en683':   {'label': 'EN683',                   'note': 'Eyenix NPU. Toolchain: WSDK_TC_EN683'},
+    'en675':   {'label': 'EN675',                   'note': 'Eyenix. Toolchain: WSDK_TC_EN675'},
 }
 
 
