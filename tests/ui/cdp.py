@@ -20,14 +20,35 @@ else:
     JS, FILES, HASH = None, [sys.argv[2]], '/#status'
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome'); PORT = 9333
-chrome = subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', f'--remote-debugging-port={PORT}',
-                           '--window-size=1280,1000', 'about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-try:
-    for _ in range(100):
+import tempfile
+
+
+def start_chrome():
+    # own profile dir + no /dev/shm: a cold CI runner sometimes took longer than 20 s, or never opened the debug port
+    return subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', f'--remote-debugging-port={PORT}',
+                             f'--user-data-dir={tempfile.mkdtemp(prefix="cdp-")}', '--window-size=1280,1000', 'about:blank'],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def wait_tabs(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
         try:
-            tabs = json.load(urllib.request.urlopen(f'http://127.0.0.1:{PORT}/json')); break
+            t = [x for x in json.load(urllib.request.urlopen(f'http://127.0.0.1:{PORT}/json', timeout=2)) if x.get('webSocketDebuggerUrl')]
+            if t: return t
         except Exception:
-            time.sleep(0.2)
+            pass
+        time.sleep(0.3)
+    return None
+
+
+chrome = start_chrome()
+try:
+    tabs = wait_tabs(45)
+    if not tabs:                      # one restart before giving up
+        chrome.kill(); chrome = start_chrome(); tabs = wait_tabs(45)
+    if not tabs:
+        sys.exit(f'chrome did not open its debugging port {PORT} (CHROME={CHROME})')
     ws = create_connection(tabs[0]['webSocketDebuggerUrl']); n = 0
     errors = []
 
