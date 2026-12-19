@@ -189,7 +189,7 @@ class Model:
                 'compile': self.pkg.manifest.get('compile'), 'signature': self.pkg.manifest.get('signature'),
                 'customer': self.pkg.manifest.get('customer'), 'created': self.pkg.manifest.get('created'),
                 'settings': self.settings, 'raw_count': self.raw_count,
-                'has_prev': os.path.isdir(self.pkg.dir + '.prev'),
+                'has_prev': ENGINE is not None and ENGINE._prev_dir(self.pkg.manifest.get('index', 0)) is not None,
                 'installed_at': time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(os.path.getmtime(self.pkg.dir)))}
 
 
@@ -232,55 +232,73 @@ class Engine(threading.Thread):
         print(f'[aid] ERROR {where}: {msg}')
 
     # ---- management (called from HTTP threads)
+    def _slot_of(self, index):
+        for m in self.models.values():
+            if int(m.pkg.manifest.get('index', -1)) == int(index):
+                return m
+        return None
+
+    def _prev_dir(self, index):
+        d = os.path.join(self.install_dir, '_prev', f'{int(index):03d}')
+        subs = os.listdir(d) if os.path.isdir(d) else []
+        return os.path.join(d, subs[0]) if subs else None
+
     def install(self, wpk_path):
-        """Verify, keep the previous version of the same id as <id>.prev for rollback, swap without restart."""
+        """Verify + load-check, then put the package in its slot (index). Whatever was in that slot, any name or
+        version, is kept under _prev/<index>/ for rollback. A running slot keeps running on the new package."""
         stem = os.path.splitext(os.path.basename(wpk_path))[0]
-        cur = os.path.join(self.install_dir, stem)
-        was_running = False
+        man = pkg.verify(wpk_path, self.license_key, self.backend_kind, self.target); pkg.check_name(wpk_path, man)
+        index = int(man.get('index', 0))
+        pd = os.path.join(self.install_dir, '_prev', f'{index:03d}')
         with self.lock:
-            old = self.models.get(stem)
+            old = self._slot_of(index)
+            was_running = bool(old and old.state == 'running')
             if old:
-                was_running = old.state == 'running'
                 old.stop()
-                prev = cur + '.prev'
-                shutil.rmtree(prev, ignore_errors=True)
-                os.rename(cur, prev)
+                shutil.rmtree(pd, ignore_errors=True); os.makedirs(pd)
+                os.rename(old.pkg.dir, os.path.join(pd, old.id))
+                self.models.pop(old.id, None)
+        def restore(err):
+            if old:
+                shutil.rmtree(os.path.join(self.install_dir, stem), ignore_errors=True)
+                os.rename(os.path.join(pd, old.id), old.pkg.dir); shutil.rmtree(pd, ignore_errors=True)
+                with self.lock:
+                    self.models[old.id] = old
+                if was_running:
+                    try:
+                        old.start()
+                    except Exception as e:  # noqa
+                        self.log_error('install/restore', e)
+            self.log_error('install', err)
         try:
             d, _ = pkg.extract(wpk_path, self.install_dir, self.license_key, self.backend_kind, self.target)
-        except Exception as e:  # noqa
-            if old:   # restore the previous one
-                shutil.rmtree(cur, ignore_errors=True); os.rename(cur + '.prev', cur)
-                if was_running:
-                    old.start()
-            self.log_error('install', e); raise
-        m = Model(pkg.Loaded(d))
-        try:   # load check: a package the runtime cannot open is refused here, not discovered at Start
-            m.start()
+            m = Model(pkg.Loaded(d))
+            m.start()            # load check: a package the runtime cannot open is refused here, not at Start
             if not was_running:
                 m.stop()
+            open(os.path.join(d, 'desired.json'), 'w').write(json.dumps({'run': was_running}))
         except Exception as e:  # noqa
-            shutil.rmtree(d, ignore_errors=True)
-            if old:
-                os.rename(cur + '.prev', cur)
-                if was_running:
-                    old.start()
-            self.log_error('install/load', e)
-            raise ValueError('모델을 열 수 없음 / model does not load: ' + str(e)[:200])
+            restore(e)
+            raise ValueError('설치 거부 / install refused: ' + str(e)[:200])
         with self.lock:
             self.models[m.id] = m
         return m.info()
 
     def rollback(self, mid):
-        prev = os.path.join(self.install_dir, mid + '.prev')
-        if not os.path.isdir(prev):
-            raise KeyError('no previous version')
         with self.lock:
-            m = self.models[mid]; running = m.state == 'running'; m.stop()
-            cur = m.pkg.dir
-            shutil.rmtree(cur, ignore_errors=True); os.rename(prev, cur)
-            m = Model(pkg.Loaded(cur)); self.models[mid] = m
+            m = self.models[mid]
+        index = int(m.pkg.manifest.get('index', 0))
+        prev = self._prev_dir(index)
+        if not prev:
+            raise ValueError('이전 버전 없음 / no previous version for this slot')
+        with self.lock:
+            running = m.state == 'running'; m.stop()
+            shutil.rmtree(m.pkg.dir, ignore_errors=True); self.models.pop(mid, None)
+            dst = os.path.join(self.install_dir, os.path.basename(prev)); os.rename(prev, dst)
+            shutil.rmtree(os.path.dirname(prev), ignore_errors=True)
+            m = Model(pkg.Loaded(dst)); self.models[m.id] = m
         if running:
-            self.set_state(mid, True)
+            self.set_state(m.id, True)
         return m.info()
 
     def health(self):
@@ -305,6 +323,7 @@ class Engine(threading.Thread):
             m = self.models[mid]
             try:
                 (m.start if run else m.stop)()
+                open(os.path.join(m.pkg.dir, 'desired.json'), 'w').write(json.dumps({'run': bool(run)}))
             except Exception as e:  # noqa
                 m.state = 'error'; m.error = str(e); self.log_error(f'{"start" if run else "stop"} {mid}', e); raise
             return m.info()
@@ -632,7 +651,7 @@ def main():
     ap.add_argument('--fps', type=float, default=10, help='frame rate when looping images')
     ap.add_argument('--port', type=int, default=8080)
     ap.add_argument('--install-dir', default=os.path.join(os.path.dirname(HERE), 'installed'))
-    ap.add_argument('--autostart', action='store_true', help='start every installed model at boot')
+    ap.add_argument('--autostart', action='store_true', help='at boot, start the models that were running before (desired.json)')
     ap.add_argument('--license-key', help='if set, only packages signed with this key install')
     ap.add_argument('--backend', default='onnx'); ap.add_argument('--target', default='pc')
     ap.add_argument('--report-url', help='compile service base URL; feedback bundles are forwarded there')
@@ -642,12 +661,18 @@ def main():
     src = Source(a.source, a.fps); src.start()
     FEEDBACK_DIR = a.feedback_dir or os.path.join(os.path.dirname(HERE), 'feedback'); os.makedirs(FEEDBACK_DIR, exist_ok=True)
     ENGINE = Engine(src, a.install_dir, a.license_key, a.backend, a.target); ENGINE.report_url = a.report_url
-    if a.autostart:
-        for m in list(ENGINE.models):
+    if a.autostart:   # bring back what was running before the restart; a model the user stopped stays stopped
+        for mid, m in list(ENGINE.models.items()):
             try:
-                ENGINE.set_state(m, True)
+                want = json.load(open(os.path.join(m.pkg.dir, 'desired.json'))).get('run', True)
+            except Exception:  # noqa
+                want = True   # legacy install without a record: start it, as before
+            if not want:
+                continue
+            try:
+                ENGINE.set_state(mid, True)
             except Exception as e:  # noqa
-                print('autostart', m, 'failed:', e)
+                print('autostart', mid, 'failed:', e)
     ENGINE.start()
     print(f'aid v{__version__}: admin http://localhost:{a.port}/  events /events  stream /stream.mjpg  models={list(ENGINE.models)}')
     ThreadingHTTPServer(('0.0.0.0', a.port), Handler).serve_forever()

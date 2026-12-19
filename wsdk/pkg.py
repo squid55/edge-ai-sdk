@@ -133,19 +133,21 @@ def build(out_path, model_path, cfg_text, labels, name, version=1, index=1,
 def verify(path, key=None, backend=None, target=None):
     """Check names, hashes, required members, optional signature and compatibility. Returns manifest."""
     with tarfile.open(path, 'r:gz') as tar:
-        names = tar.getnames()
+        norm = lambda n: n[2:] if n.startswith('./') else n
+        names = [norm(n) for n in tar.getnames()]
+        byname = {norm(m.name): m for m in tar.getmembers()}
         for n in names:
             if n.startswith('/') or '..' in n.split('/'):
                 raise ValueError(f'unsafe member {n}')
         if 'manifest.json' not in names:
             raise ValueError('manifest.json missing')
-        manifest = json.load(tar.extractfile('manifest.json'))
+        manifest = json.load(tar.extractfile(byname['manifest.json']))
         if manifest.get('format') != 'wpk/1':
             raise ValueError('unknown format')
         for fn, meta in manifest['files'].items():
             if fn not in names:
                 raise ValueError(f'{fn} listed but missing')
-            h = hashlib.sha256(tar.extractfile(fn).read()).hexdigest()
+            h = hashlib.sha256(tar.extractfile(byname[fn]).read()).hexdigest()
             if h != meta['sha256']:
                 raise ValueError(f'{fn} hash mismatch')
         if not any(fn.startswith('model.') for fn in manifest['files']):
@@ -159,6 +161,15 @@ def verify(path, key=None, backend=None, target=None):
     return manifest
 
 
+def check_name(path, manifest):
+    """The file name is the slot id on the device: it must say what the package is."""
+    stem = os.path.splitext(os.path.basename(path))[0]
+    want = package_name(int(manifest.get('index', 0)), manifest.get('name', ''), int(manifest.get('version', 0)),
+                        int(manifest['input']['width']), int(manifest['input']['height']))[:-4]
+    if stem != want:
+        raise ValueError(f'file name {stem} does not match package contents {want}')
+
+
 def extract(path, dest, key=None, backend=None, target=None):
     """verify() then unpack into dest/<package stem>/. Returns that dir."""
     manifest = verify(path, key, backend, target)
@@ -168,6 +179,7 @@ def extract(path, dest, key=None, backend=None, target=None):
     with tarfile.open(path, 'r:gz') as tar:
         for m in tar.getmembers():
             if m.isfile():
+                m.name = m.name[2:] if m.name.startswith('./') else m.name
                 tar.extract(m, d)
     return d, manifest
 

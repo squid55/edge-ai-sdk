@@ -11,7 +11,7 @@ returns model.bin with backend='vendor_ai'.
     curl -F onnx=@yolov8n.onnx -F cfg=@model.cfg -F labels=@labels.txt \
          -F name=ObjectDetection -F index=2 http://localhost:8090/compile -o out.wpk
 """
-import argparse
+import re, argparse
 import collections
 import secrets
 import glob
@@ -64,7 +64,7 @@ class CompileError(Exception):
         self.body = {'what': what, 'why': why, 'fix': fix, 'doc': doc}; self.code = code
 
 
-def preflight(onnx_bytes, cfg, target):
+def preflight(onnx_bytes, cfg, target, labels=None):
     """Seconds, before the queue: opset, inputs, static shape, HxW vs cfg. Returns facts for the job page."""
     import onnx
     try:
@@ -92,7 +92,18 @@ def preflight(onnx_bytes, cfg, target):
         raise CompileError('cfg와 입력 크기 불일치 / cfg size != model input', f'model {w}x{h}, cfg {cfg["WIDTH"]}x{cfg["HEIGHT"]}',
                            f'cfg의 WIDTH={w} HEIGHT={h}로 맞추거나 모델을 다시 내보내세요')
     ops = collections.Counter(nd.op_type for nd in m.graph.node)
-    return {'opset': opset, 'input': {'name': inputs[0].name, 'shape': dims}, 'nodes': sum(ops.values()),
+    # class count: YOLOv5u/v8/11 head is [1, 4+nc, N]; anything we can read is compared with labels.txt
+    nc = None
+    if m.graph.output:
+        od = [d.dim_value for d in m.graph.output[0].type.tensor_type.shape.dim]
+        if len(od) == 3 and od[1] > 4 and od[2] > od[1]:
+            nc = od[1] - 4
+        elif len(od) == 3 and od[2] > 4 and od[1] > od[2]:      # [1, N, 4+nc] layout (v5 legacy has +1 obj)
+            nc = od[2] - 4
+    if nc is not None and labels is not None and nc != len(labels):
+        raise CompileError('라벨 수와 모델 클래스 수가 다름 / labels != model classes', f'labels.txt {len(labels)}줄, 모델 출력은 {nc}클래스',
+                           '학습에 쓴 data.yaml의 names 순서대로 labels.txt를 다시 만드세요 (한 줄에 하나)')
+    return {'opset': opset, 'input': {'name': inputs[0].name, 'shape': dims}, 'nodes': sum(ops.values()), 'classes': nc,
             'op_types': dict(ops.most_common()), 'outputs': [o.name for o in m.graph.output], 'ir_version': m.ir_version}
 
 
@@ -146,7 +157,9 @@ def compile_request(fields, files, out_path, customer=None, job=None):
     cfg_text = files['cfg'].decode()
     cfg = pkg.parse_cfg(cfg_text)
     labels = [l.strip() for l in files['labels'].decode().splitlines() if l.strip()]
-    facts = preflight(files['onnx'], cfg, tc.target)
+    if not labels:
+        raise CompileError('labels.txt가 비어 있음 / labels empty', '클래스 이름이 한 줄도 없음', '한 줄에 클래스 하나, 학습 data.yaml의 names 순서대로')
+    facts = preflight(files['onnx'], cfg, tc.target, labels)
     if job is not None:
         job['preflight'] = facts; job['labels'] = len(labels)
     with tempfile.TemporaryDirectory() as td:
@@ -295,6 +308,11 @@ class Handler(BaseHTTPRequestHandler):
             for k in ('WIDTH', 'HEIGHT', 'OPERATION'):
                 if k not in cfg:
                     raise CompileError(f'cfg에 {k} 없음 / cfg missing {k}', 'model.cfg는 OPERATION, WIDTH, HEIGHT가 필수', f'{k}=... 줄을 추가', 'docs/SPEC-wpk.md')
+            name = fields.get('name', 'Model')
+            if not re.fullmatch(r'[A-Za-z0-9]{1,32}', name):
+                raise CompileError('모델 이름 규칙 위반 / bad name', f'"{name}": 영문·숫자만, 32자 이내 (파일 이름과 장치 슬롯에 쓰임)', 'name=MyModel 처럼 지정')
+            if not (0 <= int(fields.get('index', '1')) <= 999) or int(fields.get('version', '1')) < 1:
+                raise CompileError('index/version 범위 밖 / out of range', f"index {fields.get('index')}, version {fields.get('version')}", 'index 0~999, version 1 이상')
             fn = pkg.package_name(int(fields.get('index', '1')), fields.get('name', 'Model'),
                                   int(fields.get('version', '1')), int(cfg['WIDTH']), int(cfg['HEIGHT']))
             job['package'] = fn

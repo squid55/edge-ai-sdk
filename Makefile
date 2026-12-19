@@ -9,3 +9,6 @@ clean: ; rm -rf out installed/_uploads camera/aid wsdk/__pycache__
 
 ui-test:  ## admin page functional checks against a running daemon on :8080
 	$(PY) tests/ui/cdp.py http://localhost:8080 out/003_ObjectDetectionQ_2_640x384.wpk
+
+scenarios:   ## user-situation simulation (needs both services + tests/scenarios/make_assets.py)
+	bash tests/scenarios/run.sh
