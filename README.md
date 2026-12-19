@@ -46,9 +46,8 @@ bash examples/demo.sh          # yolov8n 패키징 → 데몬 → 설치 → 시
 서비스 따로 띄우기:
 
 ```
-PY=~/novatek-npu/.venv/bin/python
-$PY -m wsdk.daemon --source ~/novatek-npu/data/eval --port 8080 --autostart     # 폴더 | 영상 파일 | rtsp://
-$PY -m wsdk.compile_server --port 8090 --calib ~/novatek-npu/data/calib --eval ~/novatek-npu/data/eval --keys data/keys.example.txt
+wisecon daemon --source data/eval --port 8080 --autostart          # 카메라 시뮬레이터. --source는 이미지 폴더 | 영상 파일 | rtsp://
+wisecon serve  --port 8090 --calib data/calib --eval data/eval --keys data/keys.example.txt   # 호스팅형 컴파일 서비스
 ```
 
 ## 내 모델 올리기 — 세 가지 방법
