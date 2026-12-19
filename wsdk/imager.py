@@ -115,7 +115,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/pico.min.css':
             return self._send(200, open(os.path.join(WEB, 'pico.min.css'), 'rb').read(), 'text/css')
         if p == '/api/info':
-            return self._send(200, {'version': __version__, 'out': OUT, 'targets': toolchains.targets(), 'signed': bool(LICENSE), 'customer': LICENSE and LICENSE['customer'],
+            return self._send(200, {'version': __version__, 'out': OUT, 'targets': toolchains.targets(), 'signed': bool(LICENSE), 'customer': LICENSE and LICENSE['customer'], 'license_path': LICENSE and LICENSE['path'],
                                     'calib': cs.CALIB, 'calib_count': len([f for f in os.listdir(cs.CALIB) if f.endswith('.jpg')]) if cs.CALIB and os.path.isdir(cs.CALIB) else 0})
         if p == '/api/cameras':
             from .discover import find
@@ -153,6 +153,15 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
         p = self.path
+        if p == '/api/license':
+            from .support import install_license
+            fields, files = cs.parse_multipart(self.headers, body)
+            try:
+                global LICENSE
+                LICENSE = install_license(files.get('license', b'').decode(errors='replace'))
+            except ValueError as e:
+                return self._send(400, {'error': str(e)})
+            return self._send(200, {'ok': True, 'customer': LICENSE['customer'], 'path': LICENSE['path']})
         if p == '/api/make':
             fields, files = cs.parse_multipart(self.headers, body)
             if 'cfg' not in files:
@@ -227,8 +236,8 @@ def main():
     ap.add_argument('--no-browser', action='store_true')
     a = ap.parse_args()
     OUT = os.path.abspath(os.path.expanduser(a.out)); cs.CALIB = a.calib; cs.EVAL_IMAGES = a.eval
-    if a.license and os.path.exists(a.license):
-        cid, key = open(a.license).read().split()[:2]; LICENSE = {'customer': cid, 'sign_key': key}
+    from .support import load_license
+    LICENSE = load_license(a.license)
     os.makedirs(cs.JOBS_DIR, exist_ok=True)
     url = f'http://127.0.0.1:{a.port}/'
     print(f'Wisecon Edge AI Imager v{__version__}: {url}  out={OUT}  calib={a.calib or "-"}  signed={bool(LICENSE)}', flush=True)

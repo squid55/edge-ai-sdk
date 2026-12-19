@@ -26,7 +26,7 @@ python tests/ui/cdp.py http://localhost:8080 out/003_ObjectDetectionQ_2_640x384.
 | 모델 | 정지 / 시작 / 삭제 확인창·취소 | `state` |
 | 신고 | 헤더 버튼 → 대화상자, 빈 내용 거부, 저장·전달, 리포트 .zip 링크 | `/api/feedback`, `/api/report.zip` |
 
-## Imager 화면 (`tests/ui/imager.js`, 27항목)
+## Imager 화면 (`tests/ui/imager.js`, 32항목)
 대상 목록·보정 안내 → 파일 없이/이름 틀리게 만들기 거부 → 실제 모델로 만들기(진행 표시, "파일이 만들어졌습니다", 판정, 파일 경로, 타일 3개, 기록 링크) → 카메라로 보내기(설치·실행) → 카드 목록 → 깨진 모델은 오류 카드(무엇/왜/조치)와 다음 단계 숨김.
 
 ## 터미널 (`wsdk.compile`)

@@ -60,6 +60,11 @@ ls $T/cli/support-*.zip >/dev/null && unzip -l $T/cli/support-*.zip | grep -q en
 "$PY" -m wsdk.compile --response-file $T/cli/run.ini --print-command | grep -q -- "--name Cli --index 41" && echo "   .ini replays" || { echo "   FAIL replay"; exit 1; }
 "$PY" -m wsdk.compile --list-cameras | grep -q ":$SP " && echo "   --list-cameras" || { echo "   FAIL list"; exit 1; }
 
+echo "4e. licence: signed by --license installs on the camera that requires a signature; unsigned is refused with a hint"
+printf 'demo s-demo-secret-change-me\n' > $T/lic.txt
+"$PY" -m wsdk.compile --onnx $ONNX --labels examples/coco_labels.txt --name Lic --index 42 --no-quantize --no-eval --out $T/lic --license $T/lic.txt --install http://localhost:$DP > $T/lic.log 2>&1 && grep -q "카메라가 처리 중" $T/lic.log && echo "   signed package accepted by the licensed camera" || { echo "   FAIL signed"; cat $T/lic.log; exit 1; }
+WSDK_LICENSE=/nonexistent "$PY" -m wsdk.compile --onnx $ONNX --labels examples/coco_labels.txt --name Unl --index 43 --no-quantize --no-eval --out $T/unl --install http://localhost:$DP > $T/unl.log 2>&1 || true; grep -q "서명된 패키지만" $T/unl.log && echo "   unsigned refused with licence hint" || { echo "   FAIL unsigned"; cat $T/unl.log; exit 1; }
+
 echo "5. C daemon (mock backend) runs the same package dir"
 make -s -C camera >/dev/null
 ./camera/aid --backend mock --ctl $T/ctl --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep -q '"label":"person"' && echo "   ok"

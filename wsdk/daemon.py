@@ -738,7 +738,7 @@ def main():
                 print('autostart', mid, 'failed:', e)
     ENGINE.start()
     if not a.no_discovery:
-        discover.respond(lambda: {'host': platform.node(), 'http_port': a.port, 'version': __version__, 'target': a.target,
+        discover.respond(lambda: {'host': platform.node(), 'http_port': a.port, 'version': __version__, 'target': a.target, 'requires_signature': bool(a.license_key),
                                   'running': sum(1 for m in ENGINE.models.values() if m.state == 'running'), 'models': len(ENGINE.models)})
     if a.sd:
         global SD

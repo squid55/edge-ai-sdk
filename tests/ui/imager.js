@@ -21,7 +21,15 @@ ok(await waitFor(()=>$('#result').style.display==='block'&&!$('#make').disabled)
 ok(/파일이 만들어졌습니다/.test($('#vtitle').textContent),'result says the file is made',$('#vtitle').textContent);
 ok($('#vbox').classList.contains('PASS')||$('#vbox').classList.contains('WARN'),'verdict PASS/WARN for the real model',$('#vbox').className+' '+$('#vreason').textContent);
 ok(/013_UiTest_1_640x384\.wpk/.test($('#vfile').textContent),'file path shown with the slot name',$('#vfile').textContent);
-ok($('#tiles').children.length===3,'three tiles: precision, match rate, speed');
+ok($('#tiles').children.length===4&&/시험용|서명 없음/.test($('#tiles').children[0].textContent),'four tiles, first says unsigned/test-only before a licence',$('#tiles').children[0].textContent);
+ok(/서명 없음/.test($('#licnote').textContent),'licence row says unsigned');
+// install a licence through the page, remake: the package is signed
+setFile('#licfile',new File(['demo s-demo-secret-change-me\n'],'license.txt'));await uploadLicense();await sleep(300);
+ok(/라이선스 저장됨: demo/.test($('#licmsg').textContent)&&/서명: demo/.test($('#licnote').textContent),'licence file accepted and shown',$('#licmsg').textContent);
+setFile('#licfile',new File(['bad'],'license.txt'));await uploadLicense();await sleep(300);ok(/형식/.test($('#licmsg').textContent),'malformed licence refused with the expected format');
+$('#name').value='UiSigned';$('#index').value='18';await make();ok(await waitFor(()=>$('#result').style.display==='block'&&!$('#make').disabled),'signed compile finishes');
+ok(/demo/.test($('#tiles').children[0].textContent),'first tile shows the signing key id',$('#tiles').children[0].textContent);
+$('#name').value='UiTest';$('#index').value='13';await make();await waitFor(()=>$('#result').style.display==='block'&&!$('#make').disabled);
 ok($('#joblink a')&&$('#joblink a').href.includes('/jobs/'),'link to the detailed job record');
 ok(document.querySelectorAll('#steps li').length===4&&[...document.querySelectorAll('#steps li')].every(li=>li.classList.contains('ok')),'four steps all ticked after success',[...document.querySelectorAll('#steps li')].map(li=>li.className).join(','));
 ok(/검사|opset/.test($('#steps li .d').textContent),'step detail shows model facts',$('#steps li .d').textContent);

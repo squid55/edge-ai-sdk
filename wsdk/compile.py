@@ -103,6 +103,18 @@ def interactive(a):
     if getattr(a, '_cam', None):
         ct = next(c.get('target') for c in cams if c['url'] == a._cam)
         if ct != a.target: print(WARN(f'   주의: 카메라는 {ct}인데 대상이 {a.target}입니다. 카메라가 설치를 거부합니다.'))
+    from .support import load_license, install_license
+    lic = load_license(a.license)
+    needs = bool(getattr(a, '_cam', None) and next(c.get('requires_signature') for c in cams if c['url'] == a._cam))
+    print(B('? ') + '라이선스' + DIM(f"  (현재: {lic['customer'] + ' · ' + lic['path'] if lic else '없음 — 서명 없는 시험용 패키지'})"))
+    if needs and not lic: print(WARN('   이 카메라는 서명된 패키지만 받습니다. 라이선스 파일이 필요합니다.'))
+    lp = ask('라이선스 파일 (Enter = ' + ('현재 것' if lic else '서명 없이') + ')', '', validate=lambda v: None if not v or os.path.isfile(v) else '파일이 없습니다')
+    if lp:
+        try:
+            lic = install_license(open(lp).read()); print(OK('   ✓ ') + f"라이선스 저장: {lic['customer']} → {lic['path']}")
+        except ValueError as e:
+            print(BAD('   ' + str(e)))
+    a.license = lic and lic['path']
     a.no_quantize = ask('INT8 양자화 (보드에서 빠름, 정확도 판정 포함)', 'y' if not last.get('no_quantize') else 'n', choices=[('y', '예'), ('n', '아니오, FP32')]) == 'n'
     if not a.no_quantize:
         a.calib = ask('보정 이미지 폴더 (현장 사진 .jpg, 없으면 Enter → FP32)', last.get('calib') or a.calib or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
@@ -157,9 +169,8 @@ def compile_local(a, fields, files):
     from . import compile_server as cs, pkg
     cs.CALIB = a.calib; cs.EVAL_IMAGES = a.eval
     cs.TOOLCHAINS.clear()
-    customer = None
-    if a.license and os.path.exists(a.license):
-        cid, key = open(a.license).read().split()[:2]; customer = {'customer': cid, 'sign_key': key}
+    from .support import load_license
+    lic = load_license(a.license); customer = lic and {'customer': lic['customer'], 'sign_key': lic['sign_key']}
     cfg = pkg.parse_cfg(files['cfg'].decode())
     fn = pkg.package_name(a.index, a.name, a.version, int(cfg['WIDTH']), int(cfg['HEIGHT']))
     os.makedirs(a.out, exist_ok=True); path = os.path.join(a.out, fn)
@@ -258,8 +269,15 @@ def deliver(a, path):
         dev = a.install.rstrip('/'); dev = dev if dev.startswith('http') else 'http://' + dev
         s = Step(1, 1, '카메라 설치')
         try:
-            j = json.loads(urllib.request.urlopen(urllib.request.Request(f'{dev}/api/upload?name={fn}', data=open(path, 'rb').read(), method='POST'), timeout=120).read().decode())
-            if j.get('error'): s.done(BAD(j['error']), ok=False); sys.exit(3)
+            try:
+                j = json.loads(urllib.request.urlopen(urllib.request.Request(f'{dev}/api/upload?name={fn}', data=open(path, 'rb').read(), method='POST'), timeout=120).read().decode())
+            except urllib.error.HTTPError as e:      # the camera answers 4xx with {"error": ...}: that is the message, not a connection problem
+                try: j = json.loads(e.read().decode())
+                except Exception: j = {'error': f'HTTP {e.code}'}
+            if j.get('error'):
+                s.done(BAD(j['error']), ok=False)
+                if 'not signed' in j['error']: print(BAD('이 카메라는 서명된 패키지만 받습니다. 라이선스 파일로 다시 만드세요: --license <파일> 또는 ~/.wisecon/license.txt'))
+                sys.exit(3)
             st = json.loads(urllib.request.urlopen(urllib.request.Request(f"{dev}/api/models/{j['id']}/start", method='POST'), timeout=60).read().decode())
             s.done(f"{j['id']} {st.get('state')}" + (BAD('  ' + st['error']) if st.get('error') else ''), ok=not st.get('error'))
             if not st.get('error'):
@@ -276,7 +294,7 @@ def main():
     ap.add_argument('--name'); ap.add_argument('--index', type=int); ap.add_argument('--version', type=int, default=1); ap.add_argument('--target', default='pc')
     ap.add_argument('--no-quantize', action='store_true'); ap.add_argument('--no-eval', action='store_true')
     ap.add_argument('--calib', default=os.environ.get('WSDK_CALIB')); ap.add_argument('--eval', default=os.environ.get('WSDK_EVAL'))
-    ap.add_argument('--license', default=os.environ.get('WSDK_LICENSE'), help='file "<customer_id> <sign_key>" to sign packages')
+    ap.add_argument('--license', help='file "<customer_id> <sign_key>" to sign packages (default ~/.wisecon/license.txt or WSDK_LICENSE)')
     ap.add_argument('--server', default=os.environ.get('WSDK_SERVER'), help='compile service URL (default: compile on this PC)')
     ap.add_argument('--key', default=os.environ.get('WSDK_API_KEY'))
     ap.add_argument('--out', default='out'); ap.add_argument('--install', help='camera URL, or "auto" to pick the one found on the LAN'); ap.add_argument('--sd')

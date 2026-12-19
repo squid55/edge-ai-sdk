@@ -27,7 +27,7 @@ progress{height:8px;border-radius:4px;margin:.8rem 0 .4rem}
 #result{display:none}.verdict{display:flex;gap:1rem;align-items:center}.verdict .ico{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex:none;background:var(--fill)}
 .verdict.PASS .ico{background:#DFF3EC;color:#0b6b4f}.verdict.WARN .ico{background:#FDF1D6;color:#8A5A00}.verdict.FAIL .ico,.verdict.ERR .ico{background:#FBEAE0;color:#A34700}
 .verdict b{font-size:1.25rem;display:block}.file{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;background:var(--fill);border-radius:12px;padding:10px 14px;word-break:break-all;margin:.8rem 0}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.6rem 0}.tiles span{background:var(--fill);border-radius:14px;padding:10px 14px;font-size:.85rem;color:var(--text2)}.tiles span b{display:block;font-size:1.2rem;color:var(--text)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.6rem 0}.tiles span{background:var(--fill);border-radius:14px;padding:10px 14px;font-size:.85rem;color:var(--text2)}.tiles span b{display:block;font-size:1.2rem;color:var(--text)}
 .warn{color:#8A5A00;font-size:.9rem;margin:.3rem 0}.msg{min-height:1.3rem;font-size:.95rem}.msg.bad{color:var(--bad)}.msg.good{color:var(--good)}
 details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:pointer;font-size:.95rem}
 .steps{list-style:none;padding:0;margin:.8rem 0 0}.steps li{display:grid;grid-template-columns:28px 1fr auto;gap:.6rem;align-items:baseline;padding:.45rem 0;border-bottom:1px solid var(--hair);font-size:.95rem}.steps li:last-child{border:0}
@@ -59,6 +59,8 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
  <div class="row"><select id="camsel" style="flex:1;min-width:240px" onchange="camPicked()"><option value="">카메라를 찾는 중…</option></select><button class="secondary" onclick="findCams()">다시 찾기</button></div>
  <label style="margin-top:.9rem">대상 장치 <span class="muted" id="tgtnote"></span><select id="target" onchange="tgtNote()"></select></label>
  <p class="muted" id="calibnote"></p>
+ <div class="row" style="margin-top:.6rem"><span class="muted" id="licnote"></span><label style="margin:0"><input type="file" id="licfile" accept=".txt,.lic" onchange="uploadLicense()" style="display:none"><span role="button" class="secondary" style="min-height:40px;padding:.4rem 1rem;font-size:.9rem" onclick="$('#licfile').click()">라이선스 파일 선택</span></label></div>
+ <div class="msg" id="licmsg"></div>
 </div></article>
 
 <article class="step"><span class="n">3</span><div>
@@ -93,13 +95,16 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
 const $=s=>document.querySelector(s);let JOB=null,INFO=null;
 async function info(){INFO=await (await fetch('/api/info')).json();$('#foot').textContent=`v${INFO.version} · 저장 위치 ${INFO.out}${INFO.signed?' · 서명: '+INFO.customer:' · 서명 없음(시험용)'}`;
  $('#target').innerHTML=INFO.targets.map(t=>`<option value="${t.target}" ${t.ready?'':'disabled'}>${t.label}${t.ready?'':' — 툴체인 미설치'}</option>`).join('');findCams();
+ licNote();
  $('#calibnote').textContent=INFO.calib_count?`INT8 보정 이미지 ${INFO.calib_count}장 (${INFO.calib})`:'INT8 보정 이미지가 없어 FP32로 만들어집니다. 현장 사진 폴더를 --calib 로 지정하면 INT8이 됩니다.';
  const last=JSON.parse(localStorage.getItem('imager')||'{}');if(last.name)$('#name').value=last.name;if(last.index)$('#index').value=last.index;if(last.target)$('#target').value=last.target;if(last.cam)$('#camurl').value=last.cam;tgtNote();}
 let CAMS=[];
 async function findCams(){$('#camsel').innerHTML='<option value="">카메라를 찾는 중…</option>';CAMS=await (await fetch('/api/cameras')).json();
  $('#camsel').innerHTML=(CAMS.length?CAMS.map(x=>`<option value="${x.url}">${x.host||''} · ${x.url} · ${x.target} · 모델 ${x.models}개</option>`).join(''):'')+`<option value="">${CAMS.length?'카메라 없이 파일만 만들기':'같은 네트워크에서 카메라를 찾지 못했습니다 — 파일만 만들기'}</option>`;
  if(CAMS.length){$('#camsel').value=CAMS[0].url;camPicked();}}
-function camPicked(){const c=CAMS.find(x=>x.url===$('#camsel').value);if(c){if([...$('#target').options].some(o=>o.value===c.target))$('#target').value=c.target;$('#camurl').value=c.url;}tgtNote();}
+function camPicked(){const c=CAMS.find(x=>x.url===$('#camsel').value);if(c){if([...$('#target').options].some(o=>o.value===c.target))$('#target').value=c.target;$('#camurl').value=c.url;}tgtNote();licNote();}
+function licNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const s=INFO&&INFO.signed;$('#licnote').textContent=(s?`서명: ${INFO.customer} (${INFO.license_path})`:'서명 없음 — 시험용 패키지')+(c&&c.requires_signature&&!s?'  ⚠ 이 카메라는 서명된 패키지만 받습니다':'');}
+async function uploadLicense(){const f=$('#licfile').files[0];if(!f)return;const fd=new FormData();fd.append('license',f);const j=await (await fetch('/api/license',{method:'POST',body:fd})).json();if(j.error){say('#licmsg',j.error,'bad');return;}INFO.signed=true;INFO.customer=j.customer;INFO.license_path=j.path;say('#licmsg','라이선스 저장됨: '+j.customer,'good');licNote();$('#foot').textContent=$('#foot').textContent.replace(/· 서명.*$/,'· 서명: '+j.customer);}
 function tgtNote(){const c=CAMS.find(x=>x.url===$('#camsel').value);const t=INFO&&INFO.targets.find(x=>x.target===$('#target').value);$('#tgtnote').textContent=(c&&c.target!==$('#target').value)?'⚠ 고른 카메라('+c.target+')와 다릅니다 — 카메라가 설치를 거부합니다':(t?t.note:'');}
 function toggle(id){const e=$('#'+id);e.style.display=e.style.display==='none'?'block':'none';}
 function say(el,txt,cls){const e=$(el);e.className='msg '+(cls||'');e.textContent=txt;}
@@ -117,7 +122,7 @@ function show(j){const v=j.verdict||{level:'NOEVAL',reason:''};$('#result').styl
  $('#vbox').className='verdict '+v.level;$('#vico').textContent={PASS:'✓',WARN:'!',FAIL:'✕',NOEVAL:'·'}[v.level]||'·';
  $('#vtitle').textContent={PASS:'파일이 만들어졌습니다',WARN:'파일이 만들어졌습니다 — 확인 필요',FAIL:'만들어졌지만 쓰지 마세요',NOEVAL:'파일이 만들어졌습니다 (정확도 미평가)'}[v.level]||'파일이 만들어졌습니다';
  $('#vreason').textContent=v.reason||'';$('#vfile').textContent=j.file+` (${Math.round(j.size/1024)} KB, ${j.seconds}s)`;
- const r=j.report||{},c=j.manifest.compile||{};$('#tiles').innerHTML=`<span><b>${c.quantized?'INT8':'FP32'}</b>정밀도</span><span><b>${r.match_rate!=null?Math.round(r.match_rate*100)+'%':'–'}</b>박스 일치율</span><span><b>${r.test_ms!=null?r.test_ms+' ms':'–'}</b>PC 추론 (참고)</span>`;
+ const r=j.report||{},c=j.manifest.compile||{};$('#tiles').innerHTML=`<span><b>${j.manifest.signature?j.manifest.signature.key_id:'시험용'}</b>${j.manifest.signature?'서명':'서명 없음'}</span><span><b>${c.quantized?'INT8':'FP32'}</b>정밀도</span><span><b>${r.match_rate!=null?Math.round(r.match_rate*100)+'%':'–'}</b>박스 일치율</span><span><b>${r.test_ms!=null?r.test_ms+' ms':'–'}</b>PC 추론 (참고)</span>`;
  $('#warns').innerHTML=(j.warnings||[]).map(w=>`<div class="warn">⚠ ${w}</div>`).join('');$('#joblink').innerHTML=`<a href="/jobs/${j.id}" target="_blank">자세한 기록 (연산별 정밀도, 속도)</a> · <a href="/api/bundle/${j.id}.zip">지원용 로그 묶음 저장 (.zip, 모델 제외)</a>`;$('#cmdbox').style.display='block';$('#cmd').textContent=j.command||'';$('#respfile').href='/api/response/'+j.id+'.ini';}
 async function copyCmd(){try{await navigator.clipboard.writeText($('#cmd').textContent);say('#cmdmsg','복사됨','good');}catch(e){say('#cmdmsg','선택해서 복사하세요','bad');}}
 async function openDir(){const j=await (await fetch('/api/open',{method:'POST',body:JSON.stringify({job:JOB})})).json();if(!j.ok)say('#msg','폴더: '+j.path);}
