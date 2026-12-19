@@ -41,6 +41,16 @@ jobs:
           curl -sf -H "X-Api-Key: k-demo-0001" -F onnx=@yolov8n.onnx -F cfg=@examples/yolov8n_coco.cfg -F labels=@examples/coco_labels.txt \
                -F name=CI -F index=90 -F quantize=0 localhost:8090/compile -o 090_CI_1_640x384.wpk
           python tests/ui/cdp.py http://localhost:8080 090_CI_1_640x384.wpk
+      - name: installed package works away from the checkout (wisecon make / cameras / imager)
+        run: |
+          cp VERSION wsdk/VERSION && pip install -q . && cd /tmp && wisecon --version
+          wisecon make --onnx $GITHUB_WORKSPACE/yolov8n.onnx --labels $GITHUB_WORKSPACE/examples/coco_labels.txt --name Pkg --index 44 --no-quantize --no-eval --out /tmp/out-pkg | tail -3
+          ls /tmp/out-pkg/044_Pkg_1_640x384.wpk
+          wisecon cameras | grep -q 8080
+          (wisecon imager --port 8099 --no-browser --out /tmp/out-pkg &) ; sleep 3; curl -sf localhost:8099/api/info | grep -q '"version"'
+          cd $GITHUB_WORKSPACE && pip wheel -q . --no-deps -w dist && ls dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with: { name: wisecon-edge-wheel, path: dist/*.whl }
       - name: build compile-service image
         run: docker build -f deploy/Dockerfile.compile -t edge-ai-compile:${{ github.sha }} .
   release:
@@ -60,7 +70,7 @@ jobs:
       - run: |
           IMG=ghcr.io/${{ github.repository }}/compile:$(cat VERSION)
           docker build -f deploy/Dockerfile.compile -t $IMG . && docker push $IMG
-      - run: tar czf aid-pc-$(cat VERSION).tgz wsdk web VERSION requirements.txt
+      - run: tar czf aid-pc-$(cat VERSION).tgz wsdk VERSION requirements.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: aid-pc-*.tgz

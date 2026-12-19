@@ -22,6 +22,20 @@
 | 메타데이터 | `/events` (SSE JSON) | websocket/fwstreamcgi | 박스는 원본 기준 0~1 정규화 좌표 |
 | 후처리 | `wsdk/postproc.py`, 패키지 안 `postproc.py` | `libPrePostProcess.so` 10개 함수 | YOLO/YOLO_NMS 내장, CUSTOM은 플러그인 |
 
+## 설치
+
+세 가지 중 하나.
+
+```bash
+pip install wisecon-edge            # (배포 후) 또는 체크아웃에서: pip install .
+wisecon make                        # 모델 → 카메라 패키지. 인자 없이 치면 단계별로 묻는다
+wisecon imager                      # 브라우저 한 페이지 도구
+wisecon cameras                     # 같은 네트워크의 카메라
+```
+
+Python이 없는 PC에는 단일 실행 파일: `make exe` → `dist/wisecon` (리눅스 300 MB, onnxruntime 포함). 같은 명령을 그대로 쓴다.
+체크아웃에서 설치 없이 쓰려면 아래 `python -m wsdk.…` 형태.
+
 ## 실행
 
 ```

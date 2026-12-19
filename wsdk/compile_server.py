@@ -31,7 +31,7 @@ from . import pkg, __version__
 from . import toolchains
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WEB = os.path.join(os.path.dirname(HERE), 'web')
+WEB = os.path.join(HERE, 'web')
 FEEDBACK_DIR = os.environ.get('WSDK_FEEDBACK_DIR', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'feedback', 'inbox'))
 
 

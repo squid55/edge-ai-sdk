@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4 — 2026-12-19 (SDK Manager식 완성도 4/4: 배포 묶음)
+- `pyproject.toml`, 패키지 이름 `wisecon-edge`, 명령 `wisecon make|imager|cameras|daemon|serve|pack`, `--version`
+- 웹 파일과 기본 cfg를 패키지 안으로(`wsdk/web`, `wsdk/defaults`), 설치본이 체크아웃 밖에서 동작
+- `make exe`: PyInstaller 단일 실행 파일(`dist/wisecon`), make·설치·첫 프레임 확인·imager 모두 확인
+- 출력되는 명령줄·응답 파일 머리글이 설치 상태에 맞춰 `wisecon make` 또는 `python -m wsdk.compile`
+- CI: `pip install .` 뒤 `wisecon` 명령으로 패키지 생성, 휠 아티팩트
+
 ## 0.5.3 — 2026-12-19 (SDK Manager식 완성도 3/4: 라이선스 단계)
 - 기본 라이선스 파일 `~/.wisecon/license.txt`(`<고객ID> <서명키>`, 0600). 터미널·Imager 모두 같은 로더(`wsdk.support.load_license`)
 - Imager 2단계에 "라이선스 파일 선택"(업로드 → 저장, 형식 오류는 즉시 거부). 결과 타일 첫 칸이 서명 키 ID 또는 "시험용"

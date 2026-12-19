@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wisecon-edge"
+dynamic = ["version"]
+description = "Wisecon Edge AI: turn your model into a camera package on your own PC (the model never leaves it)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "Proprietary"}
+dependencies = ["numpy", "opencv-python-headless", "onnx", "onnxruntime"]
+
+[project.scripts]
+wisecon = "wsdk.cli:main"
+
+[tool.setuptools]
+packages = ["wsdk"]
+include-package-data = true
+
+[tool.setuptools.dynamic]
+version = {file = "wsdk/VERSION"}
+
+[tool.setuptools.package-data]
+wsdk = ["VERSION", "web/*", "defaults/*"]

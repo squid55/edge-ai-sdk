@@ -29,6 +29,9 @@ python tests/ui/cdp.py http://localhost:8080 out/003_ObjectDetectionQ_2_640x384.
 ## Imager 화면 (`tests/ui/imager.js`, 32항목)
 대상 목록·보정 안내 → 파일 없이/이름 틀리게 만들기 거부 → 실제 모델로 만들기(진행 표시, "파일이 만들어졌습니다", 판정, 파일 경로, 타일 3개, 기록 링크) → 카메라로 보내기(설치·실행) → 카드 목록 → 깨진 모델은 오류 카드(무엇/왜/조치)와 다음 단계 숨김.
 
+## 설치본 (`pip install .` → `wisecon`)
+CI: 체크아웃 밖(/tmp)에서 `wisecon --version`, `wisecon make`로 패키지 생성, `wisecon cameras`가 데몬을 찾음, `wisecon imager`의 `/api/info`. 휠 아티팩트. 단일 실행 파일은 `make exe` 뒤 수동.
+
 ## 터미널 (`wsdk.compile`)
 smoke 4d: 로컬 컴파일 → 카메라 설치 → 첫 프레임 확인, `.ini` 내보내기·재실행, 지원 묶음, `--list-cameras`. CI: 인자 모드로 로컬 컴파일 → 파일 존재. 로컬: `printf 답…| python -m wsdk.compile -i`로 대화 모드, `--response-file --print-command`로 재실행 명령.
 

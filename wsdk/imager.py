@@ -9,7 +9,7 @@ import argparse, json, os, platform, shutil, subprocess, sys, threading, time, u
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import compile_server as cs, toolchains, pkg, __version__
 
-HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(os.path.dirname(HERE), 'web')
+HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, 'web')
 OUT = os.path.expanduser('~/WiseconEdgeAI'); LICENSE = None
 JOBS = {}; LOCK = threading.Lock()
 
@@ -47,7 +47,8 @@ STEP_NAMES = [('preflight', '검사'), ('compile', '변환'), ('eval', '정확�
 
 
 def command_for(fields, names):
-    parts = ['python -m wsdk.compile', f"--onnx {names.get('onnx', 'model.onnx')}", f"--labels {names.get('labels', 'labels.txt')}",
+    from .support import tool_name
+    parts = [tool_name(), f"--onnx {names.get('onnx', 'model.onnx')}", f"--labels {names.get('labels', 'labels.txt')}",
              f"--name {fields['name']}", f"--index {fields['index']}"]
     if fields.get('target', 'pc') != 'pc': parts.append(f"--target {fields['target']}")
     if fields.get('quantize') == '0': parts.append('--no-quantize')
@@ -165,7 +166,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/make':
             fields, files = cs.parse_multipart(self.headers, body)
             if 'cfg' not in files:
-                files['cfg'] = open(os.path.join(os.path.dirname(HERE), 'examples', 'yolov8n_coco.cfg'), 'rb').read()
+                files['cfg'] = open(os.path.join(HERE, 'defaults', 'yolov8n_coco.cfg'), 'rb').read()
             fields.setdefault('quantize', '1'); fields.setdefault('eval', '1'); fields.setdefault('target', 'pc')
             name = fields.get('name', '').strip(); fields['name'] = name
             names = {k: fields.pop(k + '_name') for k in ('onnx', 'labels', 'cfg') if k + '_name' in fields}

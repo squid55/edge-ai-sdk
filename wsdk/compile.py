@@ -12,7 +12,7 @@ By default the model is compiled on this PC; it never leaves the machine.
 import argparse, glob, itertools, json, os, re, shutil, sys, threading, time, urllib.request, urllib.error, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-DEFAULT_CFG = os.path.join(ROOT, 'examples', 'yolov8n_coco.cfg')
+DEFAULT_CFG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'defaults', 'yolov8n_coco.cfg')
 STATE_DIR = os.path.expanduser('~/.wisecon'); LAST = os.path.join(STATE_DIR, 'last.json')
 
 # ---- terminal helpers (stdlib only; colour off when not a tty or NO_COLOR)
@@ -135,7 +135,8 @@ def interactive(a):
     return a
 
 def command_line(a):
-    parts = ['python -m wsdk.compile', f'--onnx {a.onnx}', f'--labels {a.labels}', f'--name {a.name}', f'--index {a.index}']
+    from .support import tool_name
+    parts = [tool_name(), f'--onnx {a.onnx}', f'--labels {a.labels}', f'--name {a.name}', f'--index {a.index}']
     if a.target != 'pc': parts.append(f'--target {a.target}')
     if a.no_quantize: parts.append('--no-quantize')
     if a.calib: parts.append(f'--calib {a.calib}')

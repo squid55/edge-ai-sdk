@@ -34,7 +34,7 @@ from .backends import open_backend
 from .postproc import Pre, load_decoder
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WEB = os.path.join(os.path.dirname(HERE), 'web')
+WEB = os.path.join(HERE, 'web')
 
 
 class Source(threading.Thread):

@@ -29,6 +29,14 @@ def bundle(job):
     return buf.getvalue()
 
 
+def tool_name(sub='make'):
+    """How to spell the terminal tool on this machine: 'wisecon make' once installed, 'python -m wsdk.compile' from a checkout."""
+    import shutil, sys
+    if os.path.basename(sys.argv[0]).split()[0] == 'wisecon' or shutil.which('wisecon') or getattr(sys, 'frozen', False):
+        return 'wisecon ' + sub
+    return {'make': 'python -m wsdk.compile', 'imager': 'python -m wsdk.imager', 'cameras': 'python -m wsdk.discover'}[sub]
+
+
 LICENSE_DEFAULT = os.path.expanduser('~/.wisecon/license.txt')
 
 
@@ -67,7 +75,7 @@ def write_response(path, values):
     cp['camera'] = {k: str(values[k]) for k in RESPONSE_KEYS['camera'] if values.get(k) not in (None, '')}
     cp['after'] = {k: str(values[k]) for k in RESPONSE_KEYS['after'] if values.get(k) not in (None, '')}
     with open(path, 'w') as f:
-        f.write('; Wisecon Edge AI response file. Run: python -m wsdk.compile --response-file ' + os.path.basename(path) + '\n')
+        f.write('; Wisecon Edge AI response file. Run: ' + tool_name() + ' --response-file ' + os.path.basename(path) + '\n')
         cp.write(f)
 
 

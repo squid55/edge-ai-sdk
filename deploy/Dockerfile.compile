@@ -5,7 +5,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY wsdk ./wsdk
 COPY VERSION ./
-COPY web ./web
 EXPOSE 8090
 # mount: /data/calib (calibration images), /data/eval (report images), /data/keys.txt (customers)
 # vendor toolchains: mount the vendor CLI and set WSDK_TC_<TARGET> (see wsdk/toolchains.py)

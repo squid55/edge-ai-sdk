@@ -7,3 +7,10 @@ data/keys.txt
 .venv/
 feedback/
 jobs/
+dist/
+build/
+*.spec
+dist/
+build/
+*.spec
+*.egg-info/
