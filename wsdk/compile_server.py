@@ -124,8 +124,10 @@ def op_summary(model_path, facts, quantized):
 
 def verdict(info):
     r = info.get('report')
+    if info.get('fallback'):
+        return {'level': 'WARN', 'reason': 'INT8 요청됐지만 FP32로 냄: ' + info['fallback'] + ' / INT8 requested, shipped FP32'}
     if not r:
-        return {'level': 'NOEVAL', 'reason': '평가 미실행 (eval=1 아님) / evaluation not run'}
+        return {'level': 'NOEVAL', 'reason': '평가 미실행 (eval=0 또는 평가 이미지 없음) / evaluation not run'}
     if r['match_rate'] is None:
         return {'level': 'FAIL', 'reason': '기준 모델이 평가 이미지에서 아무것도 검출하지 못함 / reference found nothing'}
     if r['match_rate'] >= 0.9 and (r['mean_iou'] or 0) >= 0.9:
@@ -140,7 +142,7 @@ def compile_request(fields, files, out_path, customer=None, job=None):
     name = fields.get('name', 'Model')
     index = int(fields.get('index', '1')); version = int(fields.get('version', '1'))
     quantize = fields.get('quantize', '0') == '1'
-    do_eval = fields.get('eval', '0') == '1'
+    do_eval = fields.get('eval', '1') == '1'   # default on: a package without a verdict is the silent-fallback anti-pattern
     cfg_text = files['cfg'].decode()
     cfg = pkg.parse_cfg(cfg_text)
     labels = [l.strip() for l in files['labels'].decode().splitlines() if l.strip()]
@@ -158,7 +160,9 @@ def compile_request(fields, files, out_path, customer=None, job=None):
         except Exception as e:  # noqa
             raise CompileError('컴파일 실패 / compile failed', str(e)[:300],
                                'opset 13, 정적 입력, 표준 연산만 사용하는지 확인. 재현되면 이 잡 ID와 함께 신고', 'docs/API.md')
-        info['ops'] = op_summary(model_path, facts, quantize and tc.name == 'onnx')
+        if quantize and not info.get('quantized'):
+            info['fallback'] = '; '.join(info.get('warnings') or ['no calibration images'])
+        info['ops'] = op_summary(model_path, facts, bool(info.get('quantized')) and tc.name == 'onnx')
         info['opset'] = facts['opset']; info['input'] = facts['input']
         if job is not None:
             info['job'] = job['id']
@@ -252,6 +256,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, json.dumps({'service': 'wsdk-compile', 'version': __version__, 'targets': sorted(toolchains.REGISTRY),
                                     'configured': [t for t, c in toolchains.REGISTRY.items() if getattr(c, 'cmd', 1)]}).encode())
 
+    def abs_url(self, path):
+        host = self.headers.get('Host') or f'localhost:{self.server.server_port}'
+        return f'http://{host}{path}'
+
     def do_POST(self):
         body = self.rfile.read(int(self.headers['Content-Length']))
         if self.path == '/feedback':
@@ -299,12 +307,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header('Content-Type', 'application/gzip')
             self.send_header('Content-Disposition', f'attachment; filename="{fn}"')
             self.send_header('X-Manifest', json.dumps(manifest)); self.send_header('X-Job-Id', job['id'])
-            self.send_header('X-Job-Url', f"/jobs/{job['id']}"); self.send_header('Content-Length', str(len(data)))
+            self.send_header('X-Job-Url', self.abs_url(f"/jobs/{job['id']}")); self.send_header('Content-Length', str(len(data)))
             self.end_headers(); self.wfile.write(data)
         except CompileError as e:
             job.update(status='failed', error=e.body, seconds=round(time.time() - t0, 1)); job_save(job)
             print(f"[job {job['id']}] FAILED {e.body['what']}")
-            self._send(e.code, json.dumps({'error': dict(e.body, job=job['id'], job_url=f"/jobs/{job['id']}")}, ensure_ascii=False).encode())
+            self._send(e.code, json.dumps({'error': dict(e.body, job=job['id'], job_url=self.abs_url(f"/jobs/{job['id']}"))}, ensure_ascii=False).encode())
         except Exception as e:  # noqa
             body = {'what': '서비스 내부 오류 / internal error', 'why': str(e)[:300], 'fix': '이 잡 ID로 신고하세요. 사용자 입력 문제가 아닙니다', 'doc': 'docs/OPERATIONS.md'}
             job.update(status='failed', error=body, seconds=round(time.time() - t0, 1)); job_save(job)

@@ -9,7 +9,7 @@
 | GET | `/api/report.zip` | 지원 리포트 한 파일: diag.json, events.json, snapshot.jpg, 모델별 settings.json |
 | GET/POST | `/api/setup` | 첫 설정 상태 `{done, model, time_to_first_detection_s, lang, ts}`. `done`이 아니면 관리 페이지가 설정 마법사를 자동으로 연다 |
 | GET | `/api/models` | 설치 모델 목록: 상태, 통계, `settings`, `has_prev`, `installed_at`, 컴파일 정보·판정 |
-| POST | `/api/upload?name=<file>.wpk` | 본문=파일. 검증 후 설치(같은 id는 교체, 이전 버전 `.prev` 보관) |
+| POST | `/api/upload?name=<file>.wpk` | 본문=파일. 검증 + **로드 확인** 후 설치(열리지 않는 모델은 `{"error":"모델을 열 수 없음 …"}`로 거부, 이전 버전 복원). 같은 id는 교체, 이전 버전 `.prev` 보관 |
 | POST | `/api/models/<id>/start` `stop` `remove` `rollback` | 실행 제어. 재시작 없음 |
 | POST | `/api/models/<id>/settings` | JSON: `classes` (라벨 배열 또는 null=모두), `zones` ([{name, points:[[x,y]…] 0..1}]), `test` (bool), `min_score` (패키지 임계값 이상으로만). 모델 디렉터리 `settings.json`에 저장 |
 | POST | `/api/models/<id>/test-alarm` | 가짜 검출 1건을 모든 출력으로 발행 (`test:true, alarm:true`). 연동 확인용 |
@@ -23,7 +23,7 @@
 | 메서드 | 경로 | 내용 |
 |---|---|---|
 | GET | `/` | 서비스·툴체인 정보 |
-| POST | `/compile` | multipart: `onnx` `cfg` `labels` [`postproc`] 필드 `name` `index` `version` `target=pc|nt98566|nt9869x|en683|en675` `quantize=1` `eval=1`. 헤더 `X-Api-Key`. 응답 = .wpk, 헤더 `X-Manifest`, `X-Job-Id`, `X-Job-Url` |
+| POST | `/compile` | multipart: `onnx` `cfg` `labels` [`postproc`] 필드 `name` `index` `version` `target=pc|nt98566|nt9869x|en683|en675` `quantize=1` `eval=1`(기본 1). 헤더 `X-Api-Key`. 응답 = .wpk, 헤더 `X-Manifest`, `X-Job-Id`, `X-Job-Url`(절대 URL). 클라이언트: `python -m wsdk.compile` |
 | GET | `/jobs/<id>` | 잡 페이지: 판정 배너(PASS/WARN/FAIL/평가없음) → 정확도(FP32 대비) → 속도 → 연산 배치 표(이유 열) → 다음 단계. 실패 잡은 무엇이/왜/어떻게/문서 |
 | GET | `/jobs/<id>.json` | 잡 기록 원본 |
 | GET/POST | `/feedback` | 수신함 목록 / 카메라가 보내는 신고 |
@@ -38,7 +38,8 @@
 사전 점검(큐 전, 수 초): ONNX 파싱, opset ≥ 11, 입력 1개, NCHW, 정적 크기, cfg WIDTH/HEIGHT 일치. 사용자 몫 오류는 400, 서비스 몫은 500("사용자 입력 문제가 아닙니다").
 
 ### 판정 기준
-PASS: 박스 일치율 ≥ 0.9 이고 평균 IoU ≥ 0.9 · WARN: 일치율 ≥ 0.75 · FAIL: 그 아래 · 평가없음: `eval=1` 아님.
+PASS: 박스 일치율 ≥ 0.9 이고 평균 IoU ≥ 0.9 · WARN: 일치율 ≥ 0.75, 또는 INT8 요청됐으나 FP32로 나감(보정 이미지 없음 / 양자화 결과 로드 실패) · FAIL: 그 아래 · NOEVAL: `eval=0` 또는 평가 이미지 없음.
+양자화 안전장치: opset < 13이면 텐서별 양자화(채널별은 opset 13 필요), 양자화 결과를 onnxruntime으로 열어 보고 실패하면 FP32로 대체하고 `compile.warnings`에 이유를 남긴다. 보정 이미지 50장 미만도 경고.
 정밀도 폴백은 조용히 하지 않는다: FP32로 남긴 연산은 표에 이유와 함께 나온다.
 
 ## 고객 CLI

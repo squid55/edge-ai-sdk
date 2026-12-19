@@ -29,18 +29,40 @@ cd ~/wisecon/edge-ai-sdk
 bash examples/demo.sh          # yolov8n 패키징 → 데몬 → 설치 → 시작. http://localhost:8080/
 ```
 
-따로 돌릴 때:
+서비스 따로 띄우기:
 
 ```
 PY=~/novatek-npu/.venv/bin/python
-$PY -m wsdk.pack --model yolov8n.onnx --cfg examples/yolov8n_coco.cfg --labels examples/coco_labels.txt --name ObjectDetection --index 2 --out out
-$PY -m wsdk.daemon --source ~/novatek-npu/data/eval --port 8080        # 폴더 | 영상 파일 | rtsp://
-$PY -m wsdk.compile_server --port 8090 --calib ~/novatek-npu/data/calib
-curl -F onnx=@yolov8n.onnx -F cfg=@examples/yolov8n_coco.cfg -F labels=@examples/coco_labels.txt \
-     -F name=ObjectDetection -F index=2 -F quantize=1 http://localhost:8090/compile -o out/002_ObjectDetection_1_640x384.wpk
+$PY -m wsdk.daemon --source ~/novatek-npu/data/eval --port 8080 --autostart     # 폴더 | 영상 파일 | rtsp://
+$PY -m wsdk.compile_server --port 8090 --calib ~/novatek-npu/data/calib --eval ~/novatek-npu/data/eval --keys data/keys.example.txt
 ```
 
-데몬 API: `GET /api/models`, `POST /api/upload?name=<file>.wpk`(본문 = 파일), `POST /api/models/<id>/{start,stop,remove}`,
+## 내 모델 올리기
+
+**모델(ONNX)이 있을 때** — 한 줄. 이름 규칙·API 키·판정·설치를 다 처리한다.
+
+```
+$PY -m wsdk.compile --onnx best.onnx --labels labels.txt --name MyModel --index 10 \
+    --key k-demo-0001 --install http://localhost:8080        # --target nt98566, --no-quantize, --cfg 다른설정.cfg
+```
+
+출력: 패키지 경로, 판정(PASS/WARN/FAIL + 이유), 주의 사항, 잡 페이지 URL, 장치 설치 결과. FAIL이면 설치하지 않는다.
+`--cfg`를 주지 않으면 YOLOv8 640×384 설정(`examples/yolov8n_coco.cfg`)을 쓴다. `labels.txt`는 한 줄에 클래스 하나.
+
+**데이터만 있을 때** — 학습이 먼저다(이 SDK 밖, ultralytics 예):
+
+```
+$PY -m ultralytics.cfg detect train data=내데이터.yaml model=yolov8n.pt imgsz=640 epochs=50 device=cpu
+$PY -c "from ultralytics import YOLO; YOLO('runs/detect/train/weights/best.pt').export(format='onnx', imgsz=[384,640], opset=13)"
+```
+
+나온 `best.onnx`로 위 한 줄. 데이터는 그 밖에 두 곳에 더 쓴다: INT8 보정 이미지(`--calib`, 현장 사진 50~200장. 없으면 FP32로 나가고 WARN)와
+판정용 평가 이미지(`--eval`).
+
+curl로 직접: `curl --fail-with-body -H "X-Api-Key: k-demo-0001" -F onnx=@best.onnx -F cfg=@examples/yolov8n_coco.cfg -F labels=@labels.txt -F name=MyModel -F index=10 http://localhost:8090/compile -o out/010_MyModel_1_640x384.wpk`
+(`--fail-with-body`가 없으면 오류 JSON이 .wpk 이름으로 저장된다.)
+
+데몬 API: `GET /api/models`, `POST /api/upload?name=<file>.wpk`(본문 = 파일, 로드 안 되는 모델은 거부), `POST /api/models/<id>/{start,stop,remove}`,
 `GET /events`, `GET /stream.mjpg`, `GET /snapshot.jpg`.
 
 ## 노바텍으로 옮길 때 바뀌는 것

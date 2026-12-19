@@ -254,13 +254,20 @@ class Engine(threading.Thread):
                     old.start()
             self.log_error('install', e); raise
         m = Model(pkg.Loaded(d))
+        try:   # load check: a package the runtime cannot open is refused here, not discovered at Start
+            m.start()
+            if not was_running:
+                m.stop()
+        except Exception as e:  # noqa
+            shutil.rmtree(d, ignore_errors=True)
+            if old:
+                os.rename(cur + '.prev', cur)
+                if was_running:
+                    old.start()
+            self.log_error('install/load', e)
+            raise ValueError('모델을 열 수 없음 / model does not load: ' + str(e)[:200])
         with self.lock:
             self.models[m.id] = m
-        if was_running:
-            try:
-                self.set_state(m.id, True)
-            except Exception as e:  # noqa
-                self.log_error('install/start', e)
         return m.info()
 
     def rollback(self, mid):

@@ -36,10 +36,14 @@ class ToolchainOnnx(Toolchain):
     def compile_onnx(self, onnx_path, cfg, out_dir, quantize=False):
         import glob
         import onnx
-        onnx.checker.check_model(onnx.load(onnx_path))
+        model = onnx.load(onnx_path)
+        onnx.checker.check_model(model)
+        opset = max((o.version for o in model.opset_import if o.domain in ('', 'ai.onnx')), default=0)
         out = os.path.join(out_dir, self.model_file)
-        info = {'toolchain': 'onnxruntime', 'quantized': False}
+        info = {'toolchain': 'onnxruntime', 'quantized': False, 'warnings': []}
         imgs = sorted(glob.glob(os.path.join(self.calib_dir, '*.jpg')))[:200] if self.calib_dir else []
+        if quantize and not imgs:
+            info['warnings'].append('양자화 요청됐지만 보정 이미지가 없어 FP32로 냄 / quantize requested but no calibration images: shipped FP32')
         if quantize and imgs:
             from onnxruntime.quantization import quantize_static, CalibrationDataReader, QuantType, QuantFormat
             from .postproc import Pre
@@ -56,14 +60,24 @@ class ToolchainOnnx(Toolchain):
                     return None if f is None else {name: pre(cv2.imread(f))[0]}
             # Quantise Conv/MatMul only. YOLO's final Concat mixes pixel coordinates (0..640) and class
             # probabilities (0..1) in one tensor; quantising that tensor to 8 bits zeroes every score.
+            # Per-channel DequantizeLinear needs the `axis` attribute, which only exists from opset 13.
+            per_channel = opset >= 13
+            if not per_channel:
+                info['warnings'].append(f'opset {opset}: 채널별 양자화 불가, 텐서별로 양자화함(정확도 약간 손해). export 시 opset=13 권장 / per-tensor quantisation only')
             quantize_static(onnx_path, out, Reader(), quant_format=QuantFormat.QDQ,
-                            activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=True,
+                            activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=per_channel,
                             op_types_to_quantize=['Conv', 'MatMul'])
-            info.update(quantized=True, calibration_images=len(imgs))
+            try:   # the package must load on the device runtime; never ship a blob we cannot open ourselves
+                ort.InferenceSession(out, providers=['CPUExecutionProvider'])
+                info.update(quantized=True, calibration_images=len(imgs))
+                if len(imgs) < 50:
+                    info['warnings'].append(f'보정 이미지 {len(imgs)}장: 50장 이상 현장 사진 권장 / few calibration images')
+            except Exception as e:  # noqa
+                shutil.copy(onnx_path, out)
+                info['warnings'].append('양자화 결과가 로드되지 않아 FP32로 냄 / quantised model failed to load, shipped FP32: ' + str(e)[:160])
         else:
             shutil.copy(onnx_path, out)
         return out, info
-
 
 class ToolchainCommand(Toolchain):
     """Generic: run a vendor CLI. cmd template gets {onnx} {out} {w} {h} {calib}."""

@@ -70,4 +70,26 @@ check(len(objs) == 1 and objs[0]['label'] == 'person' and abs(objs[0]['box'][0] 
 x, geom, size = Pre(cfg)(np.zeros((16, 64, 3), np.uint8))
 check(x.shape == (1, 3, 32, 64) and geom[2] == 0 and geom[3] == 8, 'letterbox geometry (pad top 8)')
 check(nms(np.array([[0, 0, 1, 1], [0, 0, 1, 1.]]), np.array([.9, .8]), .5) == [0], 'nms')
+
+
+# INT8 on an opset-12 graph must still produce a loadable model (per-tensor path + load check)
+import onnx, tempfile, cv2
+from onnx import helper, TensorProto, numpy_helper
+from wsdk.toolchains import ToolchainOnnx
+with tempfile.TemporaryDirectory() as td:
+    w = numpy_helper.from_array(np.random.rand(4, 3, 3, 3).astype(np.float32), 'w')
+    g = helper.make_graph([helper.make_node('Conv', ['images', 'w'], ['out'], pads=[1, 1, 1, 1])], 'g',
+                          [helper.make_tensor_value_info('images', TensorProto.FLOAT, [1, 3, 32, 64])],
+                          [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 4, 32, 64])], [w])
+    m = helper.make_model(g, opset_imports=[helper.make_opsetid('', 12)]); m.ir_version = 7
+    onnx.save(m, f'{td}/m.onnx')
+    for i in range(3):
+        cv2.imwrite(f'{td}/c{i}.jpg', np.random.randint(0, 255, (32, 64, 3), np.uint8))
+    out, info = ToolchainOnnx(calib_dir=td).compile_onnx(f'{td}/m.onnx', cfg, td, quantize=True)
+    check(info['quantized'] and any('opset 12' in x for x in info['warnings']), 'opset-12 INT8: per-tensor path, loadable, warned')
+    open(f'{td}/bad.onnx', 'w').write('garbage')
+    try:
+        ToolchainOnnx(calib_dir=td).compile_onnx(f'{td}/bad.onnx', cfg, td, quantize=True); check(False, 'garbage onnx rejected')
+    except Exception:
+        check(True, 'garbage onnx rejected')
 print(f'{n} checks passed')
