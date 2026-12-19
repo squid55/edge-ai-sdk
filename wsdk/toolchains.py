@@ -54,8 +54,11 @@ class ToolchainOnnx(Toolchain):
                 def get_next(self):
                     f = next(self.it, None)
                     return None if f is None else {name: pre(cv2.imread(f))[0]}
+            # Quantise Conv/MatMul only. YOLO's final Concat mixes pixel coordinates (0..640) and class
+            # probabilities (0..1) in one tensor; quantising that tensor to 8 bits zeroes every score.
             quantize_static(onnx_path, out, Reader(), quant_format=QuantFormat.QDQ,
-                            activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=True)
+                            activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=True,
+                            op_types_to_quantize=['Conv', 'MatMul'])
             info.update(quantized=True, calibration_images=len(imgs))
         else:
             shutil.copy(onnx_path, out)
