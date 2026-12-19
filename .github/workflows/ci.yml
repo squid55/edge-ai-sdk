@@ -1,0 +1,40 @@
+# PR/push: fast checks on GitHub-hosted runner. No board, no vendor SDK.
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  pc:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10', cache: pip }
+      - run: pip install -r requirements.txt ultralytics --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: unit-ish checks (package format, signature, decode)
+        run: python tests/test_pkg.py
+      - name: build C daemon (mock backend) and run once
+        run: make -C camera && ./camera/aid --backend mock --ctl /tmp/ctl --once --load tests/fixtures/pkgdir | grep -q '"objects"'
+      - name: export yolov8n and run the whole customer flow
+        run: |
+          python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=(384,640), opset=13, simplify=True)"
+          PY=python ONNX=$PWD/yolov8n.onnx bash tests/smoke.sh
+      - name: build compile-service image
+        run: docker build -f deploy/Dockerfile.compile -t edge-ai-compile:${{ github.sha }} .
+  release:
+    # tag v* : publish image + daemon tarball. Image tag = VERSION, must equal the git tag.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: pc
+    runs-on: ubuntu-22.04
+    permissions: { contents: write, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}" || { echo "VERSION != tag"; exit 1; }
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: ${{ github.actor }}, password: ${{ secrets.GITHUB_TOKEN }} }
+      - run: |
+          IMG=ghcr.io/${{ github.repository }}/compile:$(cat VERSION)
+          docker build -f deploy/Dockerfile.compile -t $IMG . && docker push $IMG
+      - run: tar czf aid-pc-$(cat VERSION).tgz wsdk web VERSION requirements.txt
+      - uses: softprops/action-gh-release@v2
+        with: { files: aid-pc-*.tgz, generate_release_notes: true }

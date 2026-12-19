@@ -10,20 +10,23 @@ One process, three jobs, like FwEyenixAi + FwAiRelay in one:
     python -m wsdk.daemon --source ../novatek-npu/data/eval --port 8080
 """
 import argparse
+import collections
 import glob
 import json
 import os
+import platform
 import queue
 import shutil
 import threading
 import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 import cv2
 import numpy as np
 
-from . import pkg
+from . import pkg, __version__
 from .backends import open_backend
 from .postproc import Pre, load_decoder
 
@@ -140,22 +143,79 @@ class Engine(threading.Thread):
         self.models = {}; self.lock = threading.Lock()
         self.subscribers = set()
         self.frames = {}   # seq -> frame, recent only, so overlays use the frame a result came from
+        self.started = time.time()
+        self.events = collections.deque(maxlen=200)   # recent metadata, for diagnostics
+        self.errors = collections.deque(maxlen=100)   # (ts, where, message)
+        self.report_url = None
         os.makedirs(install_dir, exist_ok=True)
         for d in sorted(glob.glob(os.path.join(install_dir, '*'))):
             if os.path.isfile(os.path.join(d, 'manifest.json')):
                 m = Model(pkg.Loaded(d)); self.models[m.id] = m
         self.last_frame = None
 
+    def log_error(self, where, msg):
+        self.errors.append({'ts': round(time.time(), 3), 'where': where, 'message': str(msg)})
+        print(f'[aid] ERROR {where}: {msg}')
+
     # ---- management (called from HTTP threads)
     def install(self, wpk_path):
-        d, _ = pkg.extract(wpk_path, self.install_dir, self.license_key, self.backend_kind, self.target)
+        """Verify, keep the previous version of the same id as <id>.prev for rollback, swap without restart."""
+        stem = os.path.splitext(os.path.basename(wpk_path))[0]
+        cur = os.path.join(self.install_dir, stem)
+        was_running = False
+        with self.lock:
+            old = self.models.get(stem)
+            if old:
+                was_running = old.state == 'running'
+                old.stop()
+                prev = cur + '.prev'
+                shutil.rmtree(prev, ignore_errors=True)
+                os.rename(cur, prev)
+        try:
+            d, _ = pkg.extract(wpk_path, self.install_dir, self.license_key, self.backend_kind, self.target)
+        except Exception as e:  # noqa
+            if old:   # restore the previous one
+                shutil.rmtree(cur, ignore_errors=True); os.rename(cur + '.prev', cur)
+                if was_running:
+                    old.start()
+            self.log_error('install', e); raise
         m = Model(pkg.Loaded(d))
         with self.lock:
-            old = self.models.get(m.id)
-            if old and old.state == 'running':
-                old.stop()
             self.models[m.id] = m
+        if was_running:
+            try:
+                self.set_state(m.id, True)
+            except Exception as e:  # noqa
+                self.log_error('install/start', e)
         return m.info()
+
+    def rollback(self, mid):
+        prev = os.path.join(self.install_dir, mid + '.prev')
+        if not os.path.isdir(prev):
+            raise KeyError('no previous version')
+        with self.lock:
+            m = self.models[mid]; running = m.state == 'running'; m.stop()
+            cur = m.pkg.dir
+            shutil.rmtree(cur, ignore_errors=True); os.rename(prev, cur)
+            m = Model(pkg.Loaded(cur)); self.models[mid] = m
+        if running:
+            self.set_state(mid, True)
+        return m.info()
+
+    def health(self):
+        frame, seq, ts = self.source.get()
+        with self.lock:
+            models = [m.info() for m in self.models.values()]
+        return {'version': __version__, 'backend': self.backend_kind, 'target': self.target,
+                'uptime_s': round(time.time() - self.started), 'host': platform.node(),
+                'source': {'kind': self.source.src, 'seq': seq, 'frame_age_s': round(time.time() - ts, 2) if ts else None},
+                'models': [{k: m[k] for k in ('id', 'state', 'stats', 'error')} for m in models],
+                'errors': len(self.errors), 'ok': all(m['state'] != 'error' for m in models) and frame is not None}
+
+    def diag(self):
+        return {'health': self.health(), 'errors': list(self.errors), 'recent_events': list(self.events)[-50:],
+                'models': self.list(), 'config': {'install_dir': self.install_dir, 'license_key_set': bool(self.license_key),
+                                                  'report_url': self.report_url}}
 
     def set_state(self, mid, run):
         with self.lock:
@@ -163,7 +223,7 @@ class Engine(threading.Thread):
             try:
                 (m.start if run else m.stop)()
             except Exception as e:  # noqa
-                m.state = 'error'; m.error = str(e); raise
+                m.state = 'error'; m.error = str(e); self.log_error(f'{"start" if run else "stop"} {mid}', e); raise
             return m.info()
 
     def remove(self, mid):
@@ -192,7 +252,7 @@ class Engine(threading.Thread):
                 try:
                     ev = m.step(frame, seq)
                 except Exception as e:  # noqa
-                    m.state = 'error'; m.error = str(e); print('model', m.id, 'error:', e); continue
+                    m.state = 'error'; m.error = str(e); self.log_error(f'model {m.id}', e); continue
                 if ev:
                     did = True; self.publish(ev)
             if not did:
@@ -200,6 +260,7 @@ class Engine(threading.Thread):
 
     # ---- subscribers (SSE)
     def publish(self, ev):
+        self.events.append(ev)
         data = json.dumps(ev, ensure_ascii=False)
         for q in list(self.subscribers):
             try:
@@ -232,6 +293,29 @@ class Engine(threading.Thread):
 
 ENGINE: Engine = None
 UPLOAD_DIR = None
+FEEDBACK_DIR = None
+
+
+def save_feedback(comment, category='other', contact=''):
+    """Bundle: comment + diag + snapshot. Kept on the device; forwarded to the service if --report-url is set."""
+    ts = time.strftime('%Y%m%d-%H%M%S')
+    d = os.path.join(FEEDBACK_DIR, ts); os.makedirs(d, exist_ok=True)
+    diag = ENGINE.diag()
+    bundle = {'ts': ts, 'category': category, 'comment': comment, 'contact': contact, 'diag': diag}
+    json.dump(bundle, open(os.path.join(d, 'feedback.json'), 'w'), ensure_ascii=False, indent=1)
+    img = ENGINE.overlay()
+    if img is not None:
+        cv2.imwrite(os.path.join(d, 'snapshot.jpg'), img)
+    result = {'id': ts, 'saved': d, 'forwarded': False}
+    if ENGINE.report_url:
+        try:
+            body = json.dumps(bundle, ensure_ascii=False).encode()
+            req = urllib.request.Request(ENGINE.report_url.rstrip('/') + '/feedback', body, {'Content-Type': 'application/json'})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                result['forwarded'] = r.status == 200
+        except Exception as e:  # noqa
+            result['forward_error'] = str(e); ENGINE.log_error('feedback/forward', e)
+    return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -254,6 +338,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p == '/api/models':
             return self._json(ENGINE.list())
+        if p == '/api/health':
+            return self._json(ENGINE.health())
+        if p == '/api/diag':
+            return self._json(ENGINE.diag())
+        if p == '/api/feedback':
+            return self._json(sorted(os.listdir(FEEDBACK_DIR)))
         if p == '/snapshot.jpg':
             img = ENGINE.overlay()
             if img is None:
@@ -302,6 +392,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({'error': 'file name must be NNN_Name_V_WxH.wpk'}, 400)
                 dst = os.path.join(UPLOAD_DIR, name); open(dst, 'wb').write(body)
                 return self._json(ENGINE.install(dst))
+            if p == '/api/feedback':
+                fb = json.loads(body or b'{}')
+                if not fb.get('comment', '').strip():
+                    return self._json({'error': 'comment required'}, 400)
+                return self._json(save_feedback(fb['comment'][:4000], fb.get('category', 'other'), fb.get('contact', '')[:200]))
             parts = p.strip('/').split('/')
             if len(parts) == 4 and parts[:2] == ['api', 'models']:
                 mid, action = parts[2], parts[3]
@@ -311,6 +406,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(ENGINE.set_state(mid, False))
                 if action == 'remove':
                     ENGINE.remove(mid); return self._json({'ok': True})
+                if action == 'rollback':
+                    return self._json(ENGINE.rollback(mid))
             self._json({'error': 'not found'}, 404)
         except KeyError:
             self._json({'error': 'no such model'}, 404)
@@ -319,7 +416,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global ENGINE, UPLOAD_DIR
+    global ENGINE, UPLOAD_DIR, FEEDBACK_DIR
     ap = argparse.ArgumentParser()
     ap.add_argument('--source', required=True, help='image folder | video file | rtsp://...')
     ap.add_argument('--fps', type=float, default=10, help='frame rate when looping images')
@@ -328,10 +425,13 @@ def main():
     ap.add_argument('--autostart', action='store_true', help='start every installed model at boot')
     ap.add_argument('--license-key', help='if set, only packages signed with this key install')
     ap.add_argument('--backend', default='onnx'); ap.add_argument('--target', default='pc')
+    ap.add_argument('--report-url', help='compile service base URL; feedback bundles are forwarded there')
+    ap.add_argument('--feedback-dir', default=None)
     a = ap.parse_args()
     UPLOAD_DIR = os.path.join(a.install_dir, '_uploads'); os.makedirs(UPLOAD_DIR, exist_ok=True)
     src = Source(a.source, a.fps); src.start()
-    ENGINE = Engine(src, a.install_dir, a.license_key, a.backend, a.target)
+    FEEDBACK_DIR = a.feedback_dir or os.path.join(os.path.dirname(HERE), 'feedback'); os.makedirs(FEEDBACK_DIR, exist_ok=True)
+    ENGINE = Engine(src, a.install_dir, a.license_key, a.backend, a.target); ENGINE.report_url = a.report_url
     if a.autostart:
         for m in list(ENGINE.models):
             try:
@@ -339,7 +439,7 @@ def main():
             except Exception as e:  # noqa
                 print('autostart', m, 'failed:', e)
     ENGINE.start()
-    print(f'aid: admin http://localhost:{a.port}/  events /events  stream /stream.mjpg  models={list(ENGINE.models)}')
+    print(f'aid v{__version__}: admin http://localhost:{a.port}/  events /events  stream /stream.mjpg  models={list(ENGINE.models)}')
     ThreadingHTTPServer(('0.0.0.0', a.port), Handler).serve_forever()
 
 

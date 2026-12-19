@@ -1,0 +1,29 @@
+# Self-hosted runner in the office (the PC with the Novatek SDK, NFS share and a board on the bench).
+# Nightly + manual. Builds the real daemon inside the SDK container, deploys over NFS, runs the same
+# smoke flow against the board's API, keeps the numbers as artifacts.
+name: board
+on:
+  schedule: [{ cron: '0 18 * * 1-5' }]   # 03:00 KST weekdays
+  workflow_dispatch:
+    inputs: { target: { default: nt98566, description: 'nt98566 | nt9869x | en683' } }
+jobs:
+  board:
+    runs-on: [self-hosted, board, "${{ inputs.target || 'nt98566' }}"]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: build aid for the chip inside the SDK container
+        run: docker run --rm -v $PWD:/work -v $NVT_SDK:/work/sdk nvt-sdk bash -lc 'source sdk/build/envsetup.sh && make -C camera NVT=1'
+      - name: compile reference model for the chip
+        run: |
+          curl -sf -H "X-Api-Key: $CI_API_KEY" -F onnx=@tests/fixtures/yolov8n_384x640.onnx -F cfg=@examples/yolov8n_coco.cfg \
+               -F labels=@examples/coco_labels.txt -F name=CI -F index=90 -F target=${{ inputs.target || 'nt98566' }} \
+               $COMPILE_URL/compile -o ci.wpk
+      - name: deploy over NFS and restart
+        run: cp camera/aid ci.wpk $NFS_DIR/ && ssh root@$BOARD_IP 'cp /mnt/nfs/aid /usr/bin/aid && /etc/init.d/aid restart'
+      - name: board smoke (same API as the PC simulator)
+        run: DP_HOST=$BOARD_IP bash tests/board_smoke.sh ci.wpk | tee board-result.txt
+      - name: performance gate   # fail if slower than the stored baseline by >20%
+        run: python tests/perf_gate.py board-result.txt tests/baselines/${{ inputs.target || 'nt98566' }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: board-${{ inputs.target || 'nt98566' }}-${{ github.run_number }}, path: board-result.txt }

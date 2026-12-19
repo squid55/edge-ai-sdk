@@ -13,6 +13,7 @@ returns model.bin with backend='vendor_ai'.
 """
 import argparse
 import glob
+import time
 import io
 import json
 import os
@@ -22,10 +23,12 @@ from email.parser import BytesParser
 from email.policy import default as email_default
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import pkg
+from . import pkg, __version__
 
 
 from . import toolchains
+
+FEEDBACK_DIR = os.environ.get('WSDK_FEEDBACK_DIR', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'feedback', 'inbox'))
 
 
 TOOLCHAINS = {}    # target -> Toolchain instance
@@ -108,13 +111,36 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
 
     def do_GET(self):
-        self._send(200, json.dumps({'service': 'wsdk-compile', 'targets': sorted(toolchains.REGISTRY),
+        if self.path == '/feedback':
+            os.makedirs(FEEDBACK_DIR, exist_ok=True)
+            items = []
+            for fn in sorted(os.listdir(FEEDBACK_DIR))[-200:]:
+                try:
+                    b = json.load(open(os.path.join(FEEDBACK_DIR, fn)))
+                    items.append({'file': fn, 'ts': b.get('ts'), 'category': b.get('category'), 'comment': b.get('comment', '')[:200],
+                                  'device': b.get('diag', {}).get('health', {}).get('host'), 'version': b.get('diag', {}).get('health', {}).get('version'),
+                                  'status': b.get('status', 'new')})
+                except Exception:  # noqa
+                    pass
+            return self._send(200, json.dumps(items, ensure_ascii=False).encode())
+        self._send(200, json.dumps({'service': 'wsdk-compile', 'version': __version__, 'targets': sorted(toolchains.REGISTRY),
                                     'configured': [t for t, c in toolchains.REGISTRY.items() if getattr(c, 'cmd', 1)]}).encode())
 
     def do_POST(self):
+        body = self.rfile.read(int(self.headers['Content-Length']))
+        if self.path == '/feedback':
+            try:
+                b = json.loads(body); b['received'] = time.strftime('%Y-%m-%dT%H:%M:%S'); b['status'] = 'new'
+                os.makedirs(FEEDBACK_DIR, exist_ok=True)
+                host = (b.get('diag', {}).get('health', {}).get('host') or 'unknown')[:40]
+                fn = f"{b.get('ts', b['received'])}_{host}.json"
+                json.dump(b, open(os.path.join(FEEDBACK_DIR, fn), 'w'), ensure_ascii=False, indent=1)
+                print('[feedback]', fn, b.get('category'), b.get('comment', '')[:80])
+                return self._send(200, json.dumps({'ok': True, 'file': fn}).encode())
+            except Exception as e:  # noqa
+                return self._send(400, json.dumps({'error': str(e)}).encode())
         if self.path != '/compile':
             return self._send(404, b'{"error":"not found"}')
-        body = self.rfile.read(int(self.headers['Content-Length']))
         customer = None
         if API_KEYS:
             customer = API_KEYS.get(self.headers.get('X-Api-Key', ''))

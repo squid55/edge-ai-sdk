@@ -21,7 +21,9 @@ small{color:#888}
 </style></head><body>
 <header><h1>Edge AI SDK 프로토타입</h1>
  <label>패키지 업로드 (NNN_Name_V_WxH.wpk): <input type="file" id="f" accept=".wpk"></label>
- <span id="msg"></span></header>
+ <span id="msg"></span>
+ <span style="margin-left:auto;display:flex;gap:10px;align-items:center"><small id="health"></small>
+ <button onclick="feedback()" style="background:#36c">문제 신고</button></span></header>
 <div id="view"><img src="/stream.mjpg" alt="stream"></div>
 <aside>
  <h3 style="margin:4px 0">모델</h3><div id="models"></div>
@@ -70,5 +72,14 @@ const log=$('#log');let n=0;
 new EventSource('/events').onmessage=e=>{const ev=JSON.parse(e.data);
   const line=`${new Date(ev.ts*1000).toLocaleTimeString()} ${ev.name} ${ev.infer_ms}ms `+ev.objects.map(o=>`${o.label}:${o.score}`).join(' ');
   log.textContent=(line+'\n'+log.textContent).split('\n').slice(0,200).join('\n');if(++n%10===0)refresh();};
-refresh();setInterval(refresh,5000);
+async function health(){try{const h=await (await fetch('/api/health')).json();
+  $('#health').textContent=`aid v${h.version} · ${h.target}/${h.backend} · 가동 ${Math.floor(h.uptime_s/60)}분 · 프레임 ${h.source.frame_age_s}s 전 · 오류 ${h.errors}`;
+  $('#health').style.color=h.ok?'#9f9':'#f88';}catch(e){$('#health').textContent='데몬 응답 없음';$('#health').style.color='#f88';}}
+async function feedback(){
+  const cat=prompt('종류를 고르세요: 1 오검출/미검출  2 느림  3 설치/업로드 실패  4 화면/사용성  5 기타','1'); if(cat===null)return;
+  const names={1:'detection',2:'performance',3:'install',4:'usability',5:'other'};
+  const c=prompt('무엇이 불편했나요? (현재 화면·모델 상태·최근 이벤트가 함께 첨부됩니다)'); if(!c)return;
+  const r=await (await fetch('/api/feedback',{method:'POST',body:JSON.stringify({comment:c,category:names[cat]||'other'})})).json();
+  $('#msg').textContent=r.error?('오류: '+r.error):`신고 저장됨 ${r.id}${r.forwarded?' · 서비스로 전송됨':' · 로컬 보관(서비스 미연결)'}`;}
+refresh();health();setInterval(refresh,5000);setInterval(health,5000);
 </script></body></html>
