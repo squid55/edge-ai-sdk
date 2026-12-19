@@ -24,7 +24,10 @@ await go('#models');ok(!$('#stream').getAttribute('src'),'stream released when l
 setFile($('#f'),'bad name.wpk',new Blob([1]));await sleep(300);ok(/규칙|rule/.test($('#upmsg').textContent),'upload: bad file name rejected before upload',$('#upmsg').textContent);
 setFile($('#f'),'__WPK_NAME__',bytes);for(let i=0;i<40&&!/설치됨|Installed/.test($('#upmsg').textContent);i++)await sleep(500);
 ok(/설치됨|Installed/.test($('#upmsg').textContent),'upload: real package installs through the file input',$('#upmsg').textContent);
-await pull();const id='__WPK_NAME__'.replace('.wpk','');let m=M.find(x=>x.id===id);ok(m,'uploaded model listed');ok(m?.has_prev,'previous version kept after re-install (has_prev)');
+await pull();const id='__WPK_NAME__'.replace('.wpk','');let m=M.find(x=>x.id===id);ok(m,'uploaded model listed');
+if(m&&m.state!=='running'){await act(id,'start');await sleep(1500);}
+$('#upmsg').textContent='';setFile($('#f'),'__WPK_NAME__',bytes);for(let i=0;i<40&&!/설치됨|Installed/.test($('#upmsg').textContent);i++)await sleep(500);await pull();m=M.find(x=>x.id===id);
+ok(m?.has_prev,'previous version kept after re-install (has_prev)');ok(m?.state==='running','re-install keeps a running model running',m?.state);
 // --- models: classes
 m=M.find(x=>x.id===id);const lab=m.classes[1];toggleClass(id,lab,false);await sleep(600);await pull();m=M.find(x=>x.id===id);
 ok(Array.isArray(m.settings.classes)&&!m.settings.classes.includes(lab),`class chip off -> settings.classes excludes ${lab}`,JSON.stringify(m.settings.classes).slice(0,60));
