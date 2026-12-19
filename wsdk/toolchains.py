@@ -43,7 +43,7 @@ class ToolchainOnnx(Toolchain):
         info = {'toolchain': 'onnxruntime', 'quantized': False, 'warnings': []}
         imgs = sorted(glob.glob(os.path.join(self.calib_dir, '*.jpg')))[:200] if self.calib_dir else []
         if quantize and not imgs:
-            info['warnings'].append('양자화 요청됐지만 보정 이미지가 없어 FP32로 냄 / quantize requested but no calibration images: shipped FP32')
+            info['warnings'].append('보정 이미지가 없어 INT8 대신 FP32로 만들었습니다')
         if quantize and imgs:
             from onnxruntime.quantization import quantize_static, CalibrationDataReader, QuantType, QuantFormat
             from .postproc import Pre
@@ -75,7 +75,7 @@ class ToolchainOnnx(Toolchain):
                     info['warnings'].append(f'보정 이미지 {len(imgs)}장: 50장 이상 현장 사진 권장 / few calibration images')
             except Exception as e:  # noqa
                 shutil.copy(onnx_path, out)
-                info['warnings'].append('양자화 결과가 로드되지 않아 FP32로 냄 / quantised model failed to load, shipped FP32: ' + str(e)[:160])
+                info['warnings'].append('INT8 결과가 로드되지 않아 FP32로 만들었습니다: ' + str(e)[:160])
         else:
             shutil.copy(onnx_path, out)
         return out, info

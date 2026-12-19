@@ -39,6 +39,7 @@ TOOLCHAINS = {}    # target -> Toolchain instance
 CALIB = None
 API_KEYS = {}      # api key -> {'customer': id, 'sign_key': secret}; empty = open service (dev)
 EVAL_IMAGES = None
+EVAL_LIMIT = 200
 
 
 def load_keys(path):
@@ -136,16 +137,16 @@ def op_summary(model_path, facts, quantized):
 def verdict(info):
     r = info.get('report')
     if info.get('fallback'):
-        return {'level': 'WARN', 'reason': 'FP32로 냄 / shipped FP32: ' + info['fallback']}
+        return {'level': 'WARN', 'reason': 'FP32로 냈습니다: ' + info['fallback']}
     if not r:
-        return {'level': 'NOEVAL', 'reason': '평가 미실행 (eval=0 또는 평가 이미지 없음) / evaluation not run'}
+        return {'level': 'NOEVAL', 'reason': '판정 생략 (판정 이미지 없음)'}
     if r['match_rate'] is None:
-        return {'level': 'FAIL', 'reason': '기준 모델이 평가 이미지에서 아무것도 검출하지 못함 / reference found nothing'}
+        return {'level': 'FAIL', 'reason': '기준 모델이 판정 이미지에서 아무것도 찾지 못했습니다 (이미지나 cfg를 확인)'}
     if r['match_rate'] >= 0.9 and (r['mean_iou'] or 0) >= 0.9:
-        return {'level': 'PASS', 'reason': f"박스 일치율 {r['match_rate']:.1%}, IoU {r['mean_iou']:.3f} / boxes match"}
+        return {'level': 'PASS', 'reason': f"박스 일치율 {r['match_rate']:.0%}, IoU {r['mean_iou']:.2f}"}
     if r['match_rate'] >= 0.75:
-        return {'level': 'WARN', 'reason': f"박스 일치율 {r['match_rate']:.1%}: 보정 이미지를 현장 사진으로 늘리세요 / add field calibration images"}
-    return {'level': 'FAIL', 'reason': f"박스 일치율 {r['match_rate']:.1%}: 이 모델은 INT8에 민감합니다. quantize=0으로 다시 시도 / too sensitive to INT8"}
+        return {'level': 'WARN', 'reason': f"박스 일치율 {r['match_rate']:.0%}: 보정 이미지를 현장 사진으로 늘리세요"}
+    return {'level': 'FAIL', 'reason': f"박스 일치율 {r['match_rate']:.0%}: INT8에 민감한 모델입니다. FP32로 다시 만드세요"}
 
 
 def compile_request(fields, files, out_path, customer=None, job=None, progress=None):
@@ -199,7 +200,7 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
             shutil.copy(model_path, os.path.join(ed, os.path.basename(model_path)))
             if pp:
                 shutil.copy(pp, os.path.join(ed, 'postproc.py'))
-            info['report'] = evaluate(onnx_path, ed, EVAL_IMAGES)
+            info['report'] = evaluate(onnx_path, ed, EVAL_IMAGES, EVAL_LIMIT)
         info['verdict'] = verdict(info)
         say('eval.done', verdict=info['verdict'], report=info.get('report'))
         say('sign', signed=bool(customer))

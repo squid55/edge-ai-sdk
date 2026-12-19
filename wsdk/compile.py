@@ -24,7 +24,8 @@ class Step:
     """[2/4] 변환 (INT8) ⠋ ... -> ✓ 7.9s  detail"""
     def __init__(self, i, n, title):
         self.i, self.n, self.title, self.t0, self.stop = i, n, title, time.time(), False
-        self.line = f'[{i}/{n}] {title:<14}'
+        head = f'[{i}/{n}] ' if i is not None else '  '
+        self.line = head + title + ' ' * max(1, 16 - width(title))
         if TTY:
             self.th = threading.Thread(target=self.spin, daemon=True); self.th.start()
     def spin(self):
@@ -42,9 +43,30 @@ def width(s):
     s = re.sub(r'\033\[[0-9;]*m', '', s)
     return sum(2 if unicodedata.east_asian_width(ch) in 'WF' else 1 for ch in s)
 
+HOME = os.path.expanduser('~')
+def short(p):
+    """~ for the home folder, so paths fit the line."""
+    p = str(p)
+    return '~' + p[len(HOME):] if p.startswith(HOME + os.sep) else p
+
+def human(nbytes):
+    return f'{nbytes/1048576:.1f} MB' if nbytes >= 1048576 else f'{nbytes//1024} KB'
+
+def section(i, n, title):
+    print('\n' + B(f'{i}/{n} {title}'))
+
+def ask_yn(q, default=True):
+    while True:
+        try: a = input(B('? ') + q + (' [Y/n]: ' if default else ' [y/N]: ')).strip().lower()
+        except EOFError: a = ''
+        if not a: return default
+        if a in ('y', 'yes', '예', 'ㅇ'): return True
+        if a in ('n', 'no', '아니오', 'ㄴ'): return False
+        print(BAD('   y 또는 n'))
+
 def box(title, lines, color=OK):
     w = min(max([width(title) + 2] + [width(l) for l in lines]) + 2, shutil.get_terminal_size((100, 20)).columns - 2)
-    print(color('┌ ' + title + ' ' + '─' * max(0, w - width(title) - 3)))
+    print(color('┌ ' + title + ' ' + '─' * max(0, w - width(title) - 2)))
     for l in lines: print(color('│ ') + l)
     print(color('└' + '─' * w))
 
@@ -60,6 +82,8 @@ def ask(q, default=None, choices=None, validate=None, files=None):
             for i, f in enumerate(found, 1): print(f'   {i}) {f}')
             if found: hint = ' 번호 또는 경로'
         d = f' [{default}]' if default not in (None, '') else ''
+        if choices and default in [v for v, _ in choices]:
+            d = f' [{[v for v, _ in choices].index(default) + 1}]'
         try:
             a = input(B('? ') + q + hint + d + ': ').strip()
         except EOFError:
@@ -76,71 +100,83 @@ def ask(q, default=None, choices=None, validate=None, files=None):
         return a
 
 def interactive(a):
-    print(B('Wisecon Edge AI · 패키지 만들기') + DIM('  (Enter = 기본값, Ctrl-C = 취소)'))
+    from . import __version__
+    from .toolchains import targets, TARGET_INFO
+    from .discover import find
+    from .support import load_license, install_license
+    print(B(f'Wisecon Edge AI v{__version__} · 모델을 카메라 패키지로') + DIM('   Enter = 기본값 · Ctrl-C = 취소'))
     last = {}
     try: last = json.load(open(LAST))
     except Exception: pass
-    a.onnx = ask('모델 파일 (.onnx)', last.get('onnx'), files=['*.onnx', '**/*.onnx', os.path.expanduser('~/Downloads/*.onnx')],
+
+    section(1, 4, '모델')
+    a.onnx = ask('모델 파일 (.onnx)', a.onnx or last.get('onnx'), files=['*.onnx', '**/*.onnx', os.path.expanduser('~/Downloads/*.onnx')],
                  validate=lambda v: None if os.path.isfile(v) and v.endswith('.onnx') else '파일이 없거나 .onnx가 아닙니다')
-    a.labels = ask('클래스 이름 파일 (labels.txt, 한 줄에 하나)', last.get('labels'), files=['*.txt', '**/labels*.txt'],
+    a.labels = ask('클래스 이름 파일 (labels.txt, 한 줄에 하나)', a.labels or last.get('labels'), files=['*.txt', '**/labels*.txt'],
                    validate=lambda v: None if os.path.isfile(v) else '파일이 없습니다')
-    a.name = ask('이름 (영문·숫자)', last.get('name') or os.path.splitext(os.path.basename(a.onnx))[0].title().replace('_', '')[:12],
+    a.name = ask('이름 (영문·숫자)', a.name or last.get('name') or os.path.splitext(os.path.basename(a.onnx))[0].title().replace('_', '')[:12],
                  validate=lambda v: None if v.isalnum() and len(v) <= 32 else '영문·숫자만, 32자 이내')
-    a.index = int(ask('슬롯 번호 (0-999)', last.get('index', 10), validate=lambda v: None if v.isdigit() and int(v) <= 999 else '0~999'))
-    from .toolchains import targets
-    from .discover import find
-    print(B('? ') + '카메라' + DIM('  (같은 네트워크에서 찾는 중…)'), end='\r')
-    cams = find(1.5); print('\033[K' if TTY else '', end='')
-    a._cams = cams
-    tgt_default = last.get('target', 'pc')
+    a.index = int(ask('슬롯 번호 (0-999, 같은 번호면 교체)', a.index if a.index is not None else last.get('index', 10), validate=lambda v: None if str(v).isdigit() and int(v) <= 999 else '0~999'))
+
+    section(2, 4, '카메라')
+    st = Step(None, None, '카메라 찾기'); cams = find(1.5); a._cams = cams
+    st.done(f'{len(cams)}대' if cams else DIM('없음 (같은 네트워크에 켜진 카메라가 없습니다)'))
+    a._cam = None
     if cams:
-        print(B('? ') + '카메라')
-        pick = ask('번호', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}  v{c.get('version')}  대상 {c.get('target')}") for c in cams] + [('none', '카메라 없이 파일만')])
-        if pick != 'none':
-            a._cam = pick; tgt_default = next(c.get('target') for c in cams if c['url'] == pick)
-    print(B('? ') + '대상 장치' + (DIM('  (고른 카메라에 맞춤)') if getattr(a, '_cam', None) else ''))
-    a.target = ask('번호', tgt_default, choices=[(t['target'], t['label'] + ('' if t['ready'] else DIM('  — 툴체인 미설치')) + DIM('  ' + t['note'])) for t in targets()])
-    if getattr(a, '_cam', None):
-        ct = next(c.get('target') for c in cams if c['url'] == a._cam)
-        if ct != a.target: print(WARN(f'   주의: 카메라는 {ct}인데 대상이 {a.target}입니다. 카메라가 설치를 거부합니다.'))
-    from .support import load_license, install_license
+        pick = ask('번호', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}  v{c.get('version')}  {TARGET_INFO.get(c.get('target'), {}).get('label', c.get('target'))}"
+                                                     + (DIM('  서명 필수') if c.get('requires_signature') else '')) for c in cams] + [('none', '카메라 없이 파일만 만들기')])
+        if pick != 'none': a._cam = pick
+    if a._cam:
+        a.target = next(c.get('target') for c in cams if c['url'] == a._cam)
+        print(DIM('  대상 장치: ') + TARGET_INFO.get(a.target, {}).get('label', a.target) + DIM('  (카메라에 맞춤)'))
+    else:
+        a.target = ask('대상 장치', a.target if a.target != 'pc' else last.get('target', 'pc'),
+                       choices=[(t['target'], t['label'] + ('' if t['ready'] else DIM('  — 이 PC에 툴체인 없음'))) for t in targets()])
     lic = load_license(a.license)
-    needs = bool(getattr(a, '_cam', None) and next(c.get('requires_signature') for c in cams if c['url'] == a._cam))
-    print(B('? ') + '라이선스' + DIM(f"  (현재: {lic['customer'] + ' · ' + lic['path'] if lic else '없음 — 서명 없는 시험용 패키지'})"))
-    if needs and not lic: print(WARN('   이 카메라는 서명된 패키지만 받습니다. 라이선스 파일이 필요합니다.'))
-    lp = ask('라이선스 파일 (Enter = ' + ('현재 것' if lic else '서명 없이') + ')', '', validate=lambda v: None if not v or os.path.isfile(v) else '파일이 없습니다')
+    needs = bool(a._cam and next(c.get('requires_signature') for c in cams if c['url'] == a._cam))
+    print(DIM('  라이선스: ') + (f"{lic['customer']}  {DIM(short(lic['path']))}" if lic else '없음 → 서명 없는 시험용 패키지' + DIM(' (개발용 카메라에서만 돕니다)')))
+    if needs and not lic: print(WARN('  이 카메라는 서명된 패키지만 받습니다. 라이선스 파일을 넣으세요.'))
+    lp = ask('라이선스 파일 (Enter = ' + ('그대로' if lic else '서명 없이') + ')', '', validate=lambda v: None if not v or os.path.isfile(v) else '파일이 없습니다')
     if lp:
         try:
-            lic = install_license(open(lp).read()); print(OK('   ✓ ') + f"라이선스 저장: {lic['customer']} → {lic['path']}")
+            lic = install_license(open(lp).read()); print(OK('  ✓ ') + f"라이선스 저장: {lic['customer']} → {short(lic['path'])}")
         except ValueError as e:
-            print(BAD('   ' + str(e)))
+            print(BAD('  ' + str(e)))
     a.license = lic and lic['path']
-    a.no_quantize = ask('INT8 양자화 (보드에서 빠름, 정확도 판정 포함)', 'y' if not last.get('no_quantize') else 'n', choices=[('y', '예'), ('n', '아니오, FP32')]) == 'n'
+
+    section(3, 4, '옵션')
+    a.no_quantize = not ask_yn('INT8 양자화 (카메라에서 빠름, 정확도 판정 포함)', True)
     if not a.no_quantize:
-        a.calib = ask('보정 이미지 폴더 (현장 사진 .jpg, 없으면 Enter → FP32)', last.get('calib') or a.calib or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
-    a.eval = ask('정확도 판정용 이미지 폴더 (없으면 Enter → 판정 생략)', last.get('eval') or a.eval or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
-    print(B('? ') + '만든 뒤')
-    nxt = ask('번호', 'install' if getattr(a, '_cam', None) else 'file', choices=[('file', '파일만 만들기'), ('install', '카메라로 보내서 실행'), ('sd', '메모리 카드에 복사')])
+        a.calib = ask('보정 이미지 폴더 (현장 사진 .jpg, 없으면 Enter → FP32)', a.calib or last.get('calib') or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
+        if a.calib:
+            n = len([f for f in os.listdir(a.calib) if f.lower().endswith(('.jpg', '.jpeg', '.png'))])
+            print(DIM(f'  {n}장') + (WARN('  — 50장 미만이면 정확도가 흔들립니다') if n < 50 else ''))
+        else:
+            a.no_quantize = True; print(DIM('  보정 이미지가 없어 FP32로 만듭니다'))
+    a.eval = ask('정확도 판정 이미지 폴더' + (' (Enter = 보정 이미지 20장으로 판정)' if a.calib and not a.no_quantize else ' (없으면 Enter → 판정 생략)'),
+                 a.eval or last.get('eval') or '', validate=lambda v: None if not v or os.path.isdir(v) else '폴더가 없습니다') or None
+
+    section(4, 4, '만든 뒤')
+    nxt = ask('번호', 'install' if a._cam else 'file', choices=[('install', '카메라로 보내서 실행'), ('file', '파일만 만들기'), ('sd', '메모리 카드에 복사')])
     if nxt == 'install':
-        cams = a._cams
-        if getattr(a, '_cam', None):
-            a.install = a._cam
+        if a._cam: a.install = a._cam
         elif cams:
-            a.install = ask('카메라', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}  v{c.get('version')}  모델 {c.get('models')}개, 실행 {c.get('running')}") for c in cams] + [('manual', '직접 입력')])
+            a.install = ask('카메라', cams[0]['url'], choices=[(c['url'], f"{c.get('host','')}  {c['url']}") for c in cams] + [('manual', '직접 입력')])
             if a.install == 'manual': a.install = ask('카메라 주소', last.get('install') or 'http://192.168.10.105:8080')
         else:
-            print(DIM('   같은 네트워크에서 카메라를 찾지 못했습니다 (UDP 18080). 주소를 직접 넣으세요.'))
+            print(DIM('  같은 네트워크에서 카메라를 찾지 못했습니다 (UDP 18080). 주소를 직접 넣으세요.'))
             a.install = ask('카메라 주소', last.get('install') or 'http://192.168.10.105:8080')
     if nxt == 'sd': a.sd = ask('카드 폴더', last.get('sd') or '/media', validate=lambda v: None if os.path.isdir(v) else '폴더가 없습니다')
+    print()
     return a
 
 def command_line(a):
     from .support import tool_name
-    parts = [tool_name(), f'--onnx {a.onnx}', f'--labels {a.labels}', f'--name {a.name}', f'--index {a.index}']
+    parts = [tool_name(), f'--onnx {short(a.onnx)}', f'--labels {short(a.labels)}', f'--name {a.name}', f'--index {a.index}']
     if a.target != 'pc': parts.append(f'--target {a.target}')
     if a.no_quantize: parts.append('--no-quantize')
-    if a.calib: parts.append(f'--calib {a.calib}')
-    if a.eval: parts.append(f'--eval {a.eval}')
+    if a.calib: parts.append(f'--calib {short(a.calib)}')
+    if a.eval and not getattr(a, '_eval_from_calib', False): parts.append(f'--eval {short(a.eval)}')
     if a.cfg != DEFAULT_CFG: parts.append(f'--cfg {a.cfg}')
     if a.server: parts.append(f'--server {a.server}')
     if a.install: parts.append(f'--install {a.install}')
@@ -168,7 +204,7 @@ def export_logs(a, job):
 
 def compile_local(a, fields, files):
     from . import compile_server as cs, pkg
-    cs.CALIB = a.calib; cs.EVAL_IMAGES = a.eval
+    cs.CALIB = a.calib; cs.EVAL_IMAGES = a.eval; cs.EVAL_LIMIT = 20 if getattr(a, '_eval_from_calib', False) else 200
     cs.TOOLCHAINS.clear()
     from .support import load_license
     lic = load_license(a.license); customer = lic and {'customer': lic['customer'], 'sign_key': lic['sign_key']}
@@ -182,24 +218,24 @@ def compile_local(a, fields, files):
         if stage == 'preflight': step[0] = Step(1, n, '검사')
         elif stage == 'preflight.done':
             f = kw['facts']; sh = f['input']['shape']; step[0].done(f"opset {f['opset']}, 입력 {sh[3]}×{sh[2]}, {kw['labels']} 클래스, 연산 {f['nodes']}개")
-        elif stage == 'compile': step[0] = Step(2, n, '변환 (INT8)' if kw['quantize'] else '변환 (FP32)')
+        elif stage == 'compile': step[0] = Step(2, n, '변환 INT8' if kw['quantize'] else '변환 FP32')
         elif stage == 'compile.done':
             i = kw['info']; o = i.get('ops') or {}
-            step[0].done((f"Conv/MatMul {o.get('int8', 0)}개 INT8, {o.get('fp32', 0)}개 FP32" if i.get('quantized') else 'FP32 그대로') + (WARN('  주의 ' + str(len(i.get('warnings') or []))) if i.get('warnings') else ''))
+            step[0].done((f"Conv/MatMul {o.get('int8', 0)}개를 INT8로, {o.get('fp32', 0)}개는 FP32" if i.get('quantized') else '양자화 없이 그대로') + (WARN(f"  주의 {len(i['warnings'])}건") if i.get('warnings') else ''))
         elif stage == 'eval': step[0] = Step(3, n, '정확도 판정')
         elif stage == 'eval.done':
             v = kw['verdict']; r = kw.get('report') or {}
             if step[0] is None or step[0].i != 3: step[0] = Step(3, n, '정확도 판정')
             col = {'PASS': OK, 'WARN': WARN, 'FAIL': BAD}.get(v['level'], DIM)
-            step[0].done(col(v['level']) + '  ' + v['reason'] + (f"  ({r.get('ref_ms')} → {r.get('test_ms')} ms, PC 기준)" if r.get('test_ms') else ''), ok=v['level'] != 'FAIL')
+            step[0].done(col(v['level']) + '  ' + v['reason'] + (f"  ({r.get('images')}장, PC {r.get('ref_ms')} → {r.get('test_ms')} ms)" if r.get('test_ms') else ''), ok=v['level'] != 'FAIL')
         elif stage == 'sign':
-            s = Step(4, n, '패키지'); s.done('서명: ' + (customer['customer'] if customer else '없음 (시험용, 운영 카메라는 라이선스 필요)'))
+            s = Step(4, n, '패키지'); s.done('서명 ' + customer['customer'] if customer else '서명 없음 (시험용)')
     try:
         manifest = cs.compile_request(fields, files, path, customer, job, progress)
     except cs.CompileError as e:
         if step[0] and not step[0].stop: step[0].done(BAD(e.body['what']), ok=False)
         job.update(status='failed', error=e.body); cs.job_save(job); export_logs(a, job)
-        box('실패: ' + e.body['what'], ['이유: ' + e.body['why'], '조치: ' + e.body['fix'], DIM(f"기록: {os.path.join(cs.JOBS_DIR, job['id'] + '.json')}")], BAD); sys.exit(2)
+        box('실패: ' + e.body['what'], ['이유  ' + e.body['why'], '조치  ' + e.body['fix'], DIM(f"기록  {short(os.path.join(cs.JOBS_DIR, job['id'] + '.json'))}")], BAD); sys.exit(2)
     job.update(status='done', manifest=manifest, size=os.path.getsize(path)); cs.job_save(job)
     export_logs(a, job)
     return path, manifest, os.path.join(cs.JOBS_DIR, job['id'] + '.json')
@@ -265,10 +301,10 @@ def deliver(a, path):
         shutil.copy(path, os.path.join(a.sd, fn))
         try: os.sync()
         except Exception: pass
-        print(OK('✓') + f' 카드에 복사됨: {os.path.join(a.sd, fn)}  — 카메라에 꽂으면 설치·실행되고 {fn[:-4]}.result.txt가 생깁니다')
+        print(OK('  ✓ ') + f'카드에 복사됨: {os.path.join(a.sd, fn)}  — 카메라에 꽂으면 설치·실행되고 {fn[:-4]}.result.txt가 생깁니다')
     if a.install:
         dev = a.install.rstrip('/'); dev = dev if dev.startswith('http') else 'http://' + dev
-        s = Step(1, 1, '카메라 설치')
+        s = Step(1, 2, '카메라 설치')
         try:
             try:
                 j = json.loads(urllib.request.urlopen(urllib.request.Request(f'{dev}/api/upload?name={fn}', data=open(path, 'rb').read(), method='POST'), timeout=120).read().decode())
@@ -280,11 +316,11 @@ def deliver(a, path):
                 if 'not signed' in j['error']: print(BAD('이 카메라는 서명된 패키지만 받습니다. 라이선스 파일로 다시 만드세요: --license <파일> 또는 ~/.wisecon/license.txt'))
                 sys.exit(3)
             st = json.loads(urllib.request.urlopen(urllib.request.Request(f"{dev}/api/models/{j['id']}/start", method='POST'), timeout=60).read().decode())
-            s.done(f"{j['id']} {st.get('state')}" + (BAD('  ' + st['error']) if st.get('error') else ''), ok=not st.get('error'))
+            s.done(f"{j['id']} " + ('실행 중' if st.get('state') == 'running' else str(st.get('state'))) + (BAD('  ' + st['error']) if st.get('error') else ''), ok=not st.get('error'))
             if not st.get('error'):
                 v = Step(2, 2, '첫 프레임 확인')
                 m = verify_on_camera(dev, j['id'])
-                if m: v.done(f"카메라가 처리 중: {m['stats']['frames']} 프레임, 추론 {m['stats']['infer_ms']} ms   라이브 {dev}/#live")
+                if m: v.done(f"카메라가 처리 중: {m['stats']['frames']} 프레임, 추론 {m['stats']['infer_ms']} ms"); return f'{dev}/#live'
                 else: v.done(WARN('20초 안에 프레임이 처리되지 않음 — 카메라의 영상 입력을 확인하세요') + f"   {dev}/", ok=False)
         except urllib.error.URLError as e:
             s.done(BAD('연결 실패'), ok=False); sys.exit(f'카메라에 연결할 수 없음: {dev} ({getattr(e, "reason", e)})')
@@ -320,26 +356,34 @@ def main():
         a = interactive(a)
     a.index = int(a.index)
     if a.no_eval: a.eval = None
+    elif not a.eval and a.calib and not a.no_quantize and not a.server:
+        a.eval = a.calib; a._eval_from_calib = True     # a verdict always: judge on 20 of the calibration images
     save_last(a)
-    print(DIM('다시 실행: ') + command_line(a))
-    if a.print_command: return
-    print()
+    if a.print_command: print(command_line(a)); return
+    nl = len([l for l in open(a.labels, encoding='utf-8', errors='replace').read().splitlines() if l.strip()])
+    print(DIM('요약  ') + f"{os.path.basename(a.onnx)} ({nl} 클래스) → {a.name}, 슬롯 {a.index} · {a.target} · "
+          + ('FP32' if a.no_quantize else 'INT8' + (f" (보정 {len(os.listdir(a.calib))}장" + (', 판정 20장' if getattr(a, '_eval_from_calib', False) else '') + ')' if a.calib else ''))
+          + (' · 판정 ' + short(a.eval) if a.eval and not getattr(a, '_eval_from_calib', False) else '')
+          + (f' → {a.install}' if a.install else '') + (f' → 카드 {a.sd}' if a.sd else ''))
     files = {'onnx': open(a.onnx, 'rb').read(), 'cfg': open(a.cfg, 'rb').read(), 'labels': open(a.labels, 'rb').read()}
     fields = {'name': a.name, 'index': str(a.index), 'version': str(a.version), 'target': a.target, 'quantize': '0' if a.no_quantize else '1', 'eval': '0' if a.no_eval else '1'}
     t0 = time.time()
     path, man, record = compile_remote(a, fields, files) if a.server else compile_local(a, fields, files)
     comp = man.get('compile', {}); v = comp.get('verdict') or {}; r = comp.get('report') or {}
-    lines = [f'{path}  ({os.path.getsize(path)//1024} KB, {time.time()-t0:.1f}s)',
-             f"판정 {v.get('level')}: {v.get('reason')}",
-             f"정밀도 {'INT8' if comp.get('quantized') else 'FP32'}" + (f" · 박스 일치율 {round(r['match_rate']*100)}%" if r.get('match_rate') is not None else '') + (f" · PC {r['test_ms']} ms (참고)" if r.get('test_ms') else '')]
-    lines += [WARN('주의 ' + w) for w in comp.get('warnings') or []]
-    lines.append(DIM('기록 ' + str(record)))
     lvl = v.get('level')
-    box({'PASS': '파일이 만들어졌습니다', 'WARN': '파일이 만들어졌습니다 — 확인 필요', 'FAIL': '만들어졌지만 쓰지 마세요', 'NOEVAL': '파일이 만들어졌습니다 (정확도 미평가)'}.get(lvl, '파일이 만들어졌습니다'),
-        lines, {'PASS': OK, 'WARN': WARN, 'FAIL': BAD}.get(lvl, DIM))
+    lines = [B(short(os.path.abspath(path))) + DIM(f'  {human(os.path.getsize(path))}'),
+             f"판정 {lvl} · {v.get('reason')}" if lvl != 'NOEVAL' else DIM('판정 없음 · 판정 이미지가 없었습니다 (--eval 폴더 또는 보정 이미지)'),
+             ('INT8' if comp.get('quantized') else 'FP32') + (f" · PC에서 {r['test_ms']} ms (참고)" if r.get('test_ms') else '') + (f" · 서명 {man['signature']['key_id']}" if man.get('signature') else ' · 서명 없음 (시험용)')]
+    lines += [WARN('주의 ' + w) for w in comp.get('warnings') or []]
+    print()
+    box({'PASS': '파일이 만들어졌습니다', 'WARN': '파일이 만들어졌습니다 · 확인 필요', 'FAIL': '만들어졌지만 쓰지 마세요', 'NOEVAL': '파일이 만들어졌습니다'}.get(lvl, '파일이 만들어졌습니다'),
+        lines, {'PASS': OK, 'WARN': WARN, 'FAIL': BAD}.get(lvl, OK))
     if lvl == 'FAIL':
         print(BAD('판정 FAIL: 설치하지 않습니다. --no-quantize 로 다시 만들어 보세요.')); sys.exit(3)
-    deliver(a, path)
+    live = deliver(a, path)
+    print()
+    print(OK('완료') + DIM(f'  {time.time()-t0:.1f}s') + (f'  · 라이브 {live}' if live else '') + DIM(f'  · 기록 {short(str(record))}'))
+    print(DIM('같은 설정으로 다시: ') + command_line(a))
 
 if __name__ == '__main__':
     try: main()
