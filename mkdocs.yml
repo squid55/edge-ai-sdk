@@ -1,0 +1,49 @@
+site_name: Wisecon Edge AI SDK Developer Guide
+site_url: https://squid55.github.io/edge-ai-sdk/
+repo_url: https://github.com/squid55/edge-ai-sdk
+repo_name: squid55/edge-ai-sdk
+docs_dir: guide
+copyright: Copyright © 2026 Wisecon
+theme:
+  name: material
+  features: [navigation.sections, navigation.footer, content.code.copy, toc.follow, search.highlight]
+  palette:
+    - scheme: default
+      primary: custom
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - scheme: slate
+      primary: custom
+      toggle: {icon: material/brightness-4, name: Light mode}
+extra_css: [stylesheets/wisecon.css]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc: {permalink: true}
+nav:
+  - Introduction:
+    - Welcome: index.md
+    - Quick Start: quick-start.md
+  - Architecture:
+    - SDK Architecture: architecture.md
+    - Terms: terms.md
+  - Preparing:
+    - Preparing Your Model: prepare-model.md
+    - Site Photos and Accuracy: calibration.md
+  - Building a Package:
+    - Terminal, wisecon make: make.md
+    - Browser, wisecon imager: imager.md
+    - Reading the Result: result.md
+  - Deploying:
+    - Putting It on a Camera: deploy.md
+    - Licence and Signing: licence.md
+    - Working Without a Camera: simulator.md
+  - Automation:
+    - Scripts and CI: automation.md
+  - Help:
+    - Troubleshooting: troubleshooting.md
+    - FAQ: faq.md
+  - Reference:
+    - Command Reference: cli.md

@@ -65,6 +65,8 @@ wisecon daemon --source ./sample-images --port 8080 --autostart   # PC simulator
 
 ## More
 
+**[Developer Guide](https://squid55.github.io/edge-ai-sdk/)**: every question the tool asks, how to read the result, and what each error means.
+
 [Package format](docs/SPEC-wpk.md) · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Changelog](CHANGELOG.md)
 
 Status: working prototype on the PC simulator. Novatek and Eyenix NPU targets wait for the vendor toolchain.

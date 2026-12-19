@@ -1,0 +1,78 @@
+# Command Reference
+
+```
+wisecon make | imager | cameras | daemon | serve | pack
+wisecon --version
+```
+
+## wisecon make
+
+Build a package. With no arguments it asks; see [Terminal, wisecon make](make.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--onnx FILE` | The model | asked |
+| `--labels FILE` | Class names, one per line | asked |
+| `--name NAME` | Letters and digits, up to 32 | asked |
+| `--index N` | Slot on the camera, 0 to 999 | asked |
+| `--version N` | Version number in the file name | 1 |
+| `--cfg FILE` | Model settings (input size, decode) | built-in, 640 × 384 |
+| `--target T` | `pc`, `nt98566`, `nt9869x`, `en683`, `en675` | `pc`, or the chosen camera's |
+| `--calib DIR` | Site photos for INT8 | none, which gives FP32 |
+| `--eval DIR` | Photos for the verdict | 20 of the `--calib` photos |
+| `--no-quantize` | Build FP32 | |
+| `--no-eval` | Skip the verdict | |
+| `--license FILE` | Licence used to sign | `~/.wisecon/license.txt` |
+| `--out DIR` | Where the `.wpk` is written | `./out` |
+| `--install URL` or `auto` | Send to a camera, start, confirm frames | |
+| `--sd DIR` | Copy to a memory card folder | |
+| `--response-file FILE` | Read options from an `.ini` | |
+| `--export-response-file FILE` | Write this run's options as `.ini` | |
+| `--export-logs DIR` | Write a support bundle zip | |
+| `--print-command` | Print the equivalent command and stop | |
+| `--list-cameras` | List cameras and stop | |
+| `-i` | Ask the questions even when flags are given | |
+| `--server URL`, `--key KEY` | Use a hosted build service instead of this PC | |
+
+## wisecon imager
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--port N` | Port of the local page | 8095 |
+| `--out DIR` | Where packages are written | `~/WiseconEdgeAI` |
+| `--calib DIR`, `--eval DIR` | Photo folders | none |
+| `--license FILE` | Licence | `~/.wisecon/license.txt` |
+| `--no-browser` | Do not open a browser | |
+
+## wisecon cameras
+
+Lists cameras on this network: address, host, version, target, models installed, models running. Exit code 1 when none answer.
+
+## wisecon daemon
+
+The camera software on a PC. See [Working Without a Camera](simulator.md).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--source S` | Image folder, video file or `rtsp://` | required |
+| `--port N` | | 8080 |
+| `--fps N` | Frame rate when looping images | 10 |
+| `--autostart` | Start the models that were running before | off |
+| `--license-key KEY` | Accept only packages signed with this key | accept all |
+| `--sd DIR` | Watch a folder as a memory card | |
+| `--install-dir DIR` | Where installed models are kept | `~/.wisecon/installed` |
+| `--no-discovery` | Do not answer discovery | |
+
+## wisecon serve, wisecon pack
+
+`serve` runs a shared build service for a team; `pack` wraps files you already converted yourself. Both are for integrators. See the repository's `docs/API.md`.
+
+## Environment variables
+
+| Variable | Same as |
+|---|---|
+| `WSDK_LICENSE` | `--license` |
+| `WSDK_CALIB`, `WSDK_EVAL` | `--calib`, `--eval` |
+| `WSDK_SERVER`, `WSDK_API_KEY` | `--server`, `--key` |
+| `WSDK_JOBS_DIR` | Where job records go, default `~/.wisecon/jobs` |
+| `NO_COLOR` | Turn off colours |

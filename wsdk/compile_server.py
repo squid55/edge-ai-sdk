@@ -158,6 +158,11 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
     do_eval = fields.get('eval', '1') == '1'   # default on: a package without a verdict is the silent-fallback anti-pattern
     cfg_text = files['cfg'].decode()
     cfg = pkg.parse_cfg(cfg_text)
+    # the same rules for every front end (terminal, Imager, service): the camera refuses anything else
+    if not re.fullmatch(r'[A-Za-z0-9]{1,32}', name):
+        raise CompileError('모델 이름 규칙 위반 / bad name', f'"{name}": 영문·숫자만, 32자 이내 (파일 이름과 장치 슬롯에 쓰임)', 'name=MyModel 처럼 지정')
+    if not (0 <= int(fields.get('index', '1')) <= 999) or int(fields.get('version', '1')) < 1:
+        raise CompileError('index/version 범위 밖 / out of range', f"index {fields.get('index')}, version {fields.get('version')}", 'index 0~999, version 1 이상')
     labels = [l.strip() for l in files['labels'].decode().splitlines() if l.strip()]
     if not labels:
         raise CompileError('labels.txt가 비어 있음 / labels empty', '클래스 이름이 한 줄도 없음', '한 줄에 클래스 하나, 학습 data.yaml의 names 순서대로')
@@ -323,10 +328,6 @@ class Handler(BaseHTTPRequestHandler):
                 if k not in cfg:
                     raise CompileError(f'cfg에 {k} 없음 / cfg missing {k}', 'model.cfg는 OPERATION, WIDTH, HEIGHT가 필수', f'{k}=... 줄을 추가', 'docs/SPEC-wpk.md')
             name = fields.get('name', 'Model')
-            if not re.fullmatch(r'[A-Za-z0-9]{1,32}', name):
-                raise CompileError('모델 이름 규칙 위반 / bad name', f'"{name}": 영문·숫자만, 32자 이내 (파일 이름과 장치 슬롯에 쓰임)', 'name=MyModel 처럼 지정')
-            if not (0 <= int(fields.get('index', '1')) <= 999) or int(fields.get('version', '1')) < 1:
-                raise CompileError('index/version 범위 밖 / out of range', f"index {fields.get('index')}, version {fields.get('version')}", 'index 0~999, version 1 이상')
             fn = pkg.package_name(int(fields.get('index', '1')), fields.get('name', 'Model'),
                                   int(fields.get('version', '1')), int(cfg['WIDTH']), int(cfg['HEIGHT']))
             job['package'] = fn

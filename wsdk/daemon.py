@@ -9,7 +9,7 @@ One process, three jobs, like FwEyenixAi + FwAiRelay in one:
 
     python -m wsdk.daemon --source ../novatek-npu/data/eval --port 8080
 """
-import argparse, re
+import argparse, re, sys
 import collections
 import glob
 import io
@@ -711,7 +711,7 @@ def main():
     ap.add_argument('--source', required=True, help='image folder | video file | rtsp://...')
     ap.add_argument('--fps', type=float, default=10, help='frame rate when looping images')
     ap.add_argument('--port', type=int, default=8080)
-    ap.add_argument('--install-dir', default=os.path.join(os.path.dirname(HERE), 'installed'))
+    ap.add_argument('--install-dir', default=os.path.join(os.path.dirname(HERE), 'installed') if os.path.isdir(os.path.join(os.path.dirname(HERE), 'tests')) and not getattr(sys, 'frozen', False) else os.path.expanduser('~/.wisecon/installed'))
     ap.add_argument('--autostart', action='store_true', help='at boot, start the models that were running before (desired.json)')
     ap.add_argument('--license-key', help='if set, only packages signed with this key install')
     ap.add_argument('--backend', default='onnx'); ap.add_argument('--target', default='pc')

@@ -355,6 +355,12 @@ def main():
             ap.error('--onnx, --labels, --name, --index are required (or run in a terminal for prompts)')
         a = interactive(a)
     a.index = int(a.index)
+    for what, f in (('모델 파일 (--onnx)', a.onnx), ('클래스 이름 파일 (--labels)', a.labels), ('설정 파일 (--cfg)', a.cfg)):
+        if not os.path.isfile(f):
+            box('실패: 파일이 없음 / file not found', [f'이유  {what}: {f}', f'조치  경로를 확인하세요. 지금 폴더는 {short(os.getcwd())}'], BAD); sys.exit(2)
+    for what, d in (('보정 이미지 폴더 (--calib)', a.calib), ('판정 이미지 폴더 (--eval)', a.eval)):
+        if d and not os.path.isdir(d):
+            box('실패: 폴더가 없음 / folder not found', [f'이유  {what}: {d}', f'조치  경로를 확인하세요. 지금 폴더는 {short(os.getcwd())}'], BAD); sys.exit(2)
     if a.no_eval: a.eval = None
     elif not a.eval and a.calib and not a.no_quantize and not a.server:
         a.eval = a.calib; a._eval_from_calib = True     # a verdict always: judge on 20 of the calibration images

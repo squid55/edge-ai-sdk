@@ -14,3 +14,4 @@ dist/
 build/
 *.spec
 *.egg-info/
+site/
