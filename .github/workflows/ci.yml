@@ -1,7 +1,8 @@
 # PR/push: fast checks on GitHub-hosted runner. No board, no vendor SDK.
 name: ci
 on:
-  push: { branches: [main] }
+  push:
+    branches: [main]
   pull_request:
 jobs:
   pc:
@@ -9,7 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.10', cache: pip }
+        with:
+          python-version: '3.10'
+          cache: pip
       - run: pip install -r requirements.txt ultralytics --extra-index-url https://download.pytorch.org/whl/cpu
       - name: unit-ish checks (package format, signature, decode)
         run: python tests/test_pkg.py
@@ -31,10 +34,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}" || { echo "VERSION != tag"; exit 1; }
       - uses: docker/login-action@v3
-        with: { registry: ghcr.io, username: ${{ github.actor }}, password: ${{ secrets.GITHUB_TOKEN }} }
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
           IMG=ghcr.io/${{ github.repository }}/compile:$(cat VERSION)
           docker build -f deploy/Dockerfile.compile -t $IMG . && docker push $IMG
       - run: tar czf aid-pc-$(cat VERSION).tgz wsdk web VERSION requirements.txt
       - uses: softprops/action-gh-release@v2
-        with: { files: aid-pc-*.tgz, generate_release_notes: true }
+        with:
+          files: aid-pc-*.tgz
+          generate_release_notes: true

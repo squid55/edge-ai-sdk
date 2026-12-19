@@ -3,12 +3,19 @@
 # smoke flow against the board's API, keeps the numbers as artifacts.
 name: board
 on:
-  schedule: [{ cron: '0 18 * * 1-5' }]   # 03:00 KST weekdays
+  schedule:
+    - cron: '0 18 * * 1-5'   # 03:00 KST weekdays
   workflow_dispatch:
-    inputs: { target: { default: nt98566, description: 'nt98566 | nt9869x | en683' } }
+    inputs:
+      target:
+        default: nt98566
+        description: 'nt98566 | nt9869x | en683'
 jobs:
   board:
-    runs-on: [self-hosted, board, "${{ inputs.target || 'nt98566' }}"]
+    runs-on:
+      - self-hosted
+      - board
+      - ${{ inputs.target || 'nt98566' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -26,4 +33,6 @@ jobs:
       - name: performance gate   # fail if slower than the stored baseline by >20%
         run: python tests/perf_gate.py board-result.txt tests/baselines/${{ inputs.target || 'nt98566' }}.json
       - uses: actions/upload-artifact@v4
-        with: { name: board-${{ inputs.target || 'nt98566' }}-${{ github.run_number }}, path: board-result.txt }
+        with:
+          name: board-${{ inputs.target || 'nt98566' }}-${{ github.run_number }}
+          path: board-result.txt
