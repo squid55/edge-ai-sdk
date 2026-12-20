@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 - 2026-12-20 (boxes at any width)
+- A path longer than the box is cut inside it, and a narrow terminal no longer cuts the title: the box stays a closed rectangle from 40 columns up, with wide characters too
+- A coloured note keeps its colour on wrapped lines
+- "Run again with the same settings" quotes paths with spaces and keeps `--version`, `--no-eval` and `--out`
+- Guide: boxes wider than the page are wrapped the way the tool wraps them at 78 columns
+- docs: quoted messages match the tool
+- Unit 33
+
 ## 0.6.0 - 2026-12-20 (English only)
 - Every message of the tool is English: terminal, Imager page, camera page, record page, errors and verdicts. The Korean/English switch on the camera page is gone
 - The result and failure boxes are closed rectangles, and long lines wrap inside them
@@ -53,7 +61,7 @@
 - smoke 4e: a signed package installs and verifies on a signature-required camera, an unsigned one is refused with guidance. Imager checks 32
 
 ## 0.5.2 - 2026-12-19 (SDK Manager style polish 2/4: summary step, reproducibility, ~/nvidia research applied)
-- Imager: stage checklist (check/convert/verify/package, failed stage marked), "Copy command line", response file (.ini) download, support bundle (zip, model excluded; also on the failure screen)
+- Imager: stage checklist (check/convert/verify/package, failed stage marked), "Copy command", response file (.ini) download, support bundle (zip, model excluded; also on the failure screen)
 - Camera first: picking a LAN camera in Imager step 2 or the terminal questions sets the target device, with a warning if it differs
 - After install, it is Done only when **the first frame is confirmed as processed** (terminal `[2/2] First frames`, Imager message)
 - Terminal: `--export-response-file`, `.ini` `--response-file`, `--export-logs DIR`, `--list-cameras`

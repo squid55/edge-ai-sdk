@@ -22,11 +22,12 @@ wisecon make ... --calib ./site-photos
 ## What happens without them
 
 ```
-┌─ Package created, check the note ──────────────────────────────────────────────────────────┐
-│ ~/hardhat/out/020_HardHat_1_640x384.wpk  10.0 MB                                           │
-│ Verdict WARN: built as FP32: no calibration images, so the package is FP32 instead of INT8 │
-│ FP32, unsigned (test only)                                                                 │
-└────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Package created, check the note ──────────────────────────────────────────┐
+│ ~/hardhat/out/020_HardHat_1_640x384.wpk  10.0 MB                           │
+│ Verdict WARN: built as FP32: no calibration images, so the package is FP32 │
+│ instead of INT8                                                            │
+│ FP32, unsigned (test only)                                                 │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
 The package is built at full precision and marked WARN. It is accurate and it runs on the simulator. On a real camera it will be slow or will not run on the AI processor at all. Treat this as "not finished", not as an error.

@@ -10,7 +10,7 @@ This downloads one program, checks it against its published checksum, and puts i
 
 ```
 Downloading wisecon-linux-x86_64 (about 120 MB) ...
-Installed wisecon 0.6.0  ->  /home/you/.local/bin/wisecon
+Installed wisecon 0.6.1  ->  /home/you/.local/bin/wisecon
 
 Next:
   wisecon make       build a camera package from your model

@@ -65,25 +65,37 @@ def ask_yn(q, default=True):
         print(BAD('   y or n'))
 
 def _wrap(line, inner):
-    """Split one line (may hold colour codes) at spaces so each piece fits. Continuation lines are indented under the text after a label."""
+    """Split one line so each piece fits in `inner` cells. It breaks at spaces, and inside a word only when the word alone
+    is too long (a path). Continuation lines are indented under the text after a label. A colour around the whole line is kept on every piece."""
     if width(line) <= inner: return [line]
-    plain = re.sub(r'\033\[[0-9;]*m', '', line)
+    m = re.fullmatch(r'(\033\[[0-9;]*m)(.*)\033\[0m', line, re.S)
+    pre, post, plain = (m.group(1), '\033[0m', m.group(2)) if m and '\033' not in m.group(2) else ('', '', re.sub(r'\033\[[0-9;]*m', '', line))
     m = re.match(r'(\S+ {2,})', plain)
-    indent = ' ' * (len(m.group(1)) if m and len(m.group(1)) <= 10 else 0)
+    indent = ' ' * (len(m.group(1)) if m and len(m.group(1)) <= 10 and len(m.group(1)) < inner // 2 else 0)
     out, cur = [], ''
-    for word in line.split(' '):
-        if cur and width(cur) + 1 + width(word) > inner:
-            out.append(cur); cur = indent + word
-        else:
-            cur = word if not cur and not out else (cur + ' ' + word if cur else word)
-    out.append(cur)
-    return out
+    def push(word):
+        nonlocal cur
+        while width(cur + word) > inner:                    # the word alone does not fit: cut it by cells
+            room, k = inner - width(cur), 0
+            while k < len(word) and width(word[:k + 1]) <= room: k += 1
+            if k == 0 and cur.strip(): out.append(cur.rstrip()); cur = indent; continue
+            k = max(k, 1); out.append(cur + word[:k]); word = word[k:]; cur = indent
+        cur += word
+    for n, word in enumerate(plain.split(' ')):
+        if n == 0: push(word); continue
+        if cur.strip() and width(cur) + 1 + width(word) > inner and width(indent + word) <= inner:
+            out.append(cur.rstrip()); cur = indent; push(word)
+        elif cur.strip() or not out: cur += ' '; push(word)
+        else: push(word)
+    if cur.strip(): out.append(cur)
+    return [pre + r + post for r in out]
 
 
 def box(title, lines, color=OK):
     """A closed rectangle: title in the top edge, lines wrapped to the terminal width."""
     cols = shutil.get_terminal_size((100, 20)).columns
     inner = max(20, min(max([width(title) + 2] + [width(l) for l in lines]), cols - 4))
+    inner = max(inner, width(title) + 2)                        # a narrow terminal never cuts the title
     rows = [r for l in lines for r in _wrap(l, inner)]
     print(color('┌─ ' + title + ' ' + '─' * max(0, inner - width(title) - 1) + '┐'))
     for r in rows: print(color('│ ') + r + ' ' * max(0, inner - width(r)) + color(' │'))
@@ -196,16 +208,23 @@ def interactive(a):
     return a
 
 def command_line(a):
+    import shlex
+    def q(p):                                                   # shell-safe, and ~ still expands
+        p = short(p)
+        return '~/' + shlex.quote(p[2:]) if p.startswith('~/') else shlex.quote(p)
     from .support import tool_name
-    parts = [tool_name(), f'--onnx {short(a.onnx)}'] + ([f'--labels {short(a.labels)}'] if a.labels else []) + [f'--name {a.name}', f'--index {a.index}']
+    parts = [tool_name(), f'--onnx {q(a.onnx)}'] + ([f'--labels {q(a.labels)}'] if a.labels else []) + [f'--name {a.name}', f'--index {a.index}']
     if a.target != 'pc': parts.append(f'--target {a.target}')
+    if a.version != 1: parts.append(f'--version {a.version}')
     if a.no_quantize: parts.append('--no-quantize')
-    if a.calib: parts.append(f'--calib {short(a.calib)}')
-    if a.eval and not getattr(a, '_eval_from_calib', False): parts.append(f'--eval {short(a.eval)}')
-    if a.cfg != DEFAULT_CFG: parts.append(f'--cfg {a.cfg}')
+    if a.no_eval: parts.append('--no-eval')
+    if a.calib: parts.append(f'--calib {q(a.calib)}')
+    if a.eval and not getattr(a, '_eval_from_calib', False): parts.append(f'--eval {q(a.eval)}')
+    if a.cfg != DEFAULT_CFG: parts.append(f'--cfg {q(a.cfg)}')
     if a.server: parts.append(f'--server {a.server}')
     if a.install: parts.append(f'--install {a.install}')
-    if a.sd: parts.append(f'--sd {a.sd}')
+    if a.sd: parts.append(f'--sd {q(a.sd)}')
+    if a.out != 'out': parts.append(f'--out {q(a.out)}')
     return ' '.join(parts)
 
 def save_last(a):

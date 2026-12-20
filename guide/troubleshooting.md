@@ -82,12 +82,12 @@ The model was exported to accept any size. The camera needs one fixed size. Expo
 ### `Failed: settings size differs from the model input`
 
 ```
-┌─ Failed: settings size differs from the model input ──────────────────────────────────────┐
-│ Why     model 640x640, settings file 640x384                                              │
-│ Fix     Leave --cfg out and the settings follow the model. Or set WIDTH=640 HEIGHT=640 in │
-│         your file, or export the model again                                              │
-│ Record  ~/.wisecon/jobs/<id>.json                                                         │
-└───────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Failed: settings size differs from the model input ─────────────────┐
+│ Why     model 640x640, settings file 640x384                         │
+│ Fix     Leave --cfg out and the settings follow the model. Or set    │
+│         WIDTH=640 HEIGHT=640 in your file, or export the model again │
+│ Record  ~/.wisecon/jobs/<id>.json                                    │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 You gave a settings file with `--cfg`, and its size disagrees with the model. Leave `--cfg` out and the settings follow the model, or correct `WIDTH` and `HEIGHT` in your file. See [Input size](prepare-model.md#input-size).
@@ -99,12 +99,13 @@ Not an error. The model is taller than camera video, so part of every frame is p
 ### `Failed: class names do not match the model`
 
 ```
-┌─ Failed: class names do not match the model ─────────────────────────────────────────────────┐
-│ Why     labels.txt has 80 lines, the model has 2 classes                                     │
-│ Fix     Write labels.txt again in the order of names in the data.yaml used for training, one │
-│         per line. Or leave --labels out if the model carries its names                       │
-│ Record  ~/.wisecon/jobs/<id>.json                                                            │
-└──────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Failed: class names do not match the model ───────────────────────────────┐
+│ Why     labels.txt has 80 lines, the model has 2 classes                   │
+│ Fix     Write labels.txt again in the order of names in the data.yaml used │
+│         for training, one per line. Or leave --labels out if the model     │
+│         carries its names                                                  │
+│ Record  ~/.wisecon/jobs/<id>.json                                          │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
 `labels.txt` has a different number of lines than the model has classes. Most often it is the wrong file, for example the 80-class COCO list with a 2-class model. Blank lines are ignored, so a trailing empty line is not the cause.
@@ -116,11 +117,12 @@ The file has no names in it. One class per line.
 ### `Failed: bad name`
 
 ```
-┌─ Failed: bad name ───────────────────────────────────────────────────────────────────────┐
-│ Why     "hard-hat": letters and digits only, up to 32 (it becomes part of the file name) │
-│ Fix     Use a name like HardHat or Vest2                                                 │
-│ Record  ~/.wisecon/jobs/<id>.json                                                        │
-└──────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Failed: bad name ────────────────────────────────────────────────────────┐
+│ Why     "hard-hat": letters and digits only, up to 32 (it becomes part of │
+│         the file name)                                                    │
+│ Fix     Use a name like HardHat or Vest2                                  │
+│ Record  ~/.wisecon/jobs/<id>.json                                         │
+└───────────────────────────────────────────────────────────────────────────┘
 ```
 
 Names are letters and digits only: `HardHat`, `Vest2`. No spaces, dashes or underscores.

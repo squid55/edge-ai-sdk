@@ -123,4 +123,27 @@ check(info['cfg_fitted'] == (64, 32) and c2['WIDTH'] == '64' and c2['HEIGHT'] ==
 _, _, info = ptexport.prepare(_tiny(['a']), None, 'OPERATION=YOLO\nWIDTH=640\nHEIGHT=384\nC000_TH=30\n', cfg_auto=False)
 check(info['cfg_fitted'] is None and b'C000_TH=30' in info['cfg'], 'a given --cfg is used as it is')
 check(pkg.parse_cfg(ptexport.cfg_for('WIDTH=640\nHEIGHT=384\n', 640, 640))['HEIGHT'] == '640', 'cfg_for')
+# result and failure boxes: closed rectangle at any width
+import contextlib, io, types
+from wsdk import compile as C
+def _box(cols, title, lines):
+    _g = C.shutil.get_terminal_size; C.shutil.get_terminal_size = lambda *a: os.terminal_size((cols, 24))
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf): C.box(title, lines)
+    finally: C.shutil.get_terminal_size = _g
+    return buf.getvalue().rstrip('\n').split('\n')
+_long = 'Fix     Check the path. The current folder is ~/site photos/' + '\ud55c\uae00' * 12 + '_' + 'x' * 70
+for cols in (40, 60, 80, 120):
+    rows = _box(cols, 'Failed: class names do not match the model', ['Why     labels.txt has 80 lines, the model has 2 classes', _long, 'Record  ~/jobs/0123456789ab.json'])
+    check(len({C.width(r) for r in rows}) == 1 and rows[0][0] == '\u250c' and rows[0][-1] == '\u2510' and rows[-1][-1] == '\u2518' and all(r[-1] == '\u2502' for r in rows[1:-1]),
+          f'box is a closed rectangle at {cols} columns, with a long path and wide characters')
+    check(''.join(''.join(r[2:-2] for r in rows[1:-1]).split()).count('x' * 70) == 1, f'nothing is lost when a long path is cut at {cols} columns')
+check(C.width(_box(80, 'Package created', ['a'])[0]) <= 80, 'box fits an 80-column terminal')
+_a = types.SimpleNamespace(onnx='my model.onnx', labels=None, name='A', index=1, version=3, target='pc', no_quantize=True, no_eval=True, calib="it's/calib", eval=None,
+                           cfg=C.DEFAULT_CFG, server=None, install=None, sd=None, out='out dir')
+_cl = C.command_line(_a)
+import shlex
+_p = shlex.split(_cl)
+check('my model.onnx' in _p and "it's/calib" in _p and 'out dir' in _p and '--no-eval' in _p and _p[_p.index('--version') + 1] == '3', 'the repeat command survives spaces and quotes in paths and keeps every option')
 print(f'{n} checks passed')

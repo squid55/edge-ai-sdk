@@ -37,7 +37,7 @@ Where on the camera this model lives. Pick any free number for a new model. Use 
 
 ```
   Find cameras     ✓  1.6s  1 found
-   1) cam-lobby  http://192.168.1.20:8080  v0.6.0  PC simulator (onnx)  (default)
+   1) cam-lobby  http://192.168.1.20:8080  v0.6.1  PC simulator (onnx)  (default)
    2) No camera, only make the file
 ? Number [1]:
 ```

@@ -32,12 +32,13 @@ The tool exports the model to ONNX at the right size on your PC, reads the class
 The export uses Ultralytics, which the tool looks for on your PC. Run `wisecon make` in the same terminal where you train, with the same virtual environment or conda environment active, and it is found. If it is not:
 
 ```
-┌─ Failed: Ultralytics not found ───────────────────────────────────────────────────────┐
-│ Why     A .pt file is exported with Ultralytics, and no Python on this PC has it      │
-│ Fix     Run this in the terminal where you train (same venv or conda environment), or │
-│         pip install ultralytics. To export by hand: yolo export model=best.pt         │
-│         format=onnx imgsz=384,640 opset=13                                            │
-└───────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Failed: Ultralytics not found ───────────────────────────────────────────┐
+│ Why     A .pt file is exported with Ultralytics, and no Python on this PC │
+│         has it                                                            │
+│ Fix     Run this in the terminal where you train (same venv or conda      │
+│         environment), or pip install ultralytics. To export by hand: yolo │
+│         export model=best.pt format=onnx imgsz=384,640 opset=13           │
+└───────────────────────────────────────────────────────────────────────────┘
 ```
 
 To point at a specific Python: `WSDK_PT_PYTHON=/path/to/venv/bin/python wisecon make ...`
