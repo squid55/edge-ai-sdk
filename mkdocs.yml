@@ -1,7 +1,5 @@
 site_name: Wisecon Developer
 site_url: https://squid55.github.io/edge-ai-sdk/
-repo_url: https://github.com/squid55/edge-ai-sdk
-repo_name: squid55/edge-ai-sdk
 docs_dir: guide
 copyright: Copyright © 2026 Wisecon
 theme:

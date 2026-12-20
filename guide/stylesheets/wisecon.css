@@ -9,3 +9,7 @@
 .md-typeset pre code .cell1, .md-typeset pre code .cell2 { display: inline-block; text-align: center; white-space: nowrap; }
 .md-typeset pre code .cell1 { width: 1ch; }
 .md-typeset pre code .cell2 { width: 2ch; }
+
+/* no logo mark beside the site name, in the header and in the side drawer */
+.md-header__button.md-logo, .md-nav__button.md-logo { display: none; }
+.md-header__title { margin-left: 0.4rem; }
