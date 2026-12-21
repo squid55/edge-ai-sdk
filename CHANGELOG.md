@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Arrow keys in the questions of `wisecon` and `wisecon make`: lists are moved through with Up/Down and confirmed with Enter (a number still works); text answers have line editing, earlier answers on Up, and Tab completes a file path. Before, a terminal printed `^[[A`. Scripts and pipes are unchanged
+
 ## 0.7.0 (your own pre/post-processing library, model protection, timing report)
 - `include/wisecon_prepost.h`, interface version 1: a model vendor writes `wpp_create`, `wpp_postprocess`, `wpp_destroy` (and `wpp_preprocess` if needed) in C and builds them into a shared library. Results are boxes; there is no model decryption hook
 - The package carries two builds of it: `prepost.so` for the camera and `prepost.pc.so` for the PC. `wisecon make --prepost FILE --prepost-pc FILE` with `OPERATION=CUSTOM` in the settings file; `wsdk.pack` takes the same options

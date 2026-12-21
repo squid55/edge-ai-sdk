@@ -10,6 +10,7 @@
 By default the model is compiled on this PC; it never leaves the machine.
 """
 import argparse, glob, itertools, json, os, re, shutil, sys, threading, time, urllib.request, urllib.error, uuid
+from . import term
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DEFAULT_CFG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'defaults', 'yolov8n_coco.cfg')
@@ -57,7 +58,7 @@ def section(i, n, title):
 
 def ask_yn(q, default=True):
     while True:
-        try: a = input(B('? ') + q + (' [Y/n]: ' if default else ' [y/N]: ')).strip().lower()
+        try: a = term.read_line(B('? ') + q + (' [Y/n]: ' if default else ' [y/N]: ')).strip().lower()
         except EOFError: a = ''
         if not a: return default
         if a in ('y', 'yes'): return True
@@ -103,6 +104,11 @@ def box(title, lines, color=OK):
 
 def ask(q, default=None, choices=None, validate=None, files=None):
     """One question. choices: list of (value, label) shown numbered. files: glob pattern(s) offered as a numbered list."""
+    if choices and term.interactive():      # a list on a terminal: arrow keys
+        vals = [v for v, _ in choices]
+        i = term.select(q if q != 'Number' else 'Choose', [lbl for _, lbl in choices], vals.index(default) if default in vals else 0)
+        if i is not None:
+            return vals[i]
     while True:
         hint = ''
         if choices:
@@ -116,7 +122,7 @@ def ask(q, default=None, choices=None, validate=None, files=None):
         if choices and default in [v for v, _ in choices]:
             d = f' [{[v for v, _ in choices].index(default) + 1}]'
         try:
-            a = input(B('? ') + q + hint + d + ': ').strip()
+            a = term.read_line(B('? ') + q + hint + d + ': ').strip()
         except EOFError:
             a = ''
         if not a and default is not None: a = str(default)

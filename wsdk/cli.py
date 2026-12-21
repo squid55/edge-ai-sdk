@@ -55,13 +55,17 @@ MENU = (('make', 'Make a camera package from your model (asks step by step)'),
 
 def menu(version):
     """The start screen of bare `wisecon` on a terminal. Returns the chosen command, or None to leave."""
+    from . import term
     banner(version)
+    i = term.select('What do you want to do?', [f'{what}  (wisecon {name})' for name, what in MENU], 0, quit_key=True)
+    if i is not None or term.interactive():      # chosen with the arrow keys, or left with q
+        return MENU[i][0] if i is not None else None
     for i, (name, what) in enumerate(MENU, 1):
         print(f'  {i}  {what}  (wisecon {name})')
     print('  q  Quit\n\n  All commands: wisecon --help\n')
     while True:
         try:
-            v = input('Choose [1]: ').strip().lower() or '1'
+            v = term.read_line('Choose [1]: ').strip().lower() or '1'
         except (EOFError, KeyboardInterrupt):
             print(); return None
         if v in ('q', 'quit', 'exit'):

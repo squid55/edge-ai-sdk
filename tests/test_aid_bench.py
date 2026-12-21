@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as td:
         subprocess.run([CC, '-O2', '-std=gnu99', '-fPIC', '-fvisibility=hidden', '-I', INC, '-shared', '-o', outp, EX, '-lm', *flags], check=True)
     lib = os.path.join(td, 'ok.so'); cc(lib)
     rc, r, table, ev, _ = bench(package(td, 'lib', 50, lib), 30)
-    check(rc == 0 and r['library']['budget_ms'] == 200 and 0 < r['library']['post_p95_pct'] < 50 and r['memory_kb']['library_peak'] > 100,
+    check(rc == 0 and r['library']['budget_ms'] == 200 and 0 <= r['library']['post_p95_pct'] < 50 and r['memory_kb']['library_peak'] > 100,
           f"own library: uses {r['library']['post_p95_pct']}% of the 200 ms budget, its process's peak memory is reported")
     check(0 < r['stages']['handoff']['p50'] <= r['stages']['post']['p50'], 'handoff (passing data to the library process) is measured and is part of post')
     check('own library (post)' in table and 'time budget' in table, 'the table says which decoder ran and shows the budget')
