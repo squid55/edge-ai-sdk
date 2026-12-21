@@ -1,6 +1,6 @@
 # Welcome
 
-This Developer Guide applies to the Wisecon Edge AI SDK version **0.5**, a working prototype that runs end to end on the PC simulator.
+This Developer Guide applies to the Wisecon Edge AI SDK version **0.6**, a working prototype that runs end to end on the PC simulator.
 
 The SDK takes a detection model you trained on your own data and turns it into one package file that a Wisecon camera installs and runs. You do this on your own PC with one command. The model is not uploaded anywhere.
 

@@ -38,7 +38,7 @@ On anything else, install [from source](#from-source).
 
 ```bash
 # a specific version
-curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | WISECON_VERSION=v0.5.6 sh
+curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | WISECON_VERSION=v0.6.0 sh
 
 # another folder
 curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | WISECON_INSTALL_DIR=/opt/wisecon/bin sh
