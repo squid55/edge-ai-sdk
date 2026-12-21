@@ -505,17 +505,28 @@ class SdWatcher(threading.Thread):
     def scan(self):
         if not os.path.isdir(self.dir):
             return
-        for f in sorted(glob.glob(os.path.join(self.dir, '*.wpk'))):
+        files = sorted(glob.glob(os.path.join(self.dir, '*.wpk')))
+        # several versions of one slot on the card: only the highest is installed (by number, so 10 is above 2)
+        newest = {}
+        for f in files:
+            m = re.fullmatch(r'(\d{3})_[A-Za-z0-9]+_(\d+)_\d+x\d+\.wpk', os.path.basename(f))
+            if m and int(m.group(2)) >= newest.get(m.group(1), (0, None))[0]:
+                newest[m.group(1)] = (int(m.group(2)), f)
+        for f in files:
             st = os.stat(f); key = f'{os.path.basename(f)}:{st.st_size}:{int(st.st_mtime)}'
             if key in self.seen:
                 continue
             if time.time() - st.st_mtime < 3:      # still being copied
                 continue
-            self.handle(f, key)
+            m = re.fullmatch(r'(\d{3})_[A-Za-z0-9]+_(\d+)_\d+x\d+\.wpk', os.path.basename(f))
+            skip = m and newest[m.group(1)][1] != f and os.path.basename(newest[m.group(1)][1])
+            self.handle(f, key, skip)
 
-    def handle(self, f, key):
+    def handle(self, f, key, newer=None):
         name = os.path.basename(f)
         try:
+            if newer:
+                raise ValueError(f'not installed: {newer} on this card is a newer version for the same slot')
             if not re.fullmatch(r'\d{3}_[A-Za-z0-9]+_\d+_\d+x\d+\.wpk', name):
                 raise ValueError('file name must be NNN_Name_V_WxH.wpk')
             info = self.engine.install(f)

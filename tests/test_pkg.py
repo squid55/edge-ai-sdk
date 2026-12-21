@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 
 import numpy as np
 
@@ -169,6 +170,34 @@ try:
     check(len(_j) > 0 and _j == PP.decode_yolo([_bx, _sc], _cfg, _lab, _geom, (64, 64)) == PP.decode_yolo([_sc, _bx], _cfg, _lab, _geom, (64, 64)),
           'decoder: joined head, split head and split head in the other order give the same objects')
 except Exception as e: check(False, f'decoder accepts the split head ({e})')
+
+# camera results: both file forms read to the same objects, and the judgement follows the package thresholds
+from wsdk import verify as V
+_vd = tempfile.mkdtemp()
+open(os.path.join(_vd, 'a.txt'), 'w').write('| ID | Class | Conf | xmin | ymin | xmax | ymax |\n|  5 |     bus      |  89.9% |   195  |   327  |   509  |   520  |\n')
+open(os.path.join(_vd, 'a.json'), 'w').write(json.dumps({'detections': [{'box': [195, 327, 509, 520], 'score': 0.899, 'class': 5}]}))
+open(os.path.join(_vd, 'b.json'), 'w').write(json.dumps({'objects': [{'box': [0.3047, 0.5109, 0.7953, 0.8125], 'score': 0.899, 'class': 5}]}))
+_lab6 = ['p', 'b', 'c', 'm', 'a', 'bus']
+_t, _j, _o = (V.read_result(os.path.join(_vd, f), 640, 640, _lab6) for f in ('a.txt', 'a.json', 'b.json'))
+check(_t == _j and _t[0]['label'] == 'bus' and abs(_t[0]['box'][0] - 195 / 640) < 1e-6 and all(abs(x - y) < 1e-3 for x, y in zip(_t[0]['box'], _o[0]['box'])),
+      'camera results: vendor table, pixel JSON and fraction JSON read to the same object')
+check([V.judge({'match_rate': m, 'mean_iou': i})['level'] for m, i in ((0.95, 0.93), (0.95, 0.8), (0.8, 0.95), (0.5, 0.9), (None, None))] == ['PASS', 'WARN', 'WARN', 'FAIL', 'FAIL'],
+      'camera results are judged PASS, WARN or FAIL by the same thresholds as a package')
+
+# memory card: of several versions for one slot only the highest is installed, counted as numbers
+from wsdk import daemon as D
+class _Eng:
+    def __init__(self, d): self.install_dir = d; self.calls = []
+    def install(self, f): self.calls.append(os.path.basename(f)); return {'id': os.path.basename(f)[:-4]}
+    def set_state(self, i, on): pass
+    def log_error(self, *a): pass
+_sd = tempfile.mkdtemp(); _eng = _Eng(tempfile.mkdtemp())
+for _n in ('020_Hat_2_64x32.wpk', '020_Hat_10_64x32.wpk', '021_Vest_1_64x32.wpk', 'notes.wpk'):
+    open(os.path.join(_sd, _n), 'w').write('x'); os.utime(os.path.join(_sd, _n), (time.time() - 60, time.time() - 60))
+_w = D.SdWatcher(_eng, _sd); _w.scan(); _w.scan()
+check(sorted(_eng.calls) == ['020_Hat_10_64x32.wpk', '021_Vest_1_64x32.wpk'], 'memory card: version 10 wins over version 2 of the same slot, each file handled once')
+check('newer version' in open(os.path.join(_sd, '020_Hat_2_64x32.result.txt')).read() and open(os.path.join(_sd, 'notes.result.txt')).read().startswith('FAIL'),
+      'memory card: the skipped and the misnamed file each get a result file saying why')
 
 # result and failure boxes: closed rectangle at any width
 import contextlib, io, types

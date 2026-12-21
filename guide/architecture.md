@@ -25,7 +25,7 @@ Blue parts are Wisecon software. Grey parts come from somebody else: your own ap
 
 **Runtime.** Feeds video frames to the model and turns its raw output into boxes, zone hits and events.
 
-**Outputs.** A REST API, a live event stream and a video stream with the boxes drawn on it. Your VMS or NVR reads these.
+**Outputs.** A REST API, a live event stream and a video stream with the boxes drawn on it. Your VMS or NVR reads these. See [Camera API](api.md).
 
 ## What moves between the two
 

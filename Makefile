@@ -4,7 +4,7 @@ test: ; bash tests/smoke.sh
 demo: ; bash examples/demo.sh
 version: ; cp VERSION wsdk/VERSION
 wheel: version ; uv build --wheel -o dist && ls dist/*.whl
-exe: version ; $(PY) -m PyInstaller -y --clean --onefile --name wisecon --add-data wsdk/web:wsdk/web --add-data wsdk/VERSION:wsdk --add-data wsdk/defaults:wsdk/defaults --collect-all onnxruntime --hidden-import wsdk.compile --hidden-import wsdk.imager --hidden-import wsdk.daemon --hidden-import wsdk.compile_server --hidden-import wsdk.pack --hidden-import wsdk.discover --paths . deploy/wisecon_launcher.py && ls -la dist/wisecon
+exe: version ; $(PY) -m PyInstaller -y --clean --onefile --name wisecon --add-data wsdk/web:wsdk/web --add-data wsdk/VERSION:wsdk --add-data wsdk/defaults:wsdk/defaults --collect-all onnxruntime --hidden-import wsdk.compile --hidden-import wsdk.verify --hidden-import wsdk.split --hidden-import wsdk.imager --hidden-import wsdk.daemon --hidden-import wsdk.compile_server --hidden-import wsdk.pack --hidden-import wsdk.discover --paths . deploy/wisecon_launcher.py && ls -la dist/wisecon
 aid: ; $(MAKE) -C camera
 compile: ; $(PY) -m wsdk.compile_server --port 8090 --calib data/calib --eval data/eval --keys data/keys.example.txt
 sim: ; $(PY) -m wsdk.daemon --source data/eval --port 8080 --autostart

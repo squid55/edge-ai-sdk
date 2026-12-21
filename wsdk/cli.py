@@ -6,12 +6,13 @@
     wisecon daemon [...]      camera side (PC simulator)
     wisecon serve [...]       compile service (for the hosted path)
     wisecon pack [...]        package files you already have
+    wisecon verify [...]      compare what a camera detected with the original model
     wisecon docs              open the Developer Guide
     wisecon --version
 """
 import sys
 
-SUBS = {'make': 'wsdk.compile', 'imager': 'wsdk.imager', 'cameras': 'wsdk.discover', 'daemon': 'wsdk.daemon', 'serve': 'wsdk.compile_server', 'pack': 'wsdk.pack'}
+SUBS = {'make': 'wsdk.compile', 'imager': 'wsdk.imager', 'cameras': 'wsdk.discover', 'daemon': 'wsdk.daemon', 'serve': 'wsdk.compile_server', 'pack': 'wsdk.pack', 'verify': 'wsdk.verify'}
 
 
 GUIDE_URL = 'https://squid55.github.io/edge-ai-sdk/'

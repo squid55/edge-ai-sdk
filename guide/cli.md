@@ -64,6 +64,33 @@ The camera software on a PC. See [Working Without a Camera](simulator.md).
 | `--install-dir DIR` | Where installed models are kept | `~/.wisecon/installed` |
 | `--no-discovery` | Do not answer discovery | |
 
+## wisecon verify
+
+Compares what a camera detected with what your original model detects on this PC, on the same images, and gives PASS, WARN or FAIL by the same rule as the package verdict. Use it for a model built for a camera processor, which cannot be judged on the PC.
+
+```bash
+wisecon verify --onnx best.pt --images photos/ --results from_camera/
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--onnx FILE`, `--model FILE` | The original model, `.onnx` or `.pt` | required |
+| `--images DIR` | The images that were run on the camera | required |
+| `--results DIR` | One result file per image, named like the image: `door.jpg` and `door.json` or `door.txt` | required |
+| `--labels FILE`, `--cfg FILE` | As in `wisecon make` | from the model |
+| `--json` | Print the full report as JSON | |
+
+A result file is either JSON, `{"detections": [{"box": [x1, y1, x2, y2], "score": 0.88, "class": 0}]}` with boxes in pixels of the image, or the text table that the camera vendor's sample program prints. The exit code is 1 on FAIL.
+
+```
+┌─ The camera agrees with this PC ─────────────────────────────────────────┐
+│ Verdict PASS: box match 100%, IoU 1.00                                   │
+│ 2 images, 17 objects on this PC, 17 found by the camera in the same      │
+│ place, 0 missed, 0 extra                                                 │
+│ Scores on the camera are +0.00 against this PC on average                │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
 ## wisecon serve, wisecon pack
 
 `serve` runs a shared build service for a team; `pack` wraps files you already converted yourself. Both are for integrators. See the repository's `docs/API.md`.

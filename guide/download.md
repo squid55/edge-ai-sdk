@@ -10,7 +10,7 @@ This downloads one program, checks it against its published checksum, and puts i
 
 ```
 Downloading wisecon-linux-x86_64 (about 120 MB) ...
-Installed wisecon 0.6.2  ->  /home/you/.local/bin/wisecon
+Installed wisecon 0.6.3  ->  /home/you/.local/bin/wisecon
 
 Next:
   wisecon make       build a camera package from your model
@@ -30,6 +30,7 @@ Then continue with the [Quick Start](quick-start.md).
 | System | 64-bit Linux, x86_64, Ubuntu 22.04 or newer (glibc 2.35+) |
 | Disk | About 150 MB |
 | Network | Only for the download. Building packages works offline |
+| For `.pt` models | A Python on this PC with Ultralytics, normally the one you train with. `.onnx` models need nothing extra. See [Preparing Your Model](prepare-model.md) |
 | Camera | Not needed to start. See [Working Without a Camera](simulator.md) |
 
 On anything else, install [from source](#from-source).

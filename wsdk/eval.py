@@ -52,18 +52,10 @@ def compare(ref_objs, test_objs, thr=0.5):
     return matched, len(ref_objs) - len(matched), len(test_objs) - len(matched)
 
 
-def evaluate(ref_onnx, wpk_dir, images, limit=200):
-    loaded = pkg.Loaded(wpk_dir)
-    ref = _runner(ref_onnx, loaded.cfg, loaded.labels, loaded.postproc_path)
-    test = _runner(loaded.model_path, loaded.cfg, loaded.labels, loaded.postproc_path)
-    files = sorted(glob.glob(os.path.join(images, '*.jpg')) + glob.glob(os.path.join(images, '*.png')))[:limit]
-    tot_ref = tot_match = tot_miss = tot_extra = 0; dscore = []; ious = []; ms_ref = []; ms_test = []
-    per_class = {}
-    for f in files:
-        img = cv2.imread(f)
-        if img is None:
-            continue
-        ro, mr = ref(img); to, mt = test(img); ms_ref.append(mr); ms_test.append(mt)
+def tally(pairs, ms_ref=(), ms_test=()):
+    """pairs: [(reference objects, test objects)] per image -> the report the verdict is made from."""
+    tot_ref = tot_match = tot_miss = tot_extra = 0; dscore = []; ious = []; per_class = {}
+    for ro, to in pairs:
         m, miss, extra = compare(ro, to)
         tot_ref += len(ro); tot_match += len(m); tot_miss += miss; tot_extra += extra
         for r, t, v in m:
@@ -72,14 +64,29 @@ def evaluate(ref_onnx, wpk_dir, images, limit=200):
         for r in ro:
             per_class.setdefault(r['label'], {'ref': 0, 'matched': 0})['ref'] += 1
     return {
-        'images': len(files), 'ref_boxes': tot_ref, 'matched': tot_match, 'missed': tot_miss, 'extra': tot_extra,
+        'images': len(pairs), 'ref_boxes': tot_ref, 'matched': tot_match, 'missed': tot_miss, 'extra': tot_extra,
         'match_rate': round(tot_match / tot_ref, 4) if tot_ref else None,
         'mean_iou': round(float(np.mean(ious)), 4) if ious else None,
         'mean_score_delta': round(float(np.mean(dscore)), 4) if dscore else None,
-        'ref_ms': round(float(np.mean(ms_ref)), 1) if ms_ref else None,
-        'test_ms': round(float(np.mean(ms_test)), 1) if ms_test else None,
+        'ref_ms': round(float(np.mean(ms_ref)), 1) if len(ms_ref) else None,
+        'test_ms': round(float(np.mean(ms_test)), 1) if len(ms_test) else None,
         'per_class': {k: {**v, 'rate': round(v['matched'] / v['ref'], 3) if v['ref'] else None} for k, v in per_class.items()},
     }
+
+
+def evaluate(ref_onnx, wpk_dir, images, limit=200):
+    loaded = pkg.Loaded(wpk_dir)
+    ref = _runner(ref_onnx, loaded.cfg, loaded.labels, loaded.postproc_path)
+    test = _runner(loaded.model_path, loaded.cfg, loaded.labels, loaded.postproc_path)
+    files = sorted(glob.glob(os.path.join(images, '*.jpg')) + glob.glob(os.path.join(images, '*.png')))[:limit]
+    pairs = []; ms_ref = []; ms_test = []
+    for f in files:
+        img = cv2.imread(f)
+        if img is None:
+            continue
+        ro, mr = ref(img); to, mt = test(img); ms_ref.append(mr); ms_test.append(mt); pairs.append((ro, to))
+    r = tally(pairs, ms_ref, ms_test); r['images'] = len(files)
+    return r
 
 
 def main():

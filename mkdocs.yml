@@ -48,5 +48,7 @@ nav:
     - Help:
       - Troubleshooting: troubleshooting.md
       - FAQ: faq.md
-  - Reference: cli.md
+  - Reference:
+    - Command Reference: cli.md
+    - Camera API: api.md
   - Wisecon: https://www.wisecon.kr

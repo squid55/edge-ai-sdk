@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 - 2026-12-21 (verify on the camera, Camera API page)
+- `wisecon verify`: compares what a camera detected with the original model on this PC, over the same images, and gives PASS, WARN or FAIL by the package thresholds. Reads per-image JSON or the table a vendor sample prints. Checked against the PC baseline (100%, IoU 1.00) and against Novatek's published board output for their sample picture
+- Guide: Camera API page (event stream, recent events, video, health, models, discovery) under Reference, written from real responses; `wisecon verify` in the command reference; requirement for `.pt` models on the Download page
+- Memory card: with several versions of one slot on the card only the highest is installed, counted as numbers (10 is above 2)
+- Unit 47
+
 ## 0.6.2 - 2026-12-21 (two-output head for camera converters)
 - Head split: the last Concat of a YOLO export is removed so the model ends in two outputs, boxes (1, 4, N) and scores (1, nc, N). Camera converters quantise each output with one scale, and Novatek's own converted models are built this way. Always on for camera targets; `--split-head` tries it on `pc`
 - Decoders take either form, in the simulator and in the C camera daemon (`AID_MOCK_SPLIT=1` makes the mock backend emit the split layout)

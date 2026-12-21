@@ -51,6 +51,8 @@ installed and running as 020_HardHat_1_640x384
 
 The first line is `OK` or `FAIL`. On `FAIL` the second line is the reason. The same file is installed only once, so leaving the card in does no harm. A rebuilt file with the same name is seen as new and installed. Every card also gets `wisecon-results.log`, one line per file.
 
+If the card holds several versions for one slot, for example `020_HardHat_2_...` and `020_HardHat_10_...`, only the highest version is installed. The others get a `FAIL` result file that names the newer one.
+
 ## What the camera does on install
 
 1. Checks the checksums of every file in the package, and the signature if the camera requires one.

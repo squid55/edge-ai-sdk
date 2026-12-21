@@ -20,6 +20,7 @@ jobs:
           cd dist && mv wisecon wisecon-linux-x86_64 && sha256sum wisecon-linux-x86_64 > wisecon-linux-x86_64.sha256
           cd /tmp && test "$($GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 --version)" = "wisecon $(cat $GITHUB_WORKSPACE/VERSION)"
           $GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 make --onnx none.onnx --labels none.txt --name A --index 1 | grep -q "file not found"
+          $GITHUB_WORKSPACE/dist/wisecon-linux-x86_64 verify --help | grep -q -- "--results"
       - name: publish
         run: |
           gh release create "$GITHUB_REF_NAME" dist/wisecon-linux-x86_64 dist/wisecon-linux-x86_64.sha256 \
