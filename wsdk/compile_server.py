@@ -141,6 +141,8 @@ def verdict(info):
     r = info.get('report')
     if info.get('fallback'):
         return {'level': 'WARN', 'reason': 'built as FP32: ' + info['fallback']}
+    if not r and info.get('device_model'):
+        return {'level': 'NOEVAL', 'reason': f"not verified on this PC: a model converted for {info['device_model']} runs only on that camera"}
     if not r:
         return {'level': 'NOEVAL', 'reason': 'not verified (no verification images)'}
     if r['match_rate'] is None:
@@ -181,14 +183,18 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
         try:
             model_path, info = tc.compile_onnx(onnx_path, cfg, td, quantize)
         except NotImplementedError as e:
-            raise CompileError('toolchain not configured for this target', str(e)[:200],
-                               f'Set WSDK_TC_{tc.target.upper()} to the path of the vendor compiler', 'docs/ARCHITECTURE.md')
+            raise CompileError('no converter for this camera on this PC', str(e)[:200],
+                               f'This build of the SDK cannot convert for {tc.target} yet. Use --target pc to try the model on the simulator', 'docs/ARCHITECTURE.md')
         except Exception as e:  # noqa
             raise CompileError('conversion failed', str(e)[:300],
                                'Check that the model uses opset 13, a fixed input and standard operations. If it happens again, report it with this record', 'docs/API.md')
         if quantize and not info.get('quantized'):
             info['fallback'] = '; '.join(info.get('warnings') or ['no calibration images'])
-        info['ops'] = op_summary(model_path, facts, bool(info.get('quantized')) and tc.name == 'onnx')
+        if tc.name == 'onnx':
+            info['ops'] = op_summary(model_path, facts, bool(info.get('quantized')))
+        else:                                   # a vendor converter decides the placement itself; the ONNX table would be a guess
+            info['device_model'] = tc.target
+            info.pop('cmd', None)               # the command line holds local paths: it stays in the log, not in the package
         if info.get('log') and job is not None:
             os.makedirs(JOBS_DIR, exist_ok=True); shutil.copy(info['log'], os.path.join(JOBS_DIR, job['id'] + '.log')); info['log'] = job['id'] + '.log'
         say('compile.done', info=info)

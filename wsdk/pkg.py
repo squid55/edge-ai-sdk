@@ -154,10 +154,10 @@ def verify(path, key=None, backend=None, target=None):
             raise ValueError('no model file')
     if key:
         check_signature(manifest, key)
-    if backend and manifest.get('backend') != backend:
-        raise ValueError(f"package backend {manifest.get('backend')} != device backend {backend}")
     if target and manifest.get('target', 'pc') not in (target, 'any'):
-        raise ValueError(f"package target {manifest.get('target')} != device {target}")
+        raise ValueError(f"this package is built for {manifest.get('target')}, and this camera is {target}. Build it again for this camera")
+    if backend and manifest.get('backend') != backend:
+        raise ValueError(f"this package needs the {manifest.get('backend')} runtime, and this camera runs {backend}")
     return manifest
 
 

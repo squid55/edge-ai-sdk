@@ -265,7 +265,7 @@ def compile_local(a, fields, files):
         elif stage == 'compile': step[0] = Step(2, n, 'Convert INT8' if kw['quantize'] else 'Convert FP32')
         elif stage == 'compile.done':
             i = kw['info']; o = i.get('ops') or {}
-            step[0].done((f"{o.get('int8', 0)} Conv/MatMul to INT8, {o.get('fp32', 0)} operations stay FP32" if i.get('quantized') else 'kept as it is, no quantisation') + (WARN(f"  {len(i['warnings'])} note(s)") if i.get('warnings') else ''))
+            step[0].done((f"converted by the {i['device_model']} toolchain" if i.get('device_model') else f"{o.get('int8', 0)} Conv/MatMul to INT8, {o.get('fp32', 0)} operations stay FP32" if i.get('quantized') else 'kept as it is, no quantisation') + (WARN(f"  {len(i['warnings'])} note(s)") if i.get('warnings') else ''))
         elif stage == 'eval': step[0] = Step(3, n, 'Verify')
         elif stage == 'eval.done':
             v = kw['verdict']; r = kw.get('report') or {}
@@ -437,7 +437,7 @@ def main():
     comp = man.get('compile', {}); v = comp.get('verdict') or {}; r = comp.get('report') or {}
     lvl = v.get('level')
     lines = [B(short(os.path.abspath(path))) + DIM(f'  {human(os.path.getsize(path))}'),
-             f"Verdict {lvl}: {v.get('reason')}" if lvl != 'NOEVAL' else DIM('No verdict: there were no images to verify on (--eval or --calib)'),
+             f"Verdict {lvl}: {v.get('reason')}" if lvl != 'NOEVAL' else DIM('No verdict: ' + (v.get('reason') if comp.get('device_model') else 'there were no images to verify on (--eval or --calib)')),
              ('INT8' if comp.get('quantized') else 'FP32') + (f", {r['test_ms']} ms on this PC (for reference)" if r.get('test_ms') else '') + (f", signed {man['signature']['key_id']}" if man.get('signature') else ', unsigned (test only)')]
     lines += [WARN('Note  ' + w) for w in comp.get('warnings') or [] if w not in str(v.get('reason'))]
     print()

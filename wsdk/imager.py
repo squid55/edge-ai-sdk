@@ -72,7 +72,7 @@ def run_job(job, fields, files):
         elif stage == 'compile.done':
             i = kw['info']; o = i.get('ops') or {}
             step('compile').update(status='ok', seconds=round(time.time() - t['compile'], 1),
-                                   detail=(f"{o.get('int8', 0)} Conv/MatMul to INT8, {o.get('fp32', 0)} operations stay FP32" if i.get('quantized') else 'kept as FP32') + (f"  {len(i['warnings'])} note(s)" if i.get('warnings') else ''))
+                                   detail=(f"converted by the {i['device_model']} toolchain" if i.get('device_model') else f"{o.get('int8', 0)} Conv/MatMul to INT8, {o.get('fp32', 0)} operations stay FP32" if i.get('quantized') else 'kept as FP32') + (f"  {len(i['warnings'])} note(s)" if i.get('warnings') else ''))
         elif stage == 'eval': step('eval')['status'] = 'run'; t['eval'] = time.time(); job['stage'] = 'Verifying'
         elif stage == 'eval.done':
             v = kw['verdict']; r = kw.get('report') or {}

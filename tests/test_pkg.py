@@ -123,6 +123,29 @@ check(info['cfg_fitted'] == (64, 32) and c2['WIDTH'] == '64' and c2['HEIGHT'] ==
 _, _, info = ptexport.prepare(_tiny(['a']), None, 'OPERATION=YOLO\nWIDTH=640\nHEIGHT=384\nC000_TH=30\n', cfg_auto=False)
 check(info['cfg_fitted'] is None and b'C000_TH=30' in info['cfg'], 'a given --cfg is used as it is')
 check(pkg.parse_cfg(ptexport.cfg_for('WIDTH=640\nHEIGHT=384\n', 640, 640))['HEIGHT'] == '640', 'cfg_for')
+# a vendor converter plugged in as a command: the package carries its output and says the truth about it
+from wsdk import compile_server as CS, toolchains as TC
+_onnx = _tiny(['a'])
+_cfgt = 'OPERATION=YOLO\nWIDTH=64\nHEIGHT=32\n'
+_td = tempfile.mkdtemp(); _blob = os.path.join(_td, 'vendor.bin'); open(_blob, 'wb').write(b'NVT' + os.urandom(64))
+_out = os.path.join(_td, '040_Dev_1_64x32.wpk'); _f = {'name': 'Dev', 'index': '40', 'version': '1', 'target': 'nt98566', 'quantize': '1', 'eval': '1'}
+_files = {'onnx': _onnx, 'cfg': _cfgt.encode(), 'labels': b'a\n'}
+_cmd = TC.ToolchainNovatek.cmd; TC.ToolchainNovatek.cmd = None
+try: CS.compile_request(dict(_f), dict(_files), _out, None, None, None); check(False, 'a target without a converter is refused with a reason')
+except CompileError as e: check('no converter' in e.body['what'] and '--target pc' in e.body['fix'], 'a target without a converter is refused with a reason')
+TC.ToolchainNovatek.cmd = 'cp ' + _blob + ' {out}'
+_man = CS.compile_request(dict(_f), dict(_files), _out, None, None, None)
+_c = _man['compile']
+check(_man['target'] == 'nt98566' and _man['backend'] == 'vendor_ai' and 'model.bin' in _man['files'], 'vendor converter output is packaged for its target')
+check(_c['verdict']['level'] == 'NOEVAL' and 'nt98566' in _c['verdict']['reason'] and 'ops' not in _c and 'cmd' not in _c and _td not in json.dumps(_man),
+      'device package: honest no-verdict reason, no guessed operation table, no local path inside')
+try: pkg.verify(_out, None, 'onnx', 'pc'); check(False, 'the simulator refuses a package built for another camera')
+except ValueError as e: check('built for nt98566' in str(e), 'the simulator refuses a package built for another camera')
+TC.ToolchainNovatek.cmd = 'false'
+try: CS.compile_request(dict(_f), dict(_files), _out, None, None, None); check(False, 'a failing converter is reported')
+except CompileError as e: check('conversion failed' in e.body['what'], 'a failing converter is reported')
+TC.ToolchainNovatek.cmd = _cmd
+
 # result and failure boxes: closed rectangle at any width
 import contextlib, io, types
 from wsdk import compile as C
