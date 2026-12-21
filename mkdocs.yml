@@ -35,6 +35,9 @@ nav:
     - Preparing:
       - Preparing Your Model: prepare-model.md
       - Site Photos and Accuracy: calibration.md
+      - Your Own Pre/Post-Processing: own-library.md
+      - Where the Time Goes: performance.md
+      - Fast and Accurate on the Camera: optimization.md
     - Building a Package:
       - Terminal, wisecon make: make.md
       - Browser, wisecon imager: imager.md

@@ -2,13 +2,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 /* Emits a YOLO-style raw head (1, 4+nc, N) with one confident box per run so the
  * decode path, metadata and overlay can be exercised on a PC without an NPU. */
 typedef struct { int w, h, nc, n; float *buf; } mock_t;
 
 static void *mock_open(const char *model_path, int w, int h, char *err, size_t errlen) {
-    (void)model_path;
+    if (getenv("AID_MOCK_ECHO")) {      /* test aid: say what the daemon handed over as the model */
+        FILE *f = fopen(model_path, "rb"); unsigned char head[8] = { 0 }; long len = 0;
+        if (f) { size_t k = fread(head, 1, sizeof head, f); (void)k; fseek(f, 0, SEEK_END); len = ftell(f); fclose(f); }
+        fprintf(stderr, "mock: model %ld bytes, starts %02x%02x%02x%02x%02x%02x%02x%02x\n", len, head[0], head[1], head[2], head[3], head[4], head[5], head[6], head[7]);
+    }
     mock_t *m = calloc(1, sizeof *m);
     if (!m) { snprintf(err, errlen, "oom"); return NULL; }
     m->w = w; m->h = h; m->nc = 80; m->n = 8;
@@ -18,6 +23,7 @@ static void *mock_open(const char *model_path, int w, int h, char *err, size_t e
 
 static int mock_run(void *h, const uint8_t *img, aid_outputs *o) {
     mock_t *m = h; (void)img;
+    if (getenv("AID_MOCK_DELAY_MS")) usleep((useconds_t)(atof(getenv("AID_MOCK_DELAY_MS")) * 1000));     /* test aid: a slow NPU */
     int rows = 4 + m->nc, n = m->n;
     memset(m->buf, 0, sizeof(float) * rows * n);
     /* candidate 0: a 'person' (class 0) box in the middle, score 0.9 */

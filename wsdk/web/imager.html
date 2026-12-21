@@ -51,6 +51,9 @@ details.more{margin-top:.8rem}details.more summary{color:var(--info);cursor:poin
  <details class="more"><summary>Advanced: settings file, turn INT8 off</summary>
   <label style="margin-top:.6rem">Settings file (.cfg; leave empty and the settings follow the model)<input type="file" id="cfg" accept=".cfg,.txt"></label>
   <label><input type="checkbox" id="noq"> No INT8 quantisation (FP32: slower, accuracy unchanged)</label>
+  <label style="margin-top:.6rem">Your own pre/post-processing library, built for this PC (prepost.pc.so; the settings file must say OPERATION=CUSTOM)<input type="file" id="prepost_pc" accept=".so"></label>
+  <label>The same library built for the camera (prepost.so; only for a camera target)<input type="file" id="prepost" accept=".so"></label>
+  <label><input type="checkbox" id="protect"> Encrypt the model with the licence (only a camera with the same licence key opens it)</label>
  </details>
 </div></article>
 
@@ -111,7 +114,7 @@ function say(el,txt,cls){const e=$(el);e.className='msg '+(cls||'');e.textConten
 async function make(){const f=$('#onnx').files[0],l=$('#labels').files[0];if(!f){say('#msg','Choose a model file (.onnx or .pt).','bad');return;}
  const name=$('#name').value.trim();if(!/^[A-Za-z0-9]{1,32}$/.test(name)){say('#msg','Name: letters and digits only, up to 32.','bad');return;}
  localStorage.setItem('imager',JSON.stringify({name,index:$('#index').value,target:$('#target').value,cam:$('#camurl').value}));
- const fd=new FormData();fd.append('onnx',f);if(l)fd.append('labels',l);if($('#cfg').files[0])fd.append('cfg',$('#cfg').files[0]);fd.append('onnx_name',f.name);if(l)fd.append('labels_name',l.name);if($('#cfg').files[0])fd.append('cfg_name',$('#cfg').files[0].name);fd.append('name',name);fd.append('index',$('#index').value);fd.append('target',$('#target').value);fd.append('quantize',$('#noq').checked?'0':'1');
+ const fd=new FormData();fd.append('onnx',f);if(l)fd.append('labels',l);if($('#cfg').files[0])fd.append('cfg',$('#cfg').files[0]);fd.append('onnx_name',f.name);if(l)fd.append('labels_name',l.name);if($('#cfg').files[0])fd.append('cfg_name',$('#cfg').files[0].name);fd.append('name',name);fd.append('index',$('#index').value);fd.append('target',$('#target').value);fd.append('quantize',$('#noq').checked?'0':'1');for(const k of ['prepost_pc','prepost'])if($('#'+k).files[0])fd.append(k,$('#'+k).files[0]);if($('#protect').checked)fd.append('protect','1');
  $('#make').disabled=true;$('#result').style.display='none';$('#prog').style.display='block';$('#steps').style.display='none';$('#steps').innerHTML='';say('#msg','');$('#stage').textContent='Uploading...';
  const r=await fetch('/api/make',{method:'POST',body:fd});const j=await r.json();if(j.error){fail(j.error);return;}JOB=j.job;poll();}
 function steps(j){if(!j.steps)return;$('#steps').style.display='block';$('#steps').innerHTML=j.steps.map(s=>`<li class="${s.status}"><span class="m">${{ok:'✓',bad:'✕',run:'',wait:'·'}[s.status]}</span><span>${s.name}<span class="d">${s.detail||''}</span></span><span class="s">${s.seconds!=null?s.seconds+'s':''}</span></li>`).join('');}

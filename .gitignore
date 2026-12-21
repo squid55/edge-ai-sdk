@@ -15,3 +15,5 @@ build/
 *.spec
 *.egg-info/
 site/
+examples/prepost_yolov8/*.so
+camera/aid-prepost

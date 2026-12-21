@@ -64,7 +64,7 @@ GET /api/health
 ```
 
 ```json
-{"version": "0.6.3", "backend": "onnx", "target": "pc", "uptime_s": 2849, "clock_ok": true, "running": 1,
+{"version": "0.7.0", "backend": "onnx", "target": "pc", "uptime_s": 2849, "clock_ok": true, "running": 1,
  "source": {"seq": 27146, "frame_age_s": 0.03},
  "models": [{"id": "020_HardHat_1_640x384", "state": "running",
              "stats": {"frames": 7802, "infer_ms": 53.7, "post_ms": 1.48}, "error": ""}]}

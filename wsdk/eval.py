@@ -19,11 +19,12 @@ import numpy as np
 
 from . import pkg
 from .backends import open_backend
-from .postproc import Pre, load_decoder
+from .postproc import open_processing
 
 
-def _runner(model_path, cfg, labels, postproc_path):
-    be = open_backend('onnx', model_path, cfg); pre = Pre(cfg); dec = load_decoder(cfg, postproc_path)
+def _runner(model_path, loaded):
+    cfg, labels = loaded.cfg, loaded.labels
+    be = open_backend('onnx', model_path, cfg); pre, dec, _close = open_processing(loaded)
 
     def run(img):
         x, geom, size = pre(img); t = time.perf_counter(); out = be.infer(x); ms = (time.perf_counter() - t) * 1e3
@@ -76,8 +77,8 @@ def tally(pairs, ms_ref=(), ms_test=()):
 
 def evaluate(ref_onnx, wpk_dir, images, limit=200):
     loaded = pkg.Loaded(wpk_dir)
-    ref = _runner(ref_onnx, loaded.cfg, loaded.labels, loaded.postproc_path)
-    test = _runner(loaded.model_path, loaded.cfg, loaded.labels, loaded.postproc_path)
+    ref = _runner(ref_onnx, loaded)
+    test = _runner(loaded.model_path, loaded)
     files = sorted(glob.glob(os.path.join(images, '*.jpg')) + glob.glob(os.path.join(images, '*.png')))[:limit]
     pairs = []; ms_ref = []; ms_test = []
     for f in files:

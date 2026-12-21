@@ -4,10 +4,13 @@ A .wpk is a tar.gz. Its name is NNN_Name_V_WxH.wpk, like the FlexWATCH
 convention, but everything a loader needs is inside:
 
     manifest.json   name, version, backend, input size, file hashes
-    model.<ext>     model.onnx (PC backend) or model.bin (NPU backend)
+    model.<ext>     model.onnx (PC backend) or model.bin (NPU backend). With protect=True (--protect) it is
+                    model.<ext>.enc: encrypted with a key made from the licence (wsdk/protect.py)
     model.cfg       key=value text: pre/post-processing parameters
     labels.txt      one class label per line (index = line number)
-    postproc.py     optional: custom decode(outputs, cfg, labels) -> objects
+    prepost.so      optional: the vendor's pre/post-processing library for the camera (include/wisecon_prepost.h)
+    prepost.pc.so   optional: the same library built for a PC, used for the verdict and by the simulator
+    postproc.py     optional, simulator only: custom decode(outputs, cfg, labels, geom, size) -> objects
 
 cfg keys (all optional except OPERATION/WIDTH/HEIGHT):
     OPERATION     YOLO (raw 4+nc head) | YOLO_NMS (NMS inside model, N x 6) | CUSTOM
@@ -85,7 +88,8 @@ def package_name(index, name, version, width, height):
 
 
 def build(out_path, model_path, cfg_text, labels, name, version=1, index=1,
-          backend='onnx', postproc_path=None, extra=None, target='pc', sign_key=None, key_id='default'):
+          backend='onnx', postproc_path=None, extra=None, target='pc', sign_key=None, key_id='default',
+          prepost_path=None, prepost_pc_path=None, protect=False):
     """Write a .wpk. labels: list of str. Returns the manifest dict."""
     cfg = parse_cfg(cfg_text)
     for k in ('OPERATION', 'WIDTH', 'HEIGHT'):
@@ -94,9 +98,23 @@ def build(out_path, model_path, cfg_text, labels, name, version=1, index=1,
     ext = os.path.splitext(model_path)[1].lower()
     if ext not in MODEL_EXTS:
         raise ValueError(f'model extension {ext} not in {MODEL_EXTS}')
-    files = {'model' + ext: model_path}
+    if protect and not sign_key:
+        raise ValueError('the model can only be protected in a signed package: it needs a licence')
+    sealed = None
+    if protect:
+        from . import protect as _protect
+        sealed = _protect.seal(open(model_path, 'rb').read(), sign_key, key_id)
+    files = {} if protect else {'model' + ext: model_path}
     if postproc_path:
         files['postproc.py'] = postproc_path
+    if prepost_path or prepost_pc_path:
+        from . import prepost
+        prepost.check_files(target, prepost_path, prepost_pc_path)
+        if cfg['OPERATION'].upper() != 'CUSTOM':
+            raise ValueError('a package with its own pre/post-processing library needs OPERATION=CUSTOM in model.cfg')
+        if prepost_path:
+            files[prepost.CAMERA_FILE] = prepost_path
+        files[prepost.PC_FILE] = prepost_pc_path
     manifest = {
         'format': 'wpk/1',
         'name': name, 'version': version, 'index': index,
@@ -104,6 +122,8 @@ def build(out_path, model_path, cfg_text, labels, name, version=1, index=1,
         'input': {'width': int(cfg['WIDTH']), 'height': int(cfg['HEIGHT'])},
         'operation': cfg['OPERATION'],
         'classes': len(labels),
+        **({'protect': {'alg': 'chacha20', 'key_id': key_id, 'file': 'model' + ext + '.enc'}} if protect else {}),
+        **({'prepost': {'abi': 1}} if prepost_pc_path else {}),
         'created': time.strftime('%Y-%m-%dT%H:%M:%S'),
         'files': {},
     }
@@ -112,6 +132,8 @@ def build(out_path, model_path, cfg_text, labels, name, version=1, index=1,
     texts = {'model.cfg': cfg_text, 'labels.txt': '\n'.join(labels) + '\n'}
     for fn, p in files.items():
         manifest['files'][fn] = {'sha256': sha256_file(p), 'bytes': os.path.getsize(p)}
+    if sealed is not None:
+        manifest['files']['model' + ext + '.enc'] = {'sha256': hashlib.sha256(sealed).hexdigest(), 'bytes': len(sealed)}
     for fn, t in texts.items():
         b = t.encode()
         manifest['files'][fn] = {'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b)}
@@ -123,6 +145,8 @@ def build(out_path, model_path, cfg_text, labels, name, version=1, index=1,
             ti = tarfile.TarInfo(fn); ti.size = len(b); ti.mtime = int(time.time()); ti.mode = 0o644
             tar.addfile(ti, io.BytesIO(b))
         add_bytes('manifest.json', mbytes)
+        if sealed is not None:
+            add_bytes('model' + ext + '.enc', sealed)
         for fn, t in texts.items():
             add_bytes(fn, t.encode())
         for fn, p in files.items():
@@ -192,9 +216,20 @@ class Loaded:
         self.manifest = json.load(open(os.path.join(directory, 'manifest.json')))
         self.cfg = parse_cfg(open(os.path.join(directory, 'model.cfg')).read())
         self.labels = [l.rstrip('\n') for l in open(os.path.join(directory, 'labels.txt')) if l.strip()]
-        self.model_path = next(os.path.join(directory, fn) for fn in self.manifest['files'] if fn.startswith('model.'))
+        self.model_path = next(os.path.join(directory, fn) for fn in self.manifest['files'] if fn.startswith('model.') and fn != 'model.cfg')
+        self.protected = self.model_path.endswith('.enc')
         pp = os.path.join(directory, 'postproc.py')
         self.postproc_path = pp if os.path.exists(pp) else None
+        pc = os.path.join(directory, 'prepost.pc.so'); cam = os.path.join(directory, 'prepost.so')
+        self.prepost_pc_path = pc if os.path.exists(pc) else None       # what a PC loads
+        self.prepost_path = cam if os.path.exists(cam) else None        # what the camera loads
         self.width = int(self.cfg['WIDTH']); self.height = int(self.cfg['HEIGHT'])
         self.name = self.manifest['name']
         self.id = os.path.basename(directory)
+
+    def model_source(self, sign_key=None):
+        """What a backend opens: the path of the model file, or its bytes when the package keeps it encrypted."""
+        if not self.protected:
+            return self.model_path
+        from . import protect
+        return protect.unseal(open(self.model_path, 'rb').read(), sign_key)

@@ -1,5 +1,9 @@
 # Command Reference
 
+![The wisecon start screen](img/wisecon-cli.png)
+
+Typed alone on a terminal, `wisecon` opens this start screen. In a script it prints the help.
+
 ```
 wisecon make | imager | cameras | daemon | serve | pack | docs
 wisecon --version

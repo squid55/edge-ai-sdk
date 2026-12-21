@@ -17,12 +17,74 @@ SUBS = {'make': 'wsdk.compile', 'imager': 'wsdk.imager', 'cameras': 'wsdk.discov
 
 GUIDE_URL = 'https://squid55.github.io/edge-ai-sdk/'
 
+ART = """
+  ██╗    ██╗██╗███████╗███████╗ ██████╗ ██████╗ ███╗   ██╗
+  ██║    ██║██║██╔════╝██╔════╝██╔════╝██╔═══██╗████╗  ██║
+  ██║ █╗ ██║██║███████╗█████╗  ██║     ██║   ██║██╔██╗ ██║
+  ██║███╗██║██║╚════██║██╔══╝  ██║     ██║   ██║██║╚██╗██║
+  ╚███╔███╔╝██║███████║███████╗╚██████╗╚██████╔╝██║ ╚████║
+   ╚══╝╚══╝ ╚═╝╚══════╝╚══════╝ ╚═════╝ ╚═════╝ ╚═╝  ╚═══╝
+"""
+SHADES = (51, 45, 39, 33, 27, 63)      # one colour per row: cyan down to violet
+BANNER_FOR = ('make', 'imager', 'daemon', 'serve')      # the commands a person sits in front of
+
+
+def banner(version, sub=None):
+    """The start-up screen. Goes to stderr and only to a terminal, so piped output and scripts never see it.
+    WISECON_NO_BANNER=1 turns it off."""
+    import os
+    if not sys.stderr.isatty() or os.environ.get('WISECON_NO_BANNER'):
+        return
+    colour = not os.environ.get('NO_COLOR')
+    dim, bold, off = ('\033[2m', '\033[1m', '\033[0m') if colour else ('', '', '')
+    rows = ART.strip('\n').split('\n'); width = max(map(len, rows))
+    art = '\n'.join((f'\033[38;5;{SHADES[i]}m' if colour else '') + r for i, r in enumerate(rows)) + off
+    title = f'  {bold}Edge AI SDK{off} {version}' + (f'  ·  {sub}' if sub else '')
+    rule = '  ' + dim + '─' * (width - 2) + off
+    try:
+        sys.stderr.write(f'\n{art}\n{rule}\n{title}\n  {dim}your model on a Wisecon camera  ·  {GUIDE_URL}{off}\n\n')
+    except UnicodeEncodeError:      # a terminal that cannot show block characters
+        sys.stderr.write(f'\n  WISECON Edge AI SDK {version}\n  {GUIDE_URL}\n\n')
+
+
+MENU = (('make', 'Make a camera package from your model (asks step by step)'),
+        ('imager', 'The same in a browser page'),
+        ('cameras', 'Find cameras on this network'),
+        ('docs', 'Open the Developer Guide'))
+
+
+def menu(version):
+    """The start screen of bare `wisecon` on a terminal. Returns the chosen command, or None to leave."""
+    banner(version)
+    for i, (name, what) in enumerate(MENU, 1):
+        print(f'  {i}  {what}  (wisecon {name})')
+    print('  q  Quit\n\n  All commands: wisecon --help\n')
+    while True:
+        try:
+            v = input('Choose [1]: ').strip().lower() or '1'
+        except (EOFError, KeyboardInterrupt):
+            print(); return None
+        if v in ('q', 'quit', 'exit'):
+            return None
+        if v.isdigit() and 1 <= int(v) <= len(MENU):
+            return MENU[int(v) - 1][0]
+        if v in dict(MENU):
+            return v
+        print(f'  1 to {len(MENU)}, or q')
+
 
 def main(argv=None):
     import importlib
     from . import __version__
     argv = list(sys.argv[1:] if argv is None else argv)
+    shown = False
+    if not argv and sys.stdin.isatty() and sys.stdout.isatty():      # a person typed `wisecon`: open the app
+        sub = menu(__version__)
+        if sub is None:
+            return 0
+        argv = [sub]; shown = True; print()
     if not argv or argv[0] in ('-h', '--help'):
+        banner(__version__)
         print(__doc__.strip()); print('\nDeveloper Guide: ' + GUIDE_URL); return 0
     if argv[0] in ('-V', '--version'):
         print('wisecon ' + __version__); return 0
@@ -36,6 +98,8 @@ def main(argv=None):
     if sub not in SUBS:
         print(f"wisecon: unknown command '{sub}'. Commands: {' '.join(SUBS)} docs", file=sys.stderr); return 2
     sys.argv = ['wisecon ' + sub] + argv[1:]
+    if sub in BANNER_FOR and not shown and not {'-h', '--help'} & set(argv[1:]):
+        banner(__version__, sub)
     if sub == 'cameras':
         from .discover import find
         cams = find()

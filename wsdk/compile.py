@@ -222,6 +222,9 @@ def command_line(a):
     if a.calib: parts.append(f'--calib {q(a.calib)}')
     if a.eval and not getattr(a, '_eval_from_calib', False): parts.append(f'--eval {q(a.eval)}')
     if a.cfg != DEFAULT_CFG: parts.append(f'--cfg {q(a.cfg)}')
+    if getattr(a, 'protect', False): parts.append('--protect')
+    if getattr(a, 'prepost', None): parts.append(f'--prepost {q(a.prepost)}')
+    if getattr(a, 'prepost_pc', None): parts.append(f'--prepost-pc {q(a.prepost_pc)}')
     if a.server: parts.append(f'--server {a.server}')
     if a.install: parts.append(f'--install {a.install}')
     if a.sd: parts.append(f'--sd {q(a.sd)}')
@@ -375,6 +378,8 @@ def main():
     ap.add_argument('--onnx', '--model', dest='onnx', help='.onnx, or an Ultralytics .pt'); ap.add_argument('--labels', help='optional when the model carries its class names'); ap.add_argument('--cfg', default=DEFAULT_CFG)
     ap.add_argument('--name'); ap.add_argument('--index', type=int); ap.add_argument('--version', type=int, default=1); ap.add_argument('--target', default='pc')
     ap.add_argument('--no-quantize', action='store_true'); ap.add_argument('--split-head', action='store_true', help='two outputs (boxes, scores) instead of one joined head: the layout camera converters use. Always on for camera targets'); ap.add_argument('--no-eval', action='store_true')
+    ap.add_argument('--prepost', help='your pre/post-processing library built for the camera (needs OPERATION=CUSTOM in --cfg)'); ap.add_argument('--prepost-pc', help='the same library built for this PC: used for the verdict and by the simulator')
+    ap.add_argument('--protect', action='store_true', help='encrypt the model inside the package with a key made from the licence: only a camera that holds the same licence key opens it. Needs a licence')
     ap.add_argument('--calib', default=os.environ.get('WSDK_CALIB')); ap.add_argument('--eval', default=os.environ.get('WSDK_EVAL'))
     ap.add_argument('--license', help='file "<customer_id> <sign_key>" to sign packages (default ~/.wisecon/license.txt or WSDK_LICENSE)')
     ap.add_argument('--server', default=os.environ.get('WSDK_SERVER'), help='compile service URL (default: compile on this PC)')
@@ -400,7 +405,8 @@ def main():
             ap.error('--onnx, --name, --index are required (or run in a terminal for prompts)')
         a = interactive(a)
     a.index = int(a.index)
-    for what, f in (('model file (--onnx)', a.onnx), ('class names file (--labels)', a.labels), ('settings file (--cfg)', a.cfg)):
+    for what, f in (('model file (--onnx)', a.onnx), ('class names file (--labels)', a.labels), ('settings file (--cfg)', a.cfg),
+                    ('camera library (--prepost)', a.prepost), ('PC library (--prepost-pc)', a.prepost_pc)):
         if f and not os.path.isfile(f):
             box('Failed: file not found', [f'Why     {what}: {f}', f'Fix     Check the path. The current folder is {short(os.getcwd())}'], BAD); sys.exit(2)
     for what, d in (('calibration images folder (--calib)', a.calib), ('verification images folder (--eval)', a.eval)):
@@ -432,15 +438,18 @@ def main():
           + (', verify on ' + short(a.eval) if a.eval and not getattr(a, '_eval_from_calib', False) else '')
           + ((', install on the camera found' if a.install == 'auto' else f', install on {a.install}') if a.install else '') + (f', copy to card {a.sd}' if a.sd else ''))
     files = {'onnx': model_bytes, 'cfg': cfg_bytes, 'labels': labels_bytes}
+    if a.prepost: files['prepost'] = open(a.prepost, 'rb').read()
+    if a.prepost_pc: files['prepost_pc'] = open(a.prepost_pc, 'rb').read()
     fields = {'name': a.name, 'index': str(a.index), 'version': str(a.version), 'target': a.target, 'quantize': '0' if a.no_quantize else '1', 'eval': '0' if a.no_eval else '1'}
     if a.split_head: fields['split'] = '1'
+    if a.protect: fields['protect'] = '1'
     t0 = time.time()
     path, man, record = compile_remote(a, fields, files) if a.server else compile_local(a, fields, files)
     comp = man.get('compile', {}); v = comp.get('verdict') or {}; r = comp.get('report') or {}
     lvl = v.get('level')
     lines = [B(short(os.path.abspath(path))) + DIM(f'  {human(os.path.getsize(path))}'),
              f"Verdict {lvl}: {v.get('reason')}" if lvl != 'NOEVAL' else DIM('No verdict: ' + (v.get('reason') if comp.get('device_model') else 'there were no images to verify on (--eval or --calib)')),
-             ('INT8' if comp.get('quantized') else 'FP32') + (f", {r['test_ms']} ms on this PC (for reference)" if r.get('test_ms') else '') + (f", signed {man['signature']['key_id']}" if man.get('signature') else ', unsigned (test only)')]
+             ('INT8' if comp.get('quantized') else 'FP32') + (f", {r['test_ms']} ms on this PC (for reference)" if r.get('test_ms') else '') + (f", signed {man['signature']['key_id']}" + (', model encrypted' if man.get('protect') else '') if man.get('signature') else ', unsigned (test only)')]
     lines += [WARN('Note  ' + w) for w in comp.get('warnings') or [] if w not in str(v.get('reason'))]
     print()
     box({'PASS': 'Package created', 'WARN': 'Package created, check the note', 'FAIL': 'Package created, do not use it', 'NOEVAL': 'Package created'}.get(lvl, 'Package created'),

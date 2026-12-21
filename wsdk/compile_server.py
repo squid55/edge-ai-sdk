@@ -171,6 +171,24 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
     labels = [l.strip() for l in files['labels'].decode().splitlines() if l.strip()]
     if not labels:
         raise CompileError('labels.txt is empty', 'It has no class name in it', 'One class per line, in the order of names in the training data.yaml')
+    if files.get('prepost') or files.get('prepost_pc'):       # the vendor's own pre/post-processing library, in two builds
+        from . import prepost
+        if cfg.get('OPERATION', '').upper() != 'CUSTOM':
+            raise CompileError('settings do not ask for your own library', f"OPERATION={cfg.get('OPERATION')} in the settings file, and a pre/post-processing library was given",
+                               'Set OPERATION=CUSTOM in the settings file (--cfg), or leave the library out to use the built-in decoder', 'docs/PREPOST.md')
+        with tempfile.TemporaryDirectory() as chk:
+            paths = {}
+            for key, fn in (('prepost', prepost.CAMERA_FILE), ('prepost_pc', prepost.PC_FILE)):
+                if files.get(key):
+                    paths[key] = os.path.join(chk, fn); open(paths[key], 'wb').write(files[key])
+            try:
+                prepost.check_files(tc.target, paths.get('prepost'), paths.get('prepost_pc'))
+            except prepost.PrepostError as e:
+                what, _, fix = str(e).partition('. ')
+                raise CompileError('pre/post-processing library not usable', what, fix or 'See docs/PREPOST.md', 'docs/PREPOST.md')
+    elif cfg.get('OPERATION', '').upper() == 'CUSTOM' and not files.get('postproc'):
+        raise CompileError('no pre/post-processing library', 'The settings file says OPERATION=CUSTOM, and no library was given',
+                           'Pass your library with --prepost-pc (and --prepost for a camera). examples/prepost_yolov8 is a starting point', 'docs/PREPOST.md')
     say('preflight')
     facts = preflight(files['onnx'], cfg, tc.target, labels)
     say('preflight.done', facts=facts, labels=len(labels))
@@ -217,6 +235,11 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
         pp = None
         if files.get('postproc'):
             pp = os.path.join(td, 'postproc.py'); open(pp, 'wb').write(files['postproc'])
+        lib_cam = lib_pc = None
+        if files.get('prepost'):
+            lib_cam = os.path.join(td, 'prepost.so'); open(lib_cam, 'wb').write(files['prepost'])
+        if files.get('prepost_pc'):
+            lib_pc = os.path.join(td, 'prepost.pc.so'); open(lib_pc, 'wb').write(files['prepost_pc'])
         if do_eval and EVAL_IMAGES and tc.name == 'onnx':   # device blobs are evaluated on the board, not here
             from .eval import evaluate
             say('eval', images=EVAL_IMAGES)
@@ -227,6 +250,8 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
             shutil.copy(model_path, os.path.join(ed, os.path.basename(model_path)))
             if pp:
                 shutil.copy(pp, os.path.join(ed, 'postproc.py'))
+            if lib_pc:
+                shutil.copy(lib_pc, os.path.join(ed, 'prepost.pc.so'))
             info['report'] = evaluate(onnx_path, ed, EVAL_IMAGES, EVAL_LIMIT)
         info['verdict'] = verdict(info)
         say('eval.done', verdict=info['verdict'], report=info.get('report'))
@@ -237,7 +262,9 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
         manifest = pkg.build(out_path, model_path, cfg_text, labels, name, version, index,
                              backend=tc.name, postproc_path=pp, extra=extra,
                              target=tc.target, sign_key=customer and customer['sign_key'],
-                             key_id=customer and customer['customer'] or 'default')
+                             key_id=customer and customer['customer'] or 'default',
+                             prepost_path=lib_cam, prepost_pc_path=lib_pc,
+                             protect=fields.get('protect', '0') == '1')
     return manifest
 
 

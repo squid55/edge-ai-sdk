@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 (your own pre/post-processing library, model protection, timing report)
+- `include/wisecon_prepost.h`, interface version 1: a model vendor writes `wpp_create`, `wpp_postprocess`, `wpp_destroy` (and `wpp_preprocess` if needed) in C and builds them into a shared library. Results are boxes; there is no model decryption hook
+- The package carries two builds of it: `prepost.so` for the camera and `prepost.pc.so` for the PC. `wisecon make --prepost FILE --prepost-pc FILE` with `OPERATION=CUSTOM` in the settings file; `wsdk.pack` takes the same options
+- Checked before anything is converted, with the fix in the message: PC build missing, camera build missing, a PC build passed as the camera build, a file that is not a shared library, functions not exported, another interface version
+- The verdict and the simulator run `prepost.pc.so`
+- Camera daemon: `prepost.so` runs in a helper process (`aid-prepost`), one per model, with the root user dropped, a memory limit, a system call filter (no sockets, no new processes, no exec, no signals, no file opened for writing) and a time budget per call. A library that hangs, crashes or over-reports stops its own model only
+- `--protect` on `wisecon make` and `wsdk.pack`, and a box on the Imager page: the model is encrypted inside the package with a key made from the licence (ChaCha20, checked against RFC 8439 and OpenSSL). The simulator and the C daemon (`--license-key-file`, `AID_LICENSE_KEY`) open it in memory. Off by default: a camera without the licence key cannot open such a package
+- Simulator: a package that holds code is refused unless its signature is checked (`--license-key`) or the simulator was started with `--allow-unsigned-code`
+- Imager: fields for the two library files under Advanced
+- `aid --once` exits with an error when its model does not start, instead of waiting
+- Camera daemon: timing report. `aid --bench N` runs N frames and prints, per stage (frame, pre, infer, post, handoff, emit), the median, the 95th percentile and the worst case, with memory, missed frames, the library's use of its time budget and hints in words. Same report as JSON (`--bench-out`, `stats <id>`, `list`), readable by `tests/perf_gate.py`. Event lines carry `pre_ms` and `post_ms`. See `docs/PERFORMANCE.md`
+- Camera daemon: the built-in decoder honours `MAX_OBJECTS`, as the simulator does
+- `wisecon` with no arguments on a terminal opens a start screen with a menu; in a script it prints the help as before
+- `docs/OPTIMIZATION.md` (guide page "Fast and Accurate on the Camera"): what to change for each stage, INT8 accuracy, a checklist before sending a package
+- `examples/prepost_yolov8`: a complete YOLOv8 library to start from, with a Makefile for both builds. On the PC it gives the same boxes as the built-in decoder, on a float model and on an INT8 one
+- Built-in YOLO decoder: among candidates with equal scores (common after INT8) the earlier one now wins, so the result is the same on every run. A verdict on an INT8 package can differ in the last digits from one made before
+- `tests/test_prepost.py` 35, `tests/test_aid_prepost.py` 16, `tests/test_protect.py` 27, `tests/test_aid_bench.py` 21 checks
+
 ## 0.6.3 - 2026-12-21 (verify on the camera, Camera API page)
 - `wisecon verify`: compares what a camera detected with the original model on this PC, over the same images, and gives PASS, WARN or FAIL by the package thresholds. Reads per-image JSON or the table a vendor sample prints. Checked against the PC baseline (100%, IoU 1.00) and against Novatek's published board output for their sample picture
 - Guide: Camera API page (event stream, recent events, video, health, models, discovery) under Reference, written from real responses; `wisecon verify` in the command reference; requirement for `.pt` models on the Download page

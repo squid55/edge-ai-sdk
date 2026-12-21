@@ -3,8 +3,10 @@
 Turn a trained detection model into a package that runs on a Wisecon camera. One command, on your own PC. The model never leaves it.
 
 [![CI](https://github.com/squid55/edge-ai-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/squid55/edge-ai-sdk/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-0.6.3-blue)
+![version](https://img.shields.io/badge/version-0.7.0-blue)
 ![status](https://img.shields.io/badge/status-prototype-orange)
+
+<p align="center"><img src="docs/img/wisecon-cli.png" alt="The wisecon command on a terminal: the Wisecon Edge AI SDK start screen with its menu" width="720"></p>
 
 <p align="center"><img src="docs/img/sdk-stack.svg" alt="Wisecon Edge AI SDK stack: front ends, compile pipeline and package on your PC; camera daemon, runtime and inference backends on the camera" width="100%"></p>
 

@@ -40,7 +40,7 @@ class Pre:
 
 
 def nms(boxes, scores, thr):
-    order, keep = scores.argsort()[::-1], []
+    order, keep = np.argsort(-scores, kind='stable'), []        # equal scores (common after INT8): the earlier candidate wins, on every run
     while order.size:
         i = order[0]; keep.append(i)
         if order.size == 1:
@@ -108,11 +108,23 @@ def decode_yolo_nms(outputs, cfg, labels, geom, size):
 DECODERS = {'YOLO': decode_yolo, 'YOLO_NMS': decode_yolo_nms}
 
 
+def open_processing(loaded, target='pc', log=None):
+    """(pre, decode, close) for a package on this PC. The vendor library (prepost.pc.so) is used when the package has one:
+    its wpp_postprocess always, its wpp_preprocess if it exports one. Otherwise the built-in steps, by model.cfg."""
+    if loaded.prepost_pc_path:
+        from .prepost import Plugin
+        p = Plugin(loaded.prepost_pc_path, loaded.cfg, loaded.labels, loaded.dir, target, log)
+        return (p.pre if p.has_pre else Pre(loaded.cfg)), p.decode, p.close
+    if loaded.cfg['OPERATION'].upper() == 'CUSTOM' and loaded.prepost_path:
+        raise ValueError('this package holds the camera build of its library only (prepost.so). On a PC it needs prepost.pc.so')
+    return Pre(loaded.cfg), load_decoder(loaded.cfg, loaded.postproc_path), (lambda: None)
+
+
 def load_decoder(cfg, postproc_path):
     op = cfg['OPERATION'].upper()
     if op == 'CUSTOM' or postproc_path:
         if not postproc_path:
-            raise ValueError('OPERATION=CUSTOM needs postproc.py in the package')
+            raise ValueError('OPERATION=CUSTOM needs a pre/post-processing library in the package (prepost.pc.so on a PC)')
         spec = importlib.util.spec_from_file_location('wpk_postproc', postproc_path)
         mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
         return mod.decode   # decode(outputs, cfg, labels, geom, size) -> objects

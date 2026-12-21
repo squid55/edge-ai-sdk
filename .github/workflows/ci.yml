@@ -16,6 +16,8 @@ jobs:
       - run: pip install -r requirements.txt ultralytics --extra-index-url https://download.pytorch.org/whl/cpu
       - name: unit-ish checks (package format, signature, decode)
         run: python tests/test_pkg.py
+      - name: vendor pre/post-processing library (example builds, rules, decode equals the built-in)
+        run: python tests/test_prepost.py && python tests/test_aid_prepost.py && python tests/test_protect.py && python tests/test_aid_bench.py
       - name: build C daemon (mock backend) and run once
         run: make -C camera && ./camera/aid --backend mock --ctl /tmp/ctl --once --load tests/fixtures/pkgdir | grep -q '"objects"' && AID_MOCK_SPLIT=1 ./camera/aid --backend mock --ctl /tmp/ctl2 --once --load tests/fixtures/pkgdir | grep -q '"objects":\[{'
       - name: export yolov8n and run the whole customer flow

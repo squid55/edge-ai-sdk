@@ -17,7 +17,8 @@ class Backend:
         self.cfg = cfg
 
     def infer(self, x):
-        """x: float32 NCHW (1,3,H,W) already pre-processed. Returns list of np.ndarray."""
+        """x: float32 NCHW (1,3,H,W) already pre-processed. Returns list of np.ndarray.
+        model_path is a file path, or the model as bytes when the package keeps it encrypted."""
         raise NotImplementedError
 
     def close(self):

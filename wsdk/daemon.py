@@ -31,7 +31,7 @@ import numpy as np
 
 from . import pkg, discover, __version__
 from .backends import open_backend
-from .postproc import Pre, load_decoder
+from .postproc import open_processing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, 'web')
@@ -87,11 +87,11 @@ class Source(threading.Thread):
 
 
 class Model:
-    def __init__(self, loaded: pkg.Loaded):
-        self.pkg = loaded
+    def __init__(self, loaded: pkg.Loaded, license_key=None):
+        self.pkg = loaded; self.license_key = license_key     # the key opens a protected model
         self.id = loaded.id; self.name = loaded.name
         self.fps = pkg.cfg_get(loaded.cfg, 'FPS', 10.0, float)
-        self.backend = None; self.pre = None; self.decode = None
+        self.backend = None; self.pre = None; self.decode = None; self.close_processing = None
         self.state = 'installed'
         self.last_seq = -1; self.last_t = 0.0
         self.objects = []; self.raw_count = 0; self.stats = {'frames': 0, 'infer_ms': 0.0, 'post_ms': 0.0}
@@ -147,14 +147,20 @@ class Model:
 
     def start(self):
         kind = self.pkg.manifest.get('backend', 'onnx')
-        self.backend = open_backend(kind, self.pkg.model_path, self.pkg.cfg)
-        self.pre = Pre(self.pkg.cfg)
-        self.decode = load_decoder(self.pkg.cfg, self.pkg.postproc_path)
+        self.backend = open_backend(kind, self.pkg.model_source(self.license_key), self.pkg.cfg)
+        try:
+            self.pre, self.decode, self.close_processing = open_processing(self.pkg, self.pkg.manifest.get('target', 'pc'))
+        except Exception:
+            self.backend.close(); self.backend = None
+            raise
         self.state = 'running'; self.error = ''
 
     def stop(self):
         if self.backend:
             self.backend.close()
+        if self.close_processing:
+            self.close_processing()
+        self.close_processing = None
         self.backend = None; self.state = 'installed'; self.objects = []
 
     def step(self, frame, seq):
@@ -194,8 +200,9 @@ class Model:
 
 
 class Engine(threading.Thread):
-    def __init__(self, source: Source, install_dir, license_key=None, backend='onnx', target='pc'):
+    def __init__(self, source: Source, install_dir, license_key=None, backend='onnx', target='pc', allow_unsigned_code=False):
         super().__init__(daemon=True)
+        self.allow_unsigned_code = allow_unsigned_code
         self.source, self.install_dir = source, install_dir
         self.license_key, self.backend_kind, self.target = license_key, backend, target
         self.models = {}; self.lock = threading.Lock()
@@ -213,7 +220,7 @@ class Engine(threading.Thread):
             if d.endswith('.prev') or d.startswith(os.path.join(install_dir, '_')):
                 continue   # kept previous versions and the upload folder are not models
             if os.path.isfile(os.path.join(d, 'manifest.json')):
-                m = Model(pkg.Loaded(d)); self.models[m.id] = m
+                m = Model(pkg.Loaded(d), self.license_key); self.models[m.id] = m
         self.last_frame = None
         self.setup_path = os.path.join(install_dir, 'setup.json')
 
@@ -248,6 +255,12 @@ class Engine(threading.Thread):
         version, is kept under _prev/<index>/ for rollback. A running slot keeps running on the new package."""
         stem = os.path.splitext(os.path.basename(wpk_path))[0]
         man = pkg.verify(wpk_path, self.license_key, self.backend_kind, self.target); pkg.check_name(wpk_path, man)
+        if man.get('protect') and not self.license_key:
+            raise ValueError(f"the model in this package is locked to the licence of {man['protect'].get('key_id')}. Start with --license-key")
+        code = [fn for fn in ('prepost.so', 'prepost.pc.so', 'postproc.py') if fn in man.get('files', {})]
+        if code and not self.license_key and not self.allow_unsigned_code:      # nobody vouched for it: do not run it
+            raise ValueError(f"this package holds program code ({', '.join(code)}) and this simulator does not check signatures. "
+                             'On your own PC start it with --allow-unsigned-code; anywhere else start it with --license-key and sign the package')
         index = int(man.get('index', 0))
         pd = os.path.join(self.install_dir, '_prev', f'{index:03d}')
         with self.lock:
@@ -272,7 +285,7 @@ class Engine(threading.Thread):
             self.log_error('install', err)
         try:
             d, _ = pkg.extract(wpk_path, self.install_dir, self.license_key, self.backend_kind, self.target)
-            m = Model(pkg.Loaded(d))
+            m = Model(pkg.Loaded(d), self.license_key)
             m.start()            # load check: a package the runtime cannot open is refused here, not at Start
             if not was_running:
                 m.stop()
@@ -296,7 +309,7 @@ class Engine(threading.Thread):
             shutil.rmtree(m.pkg.dir, ignore_errors=True); self.models.pop(mid, None)
             dst = os.path.join(self.install_dir, os.path.basename(prev)); os.rename(prev, dst)
             shutil.rmtree(os.path.dirname(prev), ignore_errors=True)
-            m = Model(pkg.Loaded(dst)); self.models[m.id] = m
+            m = Model(pkg.Loaded(dst), self.license_key); self.models[m.id] = m
         if running:
             self.set_state(m.id, True)
         return m.info()
@@ -725,6 +738,7 @@ def main():
     ap.add_argument('--install-dir', default=os.path.join(os.path.dirname(HERE), 'installed') if os.path.isdir(os.path.join(os.path.dirname(HERE), 'tests')) and not getattr(sys, 'frozen', False) else os.path.expanduser('~/.wisecon/installed'))
     ap.add_argument('--autostart', action='store_true', help='at boot, start the models that were running before (desired.json)')
     ap.add_argument('--license-key', help='if set, only packages signed with this key install')
+    ap.add_argument('--allow-unsigned-code', action='store_true', help='run the pre/post-processing library of an unsigned package. For your own PC only: anyone who can reach this port could then run code on it')
     ap.add_argument('--backend', default='onnx'); ap.add_argument('--target', default='pc')
     ap.add_argument('--report-url', help='compile service base URL; feedback bundles are forwarded there')
     ap.add_argument('--feedback-dir', default=None)
@@ -734,7 +748,7 @@ def main():
     UPLOAD_DIR = os.path.join(a.install_dir, '_uploads'); os.makedirs(UPLOAD_DIR, exist_ok=True)
     src = Source(a.source, a.fps); src.start()
     FEEDBACK_DIR = a.feedback_dir or os.path.join(os.path.dirname(HERE), 'feedback'); os.makedirs(FEEDBACK_DIR, exist_ok=True)
-    ENGINE = Engine(src, a.install_dir, a.license_key, a.backend, a.target); ENGINE.report_url = a.report_url
+    ENGINE = Engine(src, a.install_dir, a.license_key, a.backend, a.target, a.allow_unsigned_code); ENGINE.report_url = a.report_url
     if a.autostart:   # bring back what was running before the restart; a model the user stopped stays stopped
         for mid, m in list(ENGINE.models.items()):
             try:
