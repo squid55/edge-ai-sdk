@@ -179,6 +179,16 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
     with tempfile.TemporaryDirectory() as td:
         onnx_path = os.path.join(td, 'in.onnx')
         open(onnx_path, 'wb').write(files['onnx'])
+        # camera converters get the head split into boxes and scores (their own models are built that way); on the PC it is opt-in
+        want_split = fields.get('split', '1' if tc.name != 'onnx' else '0') == '1' and cfg.get('OPERATION', 'YOLO').upper() == 'YOLO'
+        split_info = split_note = None
+        if want_split:
+            from .split import split_head
+            sb, split_info = split_head(files['onnx'])
+            if sb is None:
+                split_note, split_info = f'head not split into boxes and scores: {split_info}', None
+            else:
+                open(onnx_path, 'wb').write(sb)
         say('compile', quantize=quantize, target=tc.target)
         try:
             model_path, info = tc.compile_onnx(onnx_path, cfg, td, quantize)
@@ -188,6 +198,9 @@ def compile_request(fields, files, out_path, customer=None, job=None, progress=N
         except Exception as e:  # noqa
             raise CompileError('conversion failed', str(e)[:300],
                                'Check that the model uses opset 13, a fixed input and standard operations. If it happens again, report it with this record', 'docs/API.md')
+        if split_info: info['outputs'] = {'layout': 'split', **split_info}
+        if split_note: info.setdefault('warnings', []).append(split_note)
+        open(onnx_path, 'wb').write(files['onnx'])          # the verdict always compares against the model as it was given
         if quantize and not info.get('quantized'):
             info['fallback'] = '; '.join(info.get('warnings') or ['no calibration images'])
         if tc.name == 'onnx':

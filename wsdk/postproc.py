@@ -78,8 +78,10 @@ def _to_objects(b, sc, cls, geom, size, labels, cfg):
 
 
 def decode_yolo(outputs, cfg, labels, geom, size):
-    """Ultralytics raw head (1, 4+nc, N): cx,cy,w,h + class scores. Class-wise NMS."""
-    p = outputs[0][0].T
+    """Ultralytics raw head (1, 4+nc, N): cx,cy,w,h + class scores. Class-wise NMS.
+    Also takes the split form, two outputs (boxes, scores), which camera converters produce."""
+    from .split import join_outputs
+    p = join_outputs(outputs)[0].T
     conf = cfg_get(cfg, 'CONF_TH', 0.25, float); iou = cfg_get(cfg, 'IOU_TH', 0.45, float)
     cls = p[:, 4:].argmax(1); sc = p[np.arange(len(p)), 4 + cls]
     m = sc >= conf; p, cls, sc = p[m], cls[m], sc[m]

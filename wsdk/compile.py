@@ -218,6 +218,7 @@ def command_line(a):
     if a.version != 1: parts.append(f'--version {a.version}')
     if a.no_quantize: parts.append('--no-quantize')
     if a.no_eval: parts.append('--no-eval')
+    if getattr(a, 'split_head', False): parts.append('--split-head')
     if a.calib: parts.append(f'--calib {q(a.calib)}')
     if a.eval and not getattr(a, '_eval_from_calib', False): parts.append(f'--eval {q(a.eval)}')
     if a.cfg != DEFAULT_CFG: parts.append(f'--cfg {q(a.cfg)}')
@@ -373,7 +374,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--onnx', '--model', dest='onnx', help='.onnx, or an Ultralytics .pt'); ap.add_argument('--labels', help='optional when the model carries its class names'); ap.add_argument('--cfg', default=DEFAULT_CFG)
     ap.add_argument('--name'); ap.add_argument('--index', type=int); ap.add_argument('--version', type=int, default=1); ap.add_argument('--target', default='pc')
-    ap.add_argument('--no-quantize', action='store_true'); ap.add_argument('--no-eval', action='store_true')
+    ap.add_argument('--no-quantize', action='store_true'); ap.add_argument('--split-head', action='store_true', help='two outputs (boxes, scores) instead of one joined head: the layout camera converters use. Always on for camera targets'); ap.add_argument('--no-eval', action='store_true')
     ap.add_argument('--calib', default=os.environ.get('WSDK_CALIB')); ap.add_argument('--eval', default=os.environ.get('WSDK_EVAL'))
     ap.add_argument('--license', help='file "<customer_id> <sign_key>" to sign packages (default ~/.wisecon/license.txt or WSDK_LICENSE)')
     ap.add_argument('--server', default=os.environ.get('WSDK_SERVER'), help='compile service URL (default: compile on this PC)')
@@ -432,6 +433,7 @@ def main():
           + ((', install on the camera found' if a.install == 'auto' else f', install on {a.install}') if a.install else '') + (f', copy to card {a.sd}' if a.sd else ''))
     files = {'onnx': model_bytes, 'cfg': cfg_bytes, 'labels': labels_bytes}
     fields = {'name': a.name, 'index': str(a.index), 'version': str(a.version), 'target': a.target, 'quantize': '0' if a.no_quantize else '1', 'eval': '0' if a.no_eval else '1'}
+    if a.split_head: fields['split'] = '1'
     t0 = time.time()
     path, man, record = compile_remote(a, fields, files) if a.server else compile_local(a, fields, files)
     comp = man.get('compile', {}); v = comp.get('verdict') or {}; r = comp.get('report') or {}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 - 2026-12-21 (two-output head for camera converters)
+- Head split: the last Concat of a YOLO export is removed so the model ends in two outputs, boxes (1, 4, N) and scores (1, nc, N). Camera converters quantise each output with one scale, and Novatek's own converted models are built this way. Always on for camera targets; `--split-head` tries it on `pc`
+- Decoders take either form, in the simulator and in the C camera daemon (`AID_MOCK_SPLIT=1` makes the mock backend emit the split layout)
+- Checked on the PC: the split FP32 model matches the original box for box (100%, IoU 1.00), and the INT8 verdict is the same as the joined model
+- Camera targets: the stage says which toolchain converted, the verdict says it can only be verified on that camera, the package holds no local path, and a package for another camera is refused in plain words
+- Unit 43, smoke 5b
+
 ## 0.6.1 - 2026-12-20 (boxes at any width)
 - A path longer than the box is cut inside it, and a narrow terminal no longer cuts the title: the box stays a closed rectangle from 40 columns up, with wide characters too
 - A coloured note keeps its colour on wrapped lines

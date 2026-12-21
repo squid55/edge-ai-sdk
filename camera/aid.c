@@ -68,7 +68,7 @@ static int cfg_read(model_t *m) {
     return (m->w && m->h && m->model_path[0]) ? 0 : -1;
 }
 
-/* ---- post-processing: YOLO raw head (1, 4+nc, N) ------------------------- */
+/* ---- post-processing: YOLO raw head, joined (1, 4+nc, N) or split (boxes, scores) ---- */
 static float iou(const obj_t *a, const obj_t *b) {
     float x1 = fmaxf(a->x1, b->x1), y1 = fmaxf(a->y1, b->y1), x2 = fminf(a->x2, b->x2), y2 = fminf(a->y2, b->y2);
     float in = fmaxf(0, x2 - x1) * fmaxf(0, y2 - y1);
@@ -78,14 +78,24 @@ static float iou(const obj_t *a, const obj_t *b) {
 static int cmp_score(const void *a, const void *b) { float d = ((const obj_t *)b)->score - ((const obj_t *)a)->score; return d > 0 ? 1 : d < 0 ? -1 : 0; }
 
 static int decode_yolo(model_t *m, const aid_outputs *o, obj_t *out) {
-    const float *p = o->data[0]; int rows = o->dims[0][1], n = o->dims[0][2];
-    if (rows != 4 + m->nc) { fprintf(stderr, "%s: head rows %d != 4+%d\n", m->id, rows, m->nc); return 0; }
+    /* one joined head (1, 4+nc, N), or the split form camera converters produce: boxes (1, 4, N) and scores (1, nc, N) in either order */
+    const float *pb, *ps; int n;
+    if (o->n >= 2) {
+        int bi = o->dims[0][1] == 4 ? 0 : o->dims[1][1] == 4 ? 1 : -1;   /* both 4 (a 4-class model): boxes first */
+        if (bi < 0 || o->dims[!bi][1] != m->nc || o->dims[0][2] != o->dims[1][2]) {
+            fprintf(stderr, "%s: two outputs with channels %d and %d, expected 4 and %d\n", m->id, o->dims[0][1], o->dims[1][1], m->nc); return 0; }
+        pb = o->data[bi]; ps = o->data[!bi]; n = o->dims[0][2];
+    } else {
+        int rows = o->dims[0][1]; n = o->dims[0][2];
+        if (rows != 4 + m->nc) { fprintf(stderr, "%s: head rows %d != 4+%d\n", m->id, rows, m->nc); return 0; }
+        pb = o->data[0]; ps = o->data[0] + 4 * n;
+    }
     static obj_t cand[4096]; int nc = 0;
     for (int i = 0; i < n && nc < 4096; i++) {
         int best = 0; float bs = 0;
-        for (int c = 0; c < m->nc; c++) { float s = p[(4 + c) * n + i]; if (s > bs) { bs = s; best = c; } }
+        for (int c = 0; c < m->nc; c++) { float s = ps[c * n + i]; if (s > bs) { bs = s; best = c; } }
         if (bs < m->conf_th) continue;
-        float cx = p[0 * n + i], cy = p[1 * n + i], w = p[2 * n + i], h = p[3 * n + i];
+        float cx = pb[0 * n + i], cy = pb[1 * n + i], w = pb[2 * n + i], h = pb[3 * n + i];
         cand[nc++] = (obj_t){ (cx - w / 2) / m->w, (cy - h / 2) / m->h, (cx + w / 2) / m->w, (cy + h / 2) / m->h, bs, best };
     }
     qsort(cand, nc, sizeof *cand, cmp_score);

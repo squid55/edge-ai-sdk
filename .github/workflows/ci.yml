@@ -17,7 +17,7 @@ jobs:
       - name: unit-ish checks (package format, signature, decode)
         run: python tests/test_pkg.py
       - name: build C daemon (mock backend) and run once
-        run: make -C camera && ./camera/aid --backend mock --ctl /tmp/ctl --once --load tests/fixtures/pkgdir | grep -q '"objects"'
+        run: make -C camera && ./camera/aid --backend mock --ctl /tmp/ctl --once --load tests/fixtures/pkgdir | grep -q '"objects"' && AID_MOCK_SPLIT=1 ./camera/aid --backend mock --ctl /tmp/ctl2 --once --load tests/fixtures/pkgdir | grep -q '"objects":\[{'
       - name: export yolov8n and run the whole customer flow
         run: |
           python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=(384,640), opset=13, simplify=True)"

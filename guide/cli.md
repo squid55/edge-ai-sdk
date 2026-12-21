@@ -22,6 +22,7 @@ Build a package. With no arguments it asks; see [Terminal, wisecon make](make.md
 | `--eval DIR` | Photos for the verdict | 20 of the `--calib` photos |
 | `--no-quantize` | Build FP32 | |
 | `--no-eval` | Skip the verdict | |
+| `--split-head` | Give the model two outputs, boxes and scores, instead of one joined output. Camera targets always do this; on `pc` it lets you try that form on the simulator | off |
 | `--license FILE` | Licence used to sign | `~/.wisecon/license.txt` |
 | `--out DIR` | Where the `.wpk` is written | `./out` |
 | `--install URL` or `auto` | Send to a camera, start, confirm frames | |

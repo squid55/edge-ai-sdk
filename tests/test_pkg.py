@@ -146,6 +146,30 @@ try: CS.compile_request(dict(_f), dict(_files), _out, None, None, None); check(F
 except CompileError as e: check('conversion failed' in e.body['what'], 'a failing converter is reported')
 TC.ToolchainNovatek.cmd = _cmd
 
+# head split: one joined output -> boxes and scores, and the decoder gives the same objects from either form
+from wsdk.split import split_head, join_outputs
+from wsdk import postproc as PP
+def _head(nc, n=6, joined=True):
+    b = helper.make_node('Identity', ['bx'], ['boxes']); s_ = helper.make_node('Sigmoid', ['sx'], ['scores'])
+    nodes = [b, s_] + ([helper.make_node('Concat', ['boxes', 'scores'], ['out'], axis=1)] if joined else [helper.make_node('Add', ['boxes', 'boxes'], ['out'])])
+    g = helper.make_graph(nodes, 'g', [helper.make_tensor_value_info('bx', TensorProto.FLOAT, [1, 4, n]), helper.make_tensor_value_info('sx', TensorProto.FLOAT, [1, nc, n])],
+                          [helper.make_tensor_value_info('out', TensorProto.FLOAT, [1, 4 + nc if joined else 4, n])])
+    return helper.make_model(g, opset_imports=[helper.make_opsetid('', 13)]).SerializeToString()
+import onnx as _onnx_mod
+for _nc in (1, 4, 80):
+    _sb, _si = split_head(_head(_nc))
+    _outs = [(o.name, [d.dim_value for d in o.type.tensor_type.shape.dim]) for o in _onnx_mod.load_from_string(_sb).graph.output]
+    check(_outs == [('boxes', [1, 4, 6]), ('scores', [1, _nc, 6])] and _si == {'boxes': 'boxes', 'scores': 'scores'}, f'head split gives boxes then scores ({_nc} classes)')
+_sb, _why = split_head(_head(3, joined=False))
+check(_sb is None and 'Concat' in _why, 'a model that does not end in the joined head is left alone, with the reason')
+_rng = np.random.default_rng(0); _bx = _rng.uniform(5, 60, (1, 4, 50)).astype(np.float32); _sc = _rng.uniform(0, 1, (1, 3, 50)).astype(np.float32)
+_cfg = {'OPERATION': 'YOLO', 'WIDTH': '64', 'HEIGHT': '64'}; _geom = (1.0, 1.0, 0, 0); _lab = ['a', 'b', 'c']
+try:
+    _j = PP.decode_yolo([np.concatenate([_bx, _sc], 1)], _cfg, _lab, _geom, (64, 64))
+    check(len(_j) > 0 and _j == PP.decode_yolo([_bx, _sc], _cfg, _lab, _geom, (64, 64)) == PP.decode_yolo([_sc, _bx], _cfg, _lab, _geom, (64, 64)),
+          'decoder: joined head, split head and split head in the other order give the same objects')
+except Exception as e: check(False, f'decoder accepts the split head ({e})')
+
 # result and failure boxes: closed rectangle at any width
 import contextlib, io, types
 from wsdk import compile as C

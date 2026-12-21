@@ -28,6 +28,12 @@ static int mock_run(void *h, const uint8_t *img, aid_outputs *o) {
     m->buf[0 * n + 1] = m->w * 0.2f; m->buf[1 * n + 1] = m->h * 0.75f;
     m->buf[2 * n + 1] = m->w * 0.3f; m->buf[3 * n + 1] = m->h * 0.3f;
     m->buf[(4 + 2) * n + 1] = 0.7f;
+    if (getenv("AID_MOCK_SPLIT")) {     /* the layout a camera converter gives: scores first, then boxes, as in Novatek's own models */
+        o->n = 2;
+        o->data[0] = m->buf + 4 * n; o->ndim[0] = 3; o->dims[0][0] = 1; o->dims[0][1] = m->nc; o->dims[0][2] = n; o->dims[0][3] = 1;
+        o->data[1] = m->buf;         o->ndim[1] = 3; o->dims[1][0] = 1; o->dims[1][1] = 4;     o->dims[1][2] = n; o->dims[1][3] = 1;
+        return 0;
+    }
     o->n = 1; o->data[0] = m->buf; o->ndim[0] = 3;
     o->dims[0][0] = 1; o->dims[0][1] = rows; o->dims[0][2] = n; o->dims[0][3] = 1;
     return 0;

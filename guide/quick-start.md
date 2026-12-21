@@ -12,7 +12,7 @@ wisecon --version
 ```
 
 ```
-wisecon 0.6.1
+wisecon 0.6.2
 ```
 
 Other ways to install are on the [Download](download.md) page.
@@ -35,7 +35,7 @@ wisecon cameras
 ```
 
 ```
-http://192.168.1.20:8080     my-pc                    v0.6.1 pc models 0 running 0
+http://192.168.1.20:8080     my-pc                    v0.6.2 pc models 0 running 0
 ```
 
 The columns are address, host name, version, target, models installed, models running. If nothing is printed, see [No camera found](troubleshooting.md#no-camera-is-found).
