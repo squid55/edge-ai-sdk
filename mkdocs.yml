@@ -4,7 +4,7 @@ docs_dir: guide
 copyright: Copyright © 2026 Wisecon
 theme:
   name: material
-  features: [navigation.tabs, navigation.sections, navigation.footer, content.code.copy, toc.follow, search.highlight]
+  features: [navigation.sections, navigation.path, navigation.top, navigation.footer, content.code.copy, toc.follow, search.highlight]
   logo: img/logo.jpg
   favicon: img/logo.jpg
   font: false
@@ -24,32 +24,31 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Download: download.md
-  - Developer Guide:
-    - Introduction:
-      - Welcome: welcome.md
-      - Quick Start: quick-start.md
-    - Architecture:
-      - SDK Architecture: architecture.md
-      - Terms: terms.md
-    - Preparing:
-      - Preparing Your Model: prepare-model.md
-      - Site Photos and Accuracy: calibration.md
-      - Your Own Pre/Post-Processing: own-library.md
-      - Where the Time Goes: performance.md
-      - Fast and Accurate on the Camera: optimization.md
-    - Building a Package:
-      - Terminal, wisecon make: make.md
-      - Browser, wisecon imager: imager.md
-      - Reading the Result: result.md
-    - Deploying:
-      - Putting It on a Camera: deploy.md
-      - Licence and Signing: licence.md
-      - Working Without a Camera: simulator.md
-    - Automation:
-      - Scripts and CI: automation.md
-    - Help:
-      - Troubleshooting: troubleshooting.md
-      - FAQ: faq.md
+  - Introduction:
+    - Welcome: welcome.md
+    - Quick Start: quick-start.md
+  - Architecture:
+    - SDK Architecture: architecture.md
+    - Terms: terms.md
+  - Preparing:
+    - Preparing Your Model: prepare-model.md
+    - Site Photos and Accuracy: calibration.md
+    - Your Own Pre/Post-Processing: own-library.md
+    - Where the Time Goes: performance.md
+    - Fast and Accurate on the Camera: optimization.md
+  - Building a Package:
+    - Terminal, wisecon make: make.md
+    - Browser, wisecon imager: imager.md
+    - Reading the Result: result.md
+  - Deploying:
+    - Putting It on a Camera: deploy.md
+    - Licence and Signing: licence.md
+    - Working Without a Camera: simulator.md
+  - Automation:
+    - Scripts and CI: automation.md
+  - Help:
+    - Troubleshooting: troubleshooting.md
+    - FAQ: faq.md
   - Reference:
     - Command Reference: cli.md
     - Camera API: api.md

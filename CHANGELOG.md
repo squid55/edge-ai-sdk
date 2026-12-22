@@ -3,6 +3,7 @@
 ## Unreleased
 - Arrow keys in the questions of `wisecon` and `wisecon make`: lists are moved through with Up/Down and confirmed with Enter (a number still works); text answers have line editing, earlier answers on Up, and Tab completes a file path. Before, a terminal printed `^[[A`. Scripts and pipes are unchanged
 - The Imager, the camera page and the build record follow the look of the Wisecon camera web pages: a title bar with the mark, the title and the page links, one centred column, grey frames with blue section titles, plain buttons (`web/wisecam.css`). The Developer Guide site has the same look and shows the `wisecon` start screen under the install command. No function changed
+- Developer Guide menu, wiki style: every page is listed in the menu on the left at every window width (a narrow window no longer hides the pages behind several levels), the front page has a table of all pages, and each page shows where it sits
 
 ## 0.7.0 (your own pre/post-processing library, model protection, timing report)
 - `include/wisecon_prepost.h`, interface version 1: a model vendor writes `wpp_create`, `wpp_postprocess`, `wpp_destroy` (and `wpp_preprocess` if needed) in C and builds them into a shared library. Results are boxes; there is no model decryption hook

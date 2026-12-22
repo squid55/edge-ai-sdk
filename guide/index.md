@@ -1,5 +1,5 @@
 ---
-hide: [navigation, toc]
+hide: [toc]
 title: Wisecon Developer
 ---
 
@@ -66,34 +66,40 @@ $ wisecon make
 [2/2] First frames     ✓  1.0s  the camera is processing: 5 frames, inference 53.6 ms
 ```
 
-## Documentation
+## All pages
 
-<div class="grid cards" markdown>
+Every page of this guide, one click away. The same list is in the menu on the left of every page.
 
--   **Getting started**
-
-    ---
-
-    [Welcome](welcome.md) · [Quick Start](quick-start.md) · [Terms](terms.md)
-
--   **Your model**
-
-    ---
-
-    [Preparing Your Model](prepare-model.md) · [Site Photos and Accuracy](calibration.md)
-
--   **Results and errors**
-
-    ---
-
-    [Reading the Result](result.md) · [Troubleshooting](troubleshooting.md) · [FAQ](faq.md)
-
--   **Reference**
-
-    ---
-
-    [Command Reference](cli.md) · [Scripts and CI](automation.md) · [Architecture](architecture.md)
-
-</div>
+| Page | What it answers |
+|---|---|
+| **Introduction** | |
+| [Welcome](welcome.md) | What the SDK is, which version this guide covers, what works today |
+| [Quick Start](quick-start.md) | Five steps from nothing to a model running on the simulator |
+| **Architecture** | |
+| [SDK Architecture](architecture.md) | Which parts are Wisecon software and which come from somebody else |
+| [Terms](terms.md) | The words this guide and the tool use |
+| **Preparing** | |
+| [Preparing Your Model](prepare-model.md) | What happens to a `.pt` or ONNX file and what to check first |
+| [Site Photos and Accuracy](calibration.md) | Why photos from the site decide whether the model works on the camera |
+| [Your Own Pre/Post-Processing](own-library.md) | How a model vendor supplies its own code around the model |
+| [Where the Time Goes](performance.md) | The per-stage timing report of the camera program |
+| [Fast and Accurate on the Camera](optimization.md) | What to change, in which order, when a model is slow or inaccurate |
+| **Building a Package** | |
+| [Terminal, wisecon make](make.md) | Every question `wisecon make` asks and what to answer |
+| [Browser, wisecon imager](imager.md) | The same work on one page in your browser |
+| [Reading the Result](result.md) | The result block, line by line |
+| **Deploying** | |
+| [Putting It on a Camera](deploy.md) | Three ways to get the package onto a camera |
+| [Licence and Signing](licence.md) | Why a production camera only runs signed packages |
+| [Working Without a Camera](simulator.md) | The camera's software running on your PC |
+| **Automation** | |
+| [Scripts and CI](automation.md) | Running a build unattended with flags |
+| **Help** | |
+| [Troubleshooting](troubleshooting.md) | Find the message you got and its fix |
+| [FAQ](faq.md) | Short answers to common questions |
+| **Reference** | |
+| [Command Reference](cli.md) | Every `wisecon` command |
+| [Camera API](api.md) | Reading detections from a camera over HTTP |
+| [Download](download.md) | Install, requirements, versions |
 
 ![Wisecon Edge AI SDK stack](img/sdk-stack.svg)
