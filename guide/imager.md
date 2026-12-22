@@ -1,5 +1,7 @@
 # Browser, wisecon imager
 
+![The Wisecon Edge AI Imager page in a browser: choose the model, choose the camera, press Make package](img/wisecon-imager.png)
+
 The same work as `wisecon make`, on one page in your browser. Nothing is uploaded to the internet: the page is served by a small program on your own PC.
 
 ```bash
