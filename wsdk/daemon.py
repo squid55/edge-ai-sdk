@@ -618,9 +618,9 @@ class Handler(BaseHTTPRequestHandler):
             b = open(os.path.join(WEB, 'index.html'), 'rb').read()
             self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
-        if p == '/pico.min.css':
-            b = open(os.path.join(WEB, 'pico.min.css'), 'rb').read()
-            self.send_response(200); self.send_header('Content-Type', 'text/css'); self.send_header('Cache-Control', 'max-age=86400')
+        if p in ('/pico.min.css', '/wisecam.css', '/logo.jpg'):
+            b = open(os.path.join(WEB, p[1:]), 'rb').read()
+            self.send_response(200); self.send_header('Content-Type', 'image/jpeg' if p.endswith('.jpg') else 'text/css'); self.send_header('Cache-Control', 'max-age=86400' if p == '/pico.min.css' else 'no-cache')
             self.send_header('Content-Length', str(len(b))); self.end_headers(); return self.wfile.write(b)
         if p == '/api/models':
             return self._json(ENGINE.list())

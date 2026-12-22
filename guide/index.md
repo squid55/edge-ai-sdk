@@ -11,6 +11,10 @@ Put your own detection model on a Wisecon camera. One command, on your own PC. T
 curl -fsSL https://squid55.github.io/edge-ai-sdk/install.sh | sh
 ```
 
+Then type `wisecon`. This is what opens:
+
+![The wisecon command on a terminal: the Wisecon Edge AI SDK start screen with its menu](img/wisecon-cli.png)
+
 [Download](download.md){ .md-button .md-button--primary }
 [Developer Guide](welcome.md){ .md-button }
 [Quick Start](quick-start.md){ .md-button }

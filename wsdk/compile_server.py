@@ -312,8 +312,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == '/pico.min.css':
-            return self._send(200, open(os.path.join(WEB, 'pico.min.css'), 'rb').read(), 'text/css')
+        if self.path in ('/pico.min.css', '/wisecam.css', '/logo.jpg'):
+            return self._send(200, open(os.path.join(WEB, self.path[1:]), 'rb').read(), 'image/jpeg' if self.path.endswith('.jpg') else 'text/css')
         if self.path.startswith('/jobs/'):
             jid = self.path[6:]
             if jid.endswith('.json'):

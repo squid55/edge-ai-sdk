@@ -5,13 +5,12 @@ copyright: Copyright © 2026 Wisecon
 theme:
   name: material
   features: [navigation.tabs, navigation.sections, navigation.footer, content.code.copy, toc.follow, search.highlight]
+  logo: img/logo.jpg
+  favicon: img/logo.jpg
+  font: false
   palette:
-    - scheme: default
-      primary: custom
-      toggle: {icon: material/brightness-7, name: Dark mode}
-    - scheme: slate
-      primary: custom
-      toggle: {icon: material/brightness-4, name: Light mode}
+    scheme: default
+    primary: custom
 extra_css: [stylesheets/wisecon.css]
 extra_javascript: [javascripts/cells.js]
 markdown_extensions:

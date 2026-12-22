@@ -121,8 +121,8 @@ class H(BaseHTTPRequestHandler):
         p = self.path.split('?')[0]
         if p == '/':
             return self._send(200, open(os.path.join(WEB, 'imager.html'), 'rb').read(), 'text/html; charset=utf-8')
-        if p == '/pico.min.css':
-            return self._send(200, open(os.path.join(WEB, 'pico.min.css'), 'rb').read(), 'text/css')
+        if p in ('/pico.min.css', '/wisecam.css', '/logo.jpg'):
+            return self._send(200, open(os.path.join(WEB, p[1:]), 'rb').read(), 'image/jpeg' if p.endswith('.jpg') else 'text/css')
         if p == '/api/info':
             return self._send(200, {'version': __version__, 'out': OUT, 'targets': toolchains.targets(), 'signed': bool(LICENSE), 'customer': LICENSE and LICENSE['customer'], 'license_path': LICENSE and LICENSE['path'],
                                     'calib': cs.CALIB, 'calib_count': len([f for f in os.listdir(cs.CALIB) if f.endswith('.jpg')]) if cs.CALIB and os.path.isdir(cs.CALIB) else 0})

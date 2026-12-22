@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wisecon Edge AI · Camera</title>
 <link rel="stylesheet" href="/pico.min.css">
 <style>
@@ -62,10 +62,10 @@ dialog article footer{margin:1rem -22px -22px;padding:14px 22px 18px;border-top:
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 @media (max-width:900px){main.container-fluid{padding:1rem 1rem 3rem}nav.top{padding:.35rem 1rem;flex-wrap:wrap}nav.top>ul:nth-child(2){order:3;width:100%;margin-top:.3rem}#tabs{width:100%}.brand small{display:none}.stats{grid-template-columns:1fr 1fr}}
-</style></head>
+</style><link rel="stylesheet" href="/wisecam.css"></head>
 <body>
-<nav class="top" aria-label="Main menu">
- <ul><li><span class="brand">Wisecon Edge AI <small class="muted" id="host"></small></span></li></ul>
+<nav class="top wbar" aria-label="Main menu">
+ <ul><li class="wlogo"><img src="/logo.jpg" width="32" height="32" alt=""></li><li><span class="brand">Wisecon Edge AI <small class="muted" id="host"></small></span></li></ul>
  <ul id="tabs"><li><a class="tab" href="#live" data-i18n="tab.live">Live</a></li><li><a class="tab" href="#models" data-i18n="tab.models">Models</a></li></ul>
  <ul><li><span class="chip" id="healthchip">…</span></li>
   <li><button class="sm secondary" id="report" onclick="openReport()" data-i18n="report">Report a problem</button></li>

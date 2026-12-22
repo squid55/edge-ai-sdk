@@ -1,15 +1,82 @@
-:root, [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #004097;
-  --md-primary-fg-color--light: #2a62b8;
-  --md-primary-fg-color--dark: #002f70;
-  --md-accent-fg-color: #2a62b8;
+/* The look of the Wisecon camera web pages (LIVE | SETUP): white page, thin grey frames,
+   blue bold titles on light blue strips, grey bold menu, plain buttons. */
+:root, [data-md-color-scheme="default"] {
+  --w-blue: #005AAA; --w-line: #BDBDC0; --w-line2: #CCCCCC; --w-head: #E5ECF1; --w-sel: #EDF1F3; --w-panel: #F6F6F7; --w-grey: #606060;
+  --md-text-font: Verdana, "Meiryo UI", Meiryo, "NanumGothic", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", Dotum, "DejaVu Sans", sans-serif;
+  --md-code-font: "DejaVu Sans Mono", Consolas, Menlo, "Liberation Mono", monospace;
+  --md-primary-fg-color: #fff; --md-primary-fg-color--light: #fff; --md-primary-fg-color--dark: #fff;
+  --md-primary-bg-color: #005AAA; --md-primary-bg-color--light: #606060;
+  --md-accent-fg-color: #005AAA; --md-typeset-a-color: #005AAA;
+  --md-default-fg-color: #333; --md-default-fg-color--light: #5B5B5B; --md-typeset-color: #333;
+  --md-code-bg-color: #F6F6F7; --md-code-fg-color: #333;
+  --md-footer-bg-color: #F6F6F7; --md-footer-bg-color--dark: #EDF1F3;
+  --md-footer-fg-color: #333; --md-footer-fg-color--light: #5B5B5B; --md-footer-fg-color--lighter: #5B5B5B;
 }
-[data-md-color-scheme="default"] { --md-typeset-a-color: #004097; }
-[data-md-color-scheme="slate"] { --md-typeset-a-color: #7ea6e6; }
+body, input { font-family: var(--md-text-font); }
+
+/* Title bar: mark on the left, blue title in the middle, page links on the right */
+.md-header { background: #fff; color: var(--w-blue); box-shadow: none; border-bottom: 1px solid var(--w-line); }
+.md-header--shadow { box-shadow: none; }
+.md-header__button.md-logo { padding: .2rem; margin: .2rem .2rem .2rem .6rem; }
+.md-header__button.md-logo img { width: 32px; height: 32px; }
+.md-header__title { margin-left: 0; text-align: center; font-size: 18px; font-weight: bold; line-height: 2.4rem; }
+.md-header__topic:first-child { font-weight: bold; }
+.md-header__topic, .md-header__topic .md-ellipsis { width: 100%; text-align: center; }
+.md-search__form { background: var(--w-panel); border: 1px solid var(--w-line); border-radius: 0; }
+.md-search__form:hover { background: #fff; }
+.md-search__input { color: #333; } .md-search__input::placeholder { color: #5B5B5B; } .md-search__icon { color: #5B5B5B; }
+.md-tabs { background: #fff; color: var(--w-grey); border-bottom: 1px solid var(--w-line); }
+.md-tabs__list { justify-content: flex-end; }
+.md-tabs__item { height: 1.9rem; padding: 0 .55rem; position: relative; }
+.md-tabs__item + .md-tabs__item::before { content: "|"; position: absolute; left: -.12rem; top: .42rem; font-size: 13px; font-weight: bold; color: #333; }
+.md-tabs__link { margin-top: .45rem; font-size: 13px; font-weight: bold; text-transform: uppercase; color: var(--w-grey); opacity: 1; }
+.md-tabs__link:hover { color: var(--w-blue); }
+.md-tabs__item--active .md-tabs__link { color: var(--w-blue); }
+
+/* Side menu: grey bold lines, the open page on a light strip in blue */
+.md-nav { font-size: 12px; }
+.md-nav__title { color: var(--w-blue); font-weight: bold; }
+.md-sidebar--primary .md-nav__link { margin: 0; padding: .32rem .5rem; border-bottom: 1px solid var(--w-line2); color: #5B5B5B; font-weight: bold; transition: color .15s, background-color .15s; }
+.md-sidebar--primary .md-nav__link:hover { color: var(--w-blue); background: var(--w-sel); }
+.md-sidebar--primary .md-nav__link--active, .md-sidebar--primary .md-nav__item .md-nav__link--active { color: var(--w-blue); background: var(--w-sel); }
+.md-sidebar--primary .md-nav__item--section > .md-nav__link { color: var(--w-blue); background: var(--w-head); }
+.md-nav__item--section { margin: .6rem 0 0; }
+.md-sidebar--primary .md-nav__item { padding: 0; }
+.md-sidebar--primary .md-nav__list { padding: 0; }
+.md-sidebar--primary .md-nav__item .md-nav__item .md-nav__link { padding-left: 1rem; }
+.md-sidebar--secondary .md-nav__link { color: #5B5B5B; } .md-sidebar--secondary .md-nav__link--active { color: var(--w-blue); font-weight: bold; }
+
+/* Text: small Verdana, blue bold titles, section titles on a light blue strip */
+.md-typeset { font-size: 13px; line-height: 1.65; color: #333; }
+.md-typeset h1 { color: var(--w-blue); font-size: 18px; font-weight: bold; letter-spacing: 0; margin: 0 0 .8rem; padding-bottom: .4rem; border-bottom: 1px solid var(--w-line); }
+.md-typeset h2 { color: var(--w-blue); font-size: 13px; font-weight: bold; letter-spacing: 0; background: var(--w-head); border: 1px solid var(--w-line2); padding: .3rem .6rem; margin: 1.4rem 0 .7rem; }
+.md-typeset h3 { color: var(--w-blue); font-size: 13px; font-weight: bold; letter-spacing: 0; margin: 1.1rem 0 .4rem; }
+.md-typeset h4 { color: #333; font-size: 12px; font-weight: bold; }
+.md-typeset hr { border-bottom: 1px solid var(--w-line2); margin: 1rem 0; }
+.md-typeset a:hover { text-decoration: underline; }
+.md-typeset code { font-size: 12px; border-radius: 0; }
+.md-typeset pre > code { border: 1px solid var(--w-line); border-radius: 0; }
+.md-typeset img { border: 1px solid var(--w-line2); }
+.md-typeset table:not([class]) { font-size: 12px; border: 1px solid var(--w-line); border-radius: 0; box-shadow: none; }
+.md-typeset table:not([class]) th { background: var(--w-head); color: var(--w-blue); font-weight: bold; padding: .35rem .7rem; }
+.md-typeset table:not([class]) td { padding: .35rem .7rem; border-top: 1px solid var(--w-line2); }
+.md-typeset .admonition, .md-typeset details { font-size: 12px; border-radius: 0; box-shadow: none; border: 1px solid var(--w-line); border-left-width: 4px; }
+
+/* Buttons: plain, bold, grey, with the press movement kept */
+.md-typeset .md-button, .md-typeset .md-button--primary { padding: 2px 12px; border: 1px solid #767676; border-radius: 2px; background: #EFEFEF; color: #000; font-size: 12px; font-weight: bold;
+  transition: transform .15s cubic-bezier(.3, 1.4, .5, 1), background-color .15s; }
+.md-typeset .md-button:hover, .md-typeset .md-button:focus { background: #E5E5E5; border-color: #4F4F4F; color: #000; text-decoration: none; }
+.md-typeset .md-button:active { transform: scale(.95); background: #DADADA; }
+
+/* Cards: grey frame, title on a light blue strip */
+.md-typeset .grid.cards > ul > li, .md-typeset .grid > .card { border: 1px solid var(--w-line); border-radius: 0; box-shadow: none; padding: .6rem; transition: none; }
+.md-typeset .grid.cards > ul > li:hover { border-color: var(--w-line); box-shadow: none; }
+.md-typeset .grid.cards > ul > li > p:first-child { margin: -.6rem -.6rem .6rem; padding: .3rem .6rem; background: var(--w-head); border-bottom: 1px solid var(--w-line2); color: var(--w-blue); }
+.md-typeset .grid.cards > ul > li > hr { display: none; }
+
+.md-footer { border-top: 1px solid var(--w-line); } .md-footer__link { color: #333; } .md-copyright { font-size: 11px; }
+.md-footer__title { font-size: 13px; font-weight: bold; color: var(--w-blue); }
+
 .md-typeset pre code .cell1, .md-typeset pre code .cell2 { display: inline-block; text-align: center; white-space: nowrap; }
 .md-typeset pre code .cell1 { width: 1ch; }
 .md-typeset pre code .cell2 { width: 2ch; }
-
-/* no logo mark beside the site name, in the header and in the side drawer */
-.md-header__button.md-logo, .md-nav__button.md-logo { display: none; }
-.md-header__title { margin-left: 0.4rem; }
