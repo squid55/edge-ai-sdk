@@ -75,7 +75,7 @@ echo "5. C daemon (mock backend) runs the same package dir"
 make -s -C camera >/dev/null
 ./camera/aid --backend mock --ctl $T/ctl --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep -q '"label":"person"' && echo "   ok"
 echo "5b. C daemon decodes the split head (boxes and scores as two outputs) to the same objects"
-J=$(./camera/aid --backend mock --ctl $T/ctl1 --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep '"objects"' | sed 's/"ts":[0-9.]*//;s/"ms":[0-9.]*//')
-S=$(AID_MOCK_SPLIT=1 ./camera/aid --backend mock --ctl $T/ctl2 --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep '"objects"' | sed 's/"ts":[0-9.]*//;s/"ms":[0-9.]*//')
+J=$(./camera/aid --backend mock --ctl $T/ctl1 --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep '"objects"' | sed -E 's/"ts":[0-9.]*//;s/"[a-z_]*ms":[0-9.]*//g')
+S=$(AID_MOCK_SPLIT=1 ./camera/aid --backend mock --ctl $T/ctl2 --load $T/inst/009_SmokeQ_1_640x384 --once 2>/dev/null | grep '"objects"' | sed -E 's/"ts":[0-9.]*//;s/"[a-z_]*ms":[0-9.]*//g')
 [ -n "$J" ] && [ "$J" = "$S" ] && echo "   ok" || { echo "FAIL split decode"; exit 1; }
 echo "SMOKE OK"
