@@ -1,0 +1,2574 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://squid55.github.io/edge-ai-sdk/troubleshooting/">
+      
+      
+        <link rel="prev" href="../automation/">
+      
+      
+        <link rel="next" href="../faq/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../img/logo.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Troubleshooting - Wisecon Developer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/wisecon.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#troubleshooting" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Wisecon Developer" class="md-header__button md-logo" aria-label="Wisecon Developer" data-md-component="logo">
+      
+  <img src="../img/logo.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Wisecon Developer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Troubleshooting
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Wisecon Developer" class="md-nav__button md-logo" aria-label="Wisecon Developer" data-md-component="logo">
+      
+  <img src="../img/logo.jpg" alt="logo">
+
+    </a>
+    Wisecon Developer
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../download/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Download
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Introduction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../welcome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Welcome
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SDK Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preparing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Preparing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prepare-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preparing Your Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Site Photos and Accuracy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your Own Pre/Post-Processing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where the Time Goes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast and Accurate on the Camera
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building a Package
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Building a Package
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal, wisecon make
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../imager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Browser, wisecon imager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../result/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading the Result
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deploying
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It on a Camera
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../licence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licence and Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../simulator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working Without a Camera
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Automation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../automation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scripts and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Help
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#before-the-build-starts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before the build starts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Before the build starts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wisecon-command-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wisecon: command not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wisecon-does-something-unrelated-or-prints-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wisecon does something unrelated, or prints nothing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-file-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: file not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-onnx-name-index-are-required" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        --onnx, --name, --index are required
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-stage-1-a-pt-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before stage 1, a .pt file
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Before stage 1, a .pt file">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#failed-ultralytics-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: Ultralytics not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-cannot-load-pt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: cannot load .pt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-not-a-detection-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: not a detection model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-no-class-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: no class names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-labelstxt-differs-from-the-names-stored-in-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note labels.txt (...) differs from the names stored in the model (...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stage-1-the-model-is-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stage 1, the model is refused
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stage 1, the model is refused">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#failed-cannot-parse-onnx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: cannot parse ONNX
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-dynamic-input-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: dynamic input size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-settings-size-differs-from-the-model-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: settings size differs from the model input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-input-640x640-is-taller-than-169-video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note input 640x640 is taller than 16:9 video ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-class-names-do-not-match-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: class names do not match the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-labelstxt-is-empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: labels.txt is empty
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-bad-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: bad name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-slot-or-version-out-of-range" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: slot or version out of range
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stages-2-and-3-the-result-is-not-what-you-wanted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stages 2 and 3, the result is not what you wanted
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stages 2 and 3, the result is not what you wanted">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verdict-warn-built-as-fp32-no-calibration-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict WARN: built as FP32: no calibration images ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-n-calibration-images-50-or-more-site-photos-are-recommended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note N calibration images: 50 or more site photos are recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-opset-12-per-channel-quantisation-is-not-possible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note opset 12: per-channel quantisation is not possible ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verdict-fail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict FAIL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-original-model-found-nothing-in-the-verification-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        the original model found nothing in the verification images
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-verdict-there-were-no-images-to-verify-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No verdict: there were no images to verify on
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sending-to-the-camera" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sending to the camera
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sending to the camera">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#no-camera-is-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No camera is found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cannot-reach-the-camera-http-no-route-to-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cannot reach the camera: http://... (No route to host)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#package-is-not-signed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        package is not signed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-name-must-be-nnn_name_v_wxhwpk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        file name must be NNN_Name_V_WxH.wpk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#install-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        install refused: ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-frame-processed-in-20-s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        no frame processed in 20 s
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-live-view-shows-no-boxes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The live view shows no boxes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-model-i-had-in-that-slot-is-gone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The model I had in that slot is gone
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asking-for-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asking for help
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camera API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://www.wisecon.kr" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wisecon
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#before-the-build-starts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before the build starts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Before the build starts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wisecon-command-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wisecon: command not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wisecon-does-something-unrelated-or-prints-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wisecon does something unrelated, or prints nothing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-file-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: file not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-onnx-name-index-are-required" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        --onnx, --name, --index are required
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-stage-1-a-pt-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before stage 1, a .pt file
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Before stage 1, a .pt file">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#failed-ultralytics-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: Ultralytics not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-cannot-load-pt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: cannot load .pt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-not-a-detection-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: not a detection model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-no-class-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: no class names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-labelstxt-differs-from-the-names-stored-in-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note labels.txt (...) differs from the names stored in the model (...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stage-1-the-model-is-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stage 1, the model is refused
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stage 1, the model is refused">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#failed-cannot-parse-onnx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: cannot parse ONNX
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-dynamic-input-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: dynamic input size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-settings-size-differs-from-the-model-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: settings size differs from the model input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-input-640x640-is-taller-than-169-video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note input 640x640 is taller than 16:9 video ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-class-names-do-not-match-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: class names do not match the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-labelstxt-is-empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: labels.txt is empty
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-bad-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: bad name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-slot-or-version-out-of-range" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failed: slot or version out of range
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stages-2-and-3-the-result-is-not-what-you-wanted" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stages 2 and 3, the result is not what you wanted
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stages 2 and 3, the result is not what you wanted">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verdict-warn-built-as-fp32-no-calibration-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict WARN: built as FP32: no calibration images ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-n-calibration-images-50-or-more-site-photos-are-recommended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note N calibration images: 50 or more site photos are recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#note-opset-12-per-channel-quantisation-is-not-possible" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Note opset 12: per-channel quantisation is not possible ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verdict-fail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict FAIL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-original-model-found-nothing-in-the-verification-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        the original model found nothing in the verification images
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-verdict-there-were-no-images-to-verify-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No verdict: there were no images to verify on
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sending-to-the-camera" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sending to the camera
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sending to the camera">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#no-camera-is-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No camera is found
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cannot-reach-the-camera-http-no-route-to-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cannot reach the camera: http://... (No route to host)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#package-is-not-signed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        package is not signed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-name-must-be-nnn_name_v_wxhwpk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        file name must be NNN_Name_V_WxH.wpk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#install-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        install refused: ...
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-frame-processed-in-20-s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        no frame processed in 20 s
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-live-view-shows-no-boxes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The live view shows no boxes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-model-i-had-in-that-slot-is-gone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The model I had in that slot is gone
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asking-for-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asking for help
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href=".." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Help
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h1>
+<p>Find the message you got. Every failure in the tool has the same shape: a title, <code>Why</code>, <code>Fix</code>, and <code>Record</code> (the job record to send if you need help).</p>
+<div class="highlight"><pre><span></span><code>┌─ Failed: &lt;title&gt; ─────────────────┐
+│ Why     &lt;what went wrong&gt;         │
+│ Fix     &lt;what to do&gt;              │
+│ Record  ~/.wisecon/jobs/&lt;id&gt;.json │
+└───────────────────────────────────┘
+</code></pre></div>
+<h2 id="before-the-build-starts">Before the build starts<a class="headerlink" href="#before-the-build-starts" title="Permanent link">&para;</a></h2>
+<h3 id="wisecon-command-not-found"><code>wisecon: command not found</code><a class="headerlink" href="#wisecon-command-not-found" title="Permanent link">&para;</a></h3>
+<p>The command was installed to <code>~/.local/bin</code>, which is not on your <code>PATH</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.local/bin:</span><span class="nv">$PATH</span><span class="s2">"</span><span class="w">      </span><span class="c1"># add to ~/.bashrc to keep it</span>
+</code></pre></div>
+<h3 id="wisecon-does-something-unrelated-or-prints-nothing"><code>wisecon</code> does something unrelated, or prints nothing<a class="headerlink" href="#wisecon-does-something-unrelated-or-prints-nothing" title="Permanent link">&para;</a></h3>
+<p>Another command, alias or shell function named <code>wisecon</code> exists on your machine. Check with <code>type wisecon</code>. Run the real one with <code>command wisecon make</code>, or rename the other.</p>
+<h3 id="failed-file-not-found"><code>Failed: file not found</code><a class="headerlink" href="#failed-file-not-found" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>┌─ Failed: file not found ─────────────────────────────┐
+│ Why     model file (--onnx): nope.onnx               │
+│ Fix     Check the path. The current folder is ~/work │
+└──────────────────────────────────────────────────────┘
+</code></pre></div>
+<p>The path is wrong relative to the folder you are in, which the message prints. <code>cd</code> to the model's folder or give the full path. The same message appears for <code>--labels</code> and <code>--cfg</code>, and <code>Failed: folder not found</code> for <code>--calib</code> and <code>--eval</code>.</p>
+<h3 id="-onnx-name-index-are-required"><code>--onnx, --name, --index are required</code><a class="headerlink" href="#-onnx-name-index-are-required" title="Permanent link">&para;</a></h3>
+<p>You ran <code>wisecon make</code> where it cannot ask questions (a script, a pipe, CI). Pass the three flags.</p>
+<h2 id="before-stage-1-a-pt-file">Before stage 1, a <code>.pt</code> file<a class="headerlink" href="#before-stage-1-a-pt-file" title="Permanent link">&para;</a></h2>
+<h3 id="failed-ultralytics-not-found"><code>Failed: Ultralytics not found</code><a class="headerlink" href="#failed-ultralytics-not-found" title="Permanent link">&para;</a></h3>
+<p>A <code>.pt</code> file is exported with Ultralytics, and the tool found no Python on this PC that has it. Run <code>wisecon make</code> in the terminal where you train (same virtual environment or conda environment), or <code>pip install ultralytics</code>, or name the Python: <code>WSDK_PT_PYTHON=/path/to/python wisecon make ...</code></p>
+<h3 id="failed-cannot-load-pt"><code>Failed: cannot load .pt</code><a class="headerlink" href="#failed-cannot-load-pt" title="Permanent link">&para;</a></h3>
+<p>The file is not an Ultralytics model, or it is damaged. The <code>Why</code> line carries the loader's message. For a model from another framework, export it to ONNX yourself and give that.</p>
+<h3 id="failed-not-a-detection-model"><code>Failed: not a detection model</code><a class="headerlink" href="#failed-not-a-detection-model" title="Permanent link">&para;</a></h3>
+<p>The <code>.pt</code> is a segmentation, pose or classification model. This version takes detection models only.</p>
+<h3 id="failed-no-class-names"><code>Failed: no class names</code><a class="headerlink" href="#failed-no-class-names" title="Permanent link">&para;</a></h3>
+<p>The model has no class names inside and no <code>labels.txt</code> was given. Write one: <a href="../prepare-model/#class-names">Class names</a>.</p>
+<h3 id="note-labelstxt-differs-from-the-names-stored-in-the-model"><code>Note  labels.txt (...) differs from the names stored in the model (...)</code><a class="headerlink" href="#note-labelstxt-differs-from-the-names-stored-in-the-model" title="Permanent link">&para;</a></h3>
+<p>Your <code>labels.txt</code> and the names stored in the model disagree. If you did not mean to rename the classes, leave <code>--labels</code> out.</p>
+<h2 id="stage-1-the-model-is-refused">Stage 1, the model is refused<a class="headerlink" href="#stage-1-the-model-is-refused" title="Permanent link">&para;</a></h2>
+<h3 id="failed-cannot-parse-onnx"><code>Failed: cannot parse ONNX</code><a class="headerlink" href="#failed-cannot-parse-onnx" title="Permanent link">&para;</a></h3>
+<p>The file is not a valid ONNX model. Usual causes: it is some other file renamed to <code>.onnx</code>, the download was cut short, or it is a Git LFS pointer of a few hundred bytes. Check the size with <code>ls -la</code>, then export again. See <a href="../prepare-model/">Preparing Your Model</a>.</p>
+<h3 id="failed-dynamic-input-size"><code>Failed: dynamic input size</code><a class="headerlink" href="#failed-dynamic-input-size" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>┌─ Failed: dynamic input size ─────────────────────────────────────┐
+│ Why     shape ['batch', 3, 'height', 'width']                    │
+│ Fix     Export with a fixed size: imgsz=(384,640), dynamic=False │
+│ Record  ~/.wisecon/jobs/&lt;id&gt;.json                                │
+└──────────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<p>The model was exported to accept any size. The camera needs one fixed size. Export again without <code>dynamic=True</code> and with an explicit <code>imgsz</code>.</p>
+<h3 id="failed-settings-size-differs-from-the-model-input"><code>Failed: settings size differs from the model input</code><a class="headerlink" href="#failed-settings-size-differs-from-the-model-input" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>┌─ Failed: settings size differs from the model input ─────────────────┐
+│ Why     model 640x640, settings file 640x384                         │
+│ Fix     Leave --cfg out and the settings follow the model. Or set    │
+│         WIDTH=640 HEIGHT=640 in your file, or export the model again │
+│ Record  ~/.wisecon/jobs/&lt;id&gt;.json                                    │
+└──────────────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<p>You gave a settings file with <code>--cfg</code>, and its size disagrees with the model. Leave <code>--cfg</code> out and the settings follow the model, or correct <code>WIDTH</code> and <code>HEIGHT</code> in your file. See <a href="../prepare-model/#input-size">Input size</a>.</p>
+<h3 id="note-input-640x640-is-taller-than-169-video"><code>Note  input 640x640 is taller than 16:9 video ...</code><a class="headerlink" href="#note-input-640x640-is-taller-than-169-video" title="Permanent link">&para;</a></h3>
+<p>Not an error. The model is taller than camera video, so part of every frame is padding. It works; re-export at the size the message suggests to make it faster.</p>
+<h3 id="failed-class-names-do-not-match-the-model"><code>Failed: class names do not match the model</code><a class="headerlink" href="#failed-class-names-do-not-match-the-model" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>┌─ Failed: class names do not match the model ───────────────────────────────┐
+│ Why     labels.txt has 80 lines, the model has 2 classes                   │
+│ Fix     Write labels.txt again in the order of names in the data.yaml used │
+│         for training, one per line. Or leave --labels out if the model     │
+│         carries its names                                                  │
+│ Record  ~/.wisecon/jobs/&lt;id&gt;.json                                          │
+└────────────────────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<p><code>labels.txt</code> has a different number of lines than the model has classes. Most often it is the wrong file, for example the 80-class COCO list with a 2-class model. Blank lines are ignored, so a trailing empty line is not the cause.</p>
+<h3 id="failed-labelstxt-is-empty"><code>Failed: labels.txt is empty</code><a class="headerlink" href="#failed-labelstxt-is-empty" title="Permanent link">&para;</a></h3>
+<p>The file has no names in it. One class per line.</p>
+<h3 id="failed-bad-name"><code>Failed: bad name</code><a class="headerlink" href="#failed-bad-name" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>┌─ Failed: bad name ────────────────────────────────────────────────────────┐
+│ Why     "hard-hat": letters and digits only, up to 32 (it becomes part of │
+│         the file name)                                                    │
+│ Fix     Use a name like HardHat or Vest2                                  │
+│ Record  ~/.wisecon/jobs/&lt;id&gt;.json                                         │
+└───────────────────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<p>Names are letters and digits only: <code>HardHat</code>, <code>Vest2</code>. No spaces, dashes or underscores.</p>
+<h3 id="failed-slot-or-version-out-of-range"><code>Failed: slot or version out of range</code><a class="headerlink" href="#failed-slot-or-version-out-of-range" title="Permanent link">&para;</a></h3>
+<p>The slot must be 0 to 999 and the version 1 or more.</p>
+<h2 id="stages-2-and-3-the-result-is-not-what-you-wanted">Stages 2 and 3, the result is not what you wanted<a class="headerlink" href="#stages-2-and-3-the-result-is-not-what-you-wanted" title="Permanent link">&para;</a></h2>
+<h3 id="verdict-warn-built-as-fp32-no-calibration-images"><code>Verdict WARN: built as FP32: no calibration images ...</code><a class="headerlink" href="#verdict-warn-built-as-fp32-no-calibration-images" title="Permanent link">&para;</a></h3>
+<p>You asked for INT8 but gave no site photos, so the package is full precision. Add <code>--calib DIR</code>. See <a href="../calibration/">Site Photos and Accuracy</a>.</p>
+<h3 id="note-n-calibration-images-50-or-more-site-photos-are-recommended"><code>Note  N calibration images: 50 or more site photos are recommended</code><a class="headerlink" href="#note-n-calibration-images-50-or-more-site-photos-are-recommended" title="Permanent link">&para;</a></h3>
+<p>The build worked with few photos. Accuracy on site may differ. Add photos when you can.</p>
+<h3 id="note-opset-12-per-channel-quantisation-is-not-possible"><code>Note  opset 12: per-channel quantisation is not possible ...</code><a class="headerlink" href="#note-opset-12-per-channel-quantisation-is-not-possible" title="Permanent link">&para;</a></h3>
+<p>The model was exported with an opset older than 13, which forces a coarser conversion. Export again with <code>opset=13</code> for better accuracy.</p>
+<h3 id="verdict-fail"><code>Verdict FAIL</code><a class="headerlink" href="#verdict-fail" title="Permanent link">&para;</a></h3>
+<p>The converted model disagrees with the original too much. The tool does not install it. Follow <a href="../calibration/#if-the-verdict-is-warn-or-fail">If the verdict is WARN or FAIL</a>.</p>
+<h3 id="the-original-model-found-nothing-in-the-verification-images"><code>the original model found nothing in the verification images</code><a class="headerlink" href="#the-original-model-found-nothing-in-the-verification-images" title="Permanent link">&para;</a></h3>
+<p>The <strong>original</strong> model found no objects in any verification image, so there is nothing to compare. Either the images do not contain your objects, or the settings file does not match how the model was trained. Try images you know contain the objects.</p>
+<h3 id="no-verdict-there-were-no-images-to-verify-on"><code>No verdict: there were no images to verify on</code><a class="headerlink" href="#no-verdict-there-were-no-images-to-verify-on" title="Permanent link">&para;</a></h3>
+<p>No images were available for the comparison. Give <code>--calib</code> or <code>--eval</code>.</p>
+<h2 id="sending-to-the-camera">Sending to the camera<a class="headerlink" href="#sending-to-the-camera" title="Permanent link">&para;</a></h2>
+<h3 id="no-camera-is-found">No camera is found<a class="headerlink" href="#no-camera-is-found" title="Permanent link">&para;</a></h3>
+<p><code>Find cameras ... none</code>, or <code>wisecon cameras</code> prints <code>No camera answered in this network</code>.</p>
+<p>Discovery is a broadcast on UDP port 18080, so it only reaches cameras on the same network segment.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is the camera on and reachable?</td>
+<td>Open its address in a browser</td>
+</tr>
+<tr>
+<td>Same subnet?</td>
+<td>A camera at <code>192.168.1.x</code> is not found from <code>192.168.2.x</code> or through a VPN</td>
+</tr>
+<tr>
+<td>Firewall on your PC?</td>
+<td>Allow UDP 18080, for example <code>sudo ufw allow 18080/udp</code></td>
+</tr>
+<tr>
+<td>Guest Wi-Fi?</td>
+<td>Many block devices from seeing each other</td>
+</tr>
+</tbody>
+</table>
+<p>Discovery is a convenience. You can always give the address: <code>--install http://192.168.1.20:8080</code>.</p>
+<h3 id="cannot-reach-the-camera-http-no-route-to-host"><code>Cannot reach the camera: http://... (No route to host)</code><a class="headerlink" href="#cannot-reach-the-camera-http-no-route-to-host" title="Permanent link">&para;</a></h3>
+<p>The address does not answer. The package itself was built and is in the <code>--out</code> folder; fix the address and send it again, or upload it through the camera's web page. <code>Connection refused</code> instead means the machine is there but nothing is listening on that port: check the port number.</p>
+<h3 id="package-is-not-signed"><code>package is not signed</code><a class="headerlink" href="#package-is-not-signed" title="Permanent link">&para;</a></h3>
+<p>The camera requires a signed package and yours is test-only. See <a href="../licence/">Licence and Signing</a>.</p>
+<h3 id="file-name-must-be-nnn_name_v_wxhwpk"><code>file name must be NNN_Name_V_WxH.wpk</code><a class="headerlink" href="#file-name-must-be-nnn_name_v_wxhwpk" title="Permanent link">&para;</a></h3>
+<p>The file was renamed. Use the name the tool gave it.</p>
+<h3 id="install-refused"><code>install refused: ...</code><a class="headerlink" href="#install-refused" title="Permanent link">&para;</a></h3>
+<p>The camera opened the model as a test and it failed, so the install was refused and the previous model in that slot was put back. The usual cause is a package built for a different target than this camera. Build again with this camera selected.</p>
+<h3 id="no-frame-processed-in-20-s"><code>no frame processed in 20 s</code><a class="headerlink" href="#no-frame-processed-in-20-s" title="Permanent link">&para;</a></h3>
+<p>The model is installed and started but no video is reaching it. This is about the camera's video input, not the model.</p>
+<h3 id="the-live-view-shows-no-boxes">The live view shows no boxes<a class="headerlink" href="#the-live-view-shows-no-boxes" title="Permanent link">&para;</a></h3>
+<p>In order of likelihood: nothing the model knows is in view; the names look wrong because <code>labels.txt</code> is in the wrong order; the model's own accuracy on this scene is poor. The verdict cannot tell you the last one, see the warning in <a href="../result/#the-verdict">Reading the Result</a>.</p>
+<h3 id="the-model-i-had-in-that-slot-is-gone">The model I had in that slot is gone<a class="headerlink" href="#the-model-i-had-in-that-slot-is-gone" title="Permanent link">&para;</a></h3>
+<p>A package with the same slot number replaced it. Roll back: <a href="../deploy/#going-back">Going back</a>.</p>
+<h2 id="asking-for-help">Asking for help<a class="headerlink" href="#asking-for-help" title="Permanent link">&para;</a></h2>
+<p>Send the job record named on the <code>Record</code> line, or a support bundle:</p>
+<div class="highlight"><pre><span></span><code>wisecon<span class="w"> </span>make<span class="w"> </span>...<span class="w"> </span>--export-logs<span class="w"> </span>./support
+</code></pre></div>
+<p>Neither contains your model.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../automation/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Scripts and CI">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Scripts and CI
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../faq/" class="md-footer__link md-footer__link--next" aria-label="Next: FAQ">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                FAQ
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 Wisecon
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.path", "navigation.top", "navigation.footer", "content.code.copy", "toc.follow", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/cells.js"></script>
+      
+    
+  </body>
+</html>
